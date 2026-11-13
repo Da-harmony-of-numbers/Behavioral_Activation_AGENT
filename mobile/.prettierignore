@@ -1,0 +1,6 @@
+src/api/schema.d.ts
+package-lock.json
+dist
+.expo
+playwright-report
+test-results

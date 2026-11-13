@@ -1,0 +1,52 @@
+name: Frontend checks
+
+on:
+  pull_request:
+    paths: ['mobile/**', 'tools/contracts/**', 'docs/contracts/openapi.json', '.github/workflows/frontend.yml', '.nvmrc']
+  push:
+    branches: [main]
+    paths: ['mobile/**', 'tools/contracts/**', 'docs/contracts/openapi.json', '.github/workflows/frontend.yml', '.nvmrc']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: frontend-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      EXPO_OFFLINE: '1'
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - run: npm ci
+      - name: Verify generated API types
+        working-directory: .
+        run: |
+          npm ci --prefix tools/contracts
+          npm --prefix tools/contracts run generate
+          git diff --exit-code -- mobile/src/api/schema.d.ts
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run format:check
+      - run: npm run test:unit
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:gui
+      - run: npm run export:web
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: frontend-test-results
+          path: mobile/test-results/
+          retention-days: 7
