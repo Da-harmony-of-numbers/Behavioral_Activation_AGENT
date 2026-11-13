@@ -1,0 +1,134 @@
+import { router } from 'expo-router';
+import type { ReactNode } from 'react';
+import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { space, useLayout } from '../design';
+import { useSession } from '../state/SessionProvider';
+import { colors } from '../theme';
+import { Alert, Breadcrumbs, Button, IconButton, Skeleton, Spinner, Tooltip, TopBar } from './ui';
+export function Page({
+  children,
+  title,
+  back = false,
+  home = false,
+  bottom,
+  breadcrumbs,
+}: {
+  children: ReactNode;
+  title?: string;
+  back?: boolean;
+  home?: boolean;
+  bottom?: ReactNode;
+  breadcrumbs?: { label: string; onPress?: () => void }[];
+}) {
+  const { settings, state, error, busy, retry, event, helpBusy, scenario, mode, device } =
+    useSession();
+  const { gutter, maxWidth } = useLayout();
+  const connection =
+    scenario === 'offline'
+      ? '연결을 기다리고 있어요'
+      : mode === 'preview'
+        ? device
+          ? '예시 클리커가 연결되어 있어요'
+          : '예시 모드로 앱과 함께하고 있어요'
+        : '앱으로 함께하고 있어요';
+  return (
+    <SafeAreaView
+      edges={back ? ['top', 'bottom', 'left', 'right'] : ['top', 'left', 'right']}
+      style={{ flex: 1, backgroundColor: colors.background }}
+    >
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        <ScrollView
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={{
+            flexGrow: 1,
+            paddingHorizontal: gutter,
+            paddingTop: space.sm,
+            paddingBottom: space.xxxl,
+          }}
+        >
+          <View style={{ width: '100%', maxWidth, alignSelf: 'center', gap: space.xl }}>
+            <TopBar
+              brand={home}
+              title={title ?? (home ? settings.pet_name : '한 걸음')}
+              subtitle={home ? connection : undefined}
+              subtitleLabel="클리커 연결 설정"
+              onSubtitlePress={home ? () => router.navigate('/settings') : undefined}
+              back={back}
+              onBack={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+              actions={
+                <>
+                  {home && (
+                    <Tooltip label="느루가 지원 안내를 열어요" placement="bottom">
+                      <Button
+                        label="도움"
+                        accessibilityLabel="도움이 필요해요"
+                        variant="secondary"
+                        size="sm"
+                        icon="heart"
+                        iconLeading
+                        disabled={helpBusy}
+                        onPress={() => {
+                          void event('help');
+                        }}
+                      />
+                    </Tooltip>
+                  )}
+                  {!back && (
+                    <IconButton
+                      name="settings"
+                      label="설정"
+                      onPress={() => router.navigate('/settings')}
+                    />
+                  )}
+                </>
+              }
+            />
+            {breadcrumbs && <Breadcrumbs items={breadcrumbs} />}
+            {error && (
+              <Alert
+                tone="error"
+                message={error}
+                action={{ label: '다시 시도', onPress: () => void retry() }}
+              />
+            )}
+            {scenario === 'offline' && mode === 'preview' && (
+              <Alert
+                tone="warning"
+                message="연결을 기다리고 있어요. 기록은 그대로예요."
+                action={{ label: '다시 연결', onPress: () => void retry() }}
+              />
+            )}
+            {busy && (
+              <View style={{ gap: space.md }}>
+                <Spinner label="잠시만 기다려 주세요" />
+                {scenario === 'loading' && (
+                  <Button
+                    label="예시 로딩 마치기"
+                    variant="ghost"
+                    size="sm"
+                    inline
+                    onPress={() => void retry()}
+                  />
+                )}
+              </View>
+            )}
+            {busy && !state ? (
+              <View style={{ gap: space.lg }} accessibilityLabel="불러오는 중">
+                <Skeleton height={200} rounded={20} animated={!settings.reduced_motion} />
+                <Skeleton height={24} width="70%" animated={!settings.reduced_motion} />
+                <Skeleton height={160} rounded={20} animated={!settings.reduced_motion} />
+              </View>
+            ) : (
+              children
+            )}
+          </View>
+        </ScrollView>
+        {bottom}
+      </KeyboardAvoidingView>
+    </SafeAreaView>
+  );
+}
