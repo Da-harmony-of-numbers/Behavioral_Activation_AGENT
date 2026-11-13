@@ -1,7 +1,8 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { CatCompanion } from '../../components/CatCompanion';
+import { DailyCheckin } from '../../components/DailyCheckin';
 import { Page } from '../../components/Page';
 import { DifficultySheet, Reflection } from '../../components/ActivityFlow';
 import { Stage, Voice, josa } from '../../components/Scene';
@@ -17,7 +18,19 @@ const sourceLabel = (source: string) =>
       ? '클리커로 알려줬어요.'
       : '앱에서 알려줬어요.';
 export default function Home() {
-  const { state, settings, experience, unavailable, decide, event, review, visit } = useSession();
+  const {
+    state,
+    settings,
+    experience,
+    unavailable,
+    decide,
+    event,
+    review,
+    visit,
+    canPlan,
+    difficultyRequested,
+    dismissDifficulty,
+  } = useSession();
   const [alternatives, setAlternatives] = useState(false);
   const [difficulty, setDifficulty] = useState(false);
   const [dismissedBarrier, setDismissedBarrier] = useState<string | null>(null);
@@ -29,9 +42,19 @@ export default function Home() {
   const valueLabel = (value?: string) => valueAreas.find((v) => v.value === value)?.label ?? '';
   return (
     <Page home>
-      <Stage>
-        <CatCompanion size={176} quiet={!!state?.support_hold} />
-      </Stage>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="느루 쓰다듬기"
+        disabled={unavailable || (state?.active_plan ?? p)?.status === 'CONFIRMED'}
+        accessibilityState={{
+          disabled: unavailable || (state?.active_plan ?? p)?.status === 'CONFIRMED',
+        }}
+        onPress={() => void event('pet')}
+      >
+        <Stage>
+          <CatCompanion size={176} quiet={!!state?.support_hold} />
+        </Stage>
+      </Pressable>
       <Voice>{state?.message || '반가워요. 오늘의 작은 일부터 함께 골라봐요.'}</Voice>
       {!state?.profile ? (
         <Card variant="dark">
@@ -85,7 +108,7 @@ export default function Home() {
               <Button
                 label="이 활동으로 정하기"
                 variant="inverse"
-                disabled={unavailable}
+                disabled={!canPlan}
                 onPress={() => void decide('approve')}
               />
               <View style={[ui.between, { flexWrap: 'wrap' }]}>
@@ -94,7 +117,7 @@ export default function Home() {
                   variant="ghostInverse"
                   size="sm"
                   inline
-                  disabled={unavailable}
+                  disabled={!canPlan}
                   onPress={() => setAlternatives(true)}
                 />
                 <Button
@@ -102,7 +125,7 @@ export default function Home() {
                   variant="ghostInverse"
                   size="sm"
                   inline
-                  disabled={unavailable}
+                  disabled={!canPlan}
                   onPress={() => void decide('revise')}
                 />
                 <Button
@@ -110,7 +133,7 @@ export default function Home() {
                   variant="ghostInverse"
                   size="sm"
                   inline
-                  disabled={unavailable}
+                  disabled={!canPlan}
                   onPress={() => void decide('cancel')}
                 />
               </View>
@@ -164,6 +187,7 @@ export default function Home() {
           />
         </Card>
       )}
+      {state?.profile && !state.support_hold && <DailyCheckin />}
       <Divider strong />
       <View style={{ gap: space.xs }}>
         <Text style={ui.body}>{growth}개의 경험을 함께 나눴어요</Text>
@@ -206,10 +230,12 @@ export default function Home() {
       <DifficultySheet
         visible={
           difficulty ||
+          difficultyRequested ||
           (!!experience.barrier_plan_id && experience.barrier_plan_id !== dismissedBarrier)
         }
         onClose={() => {
           setDifficulty(false);
+          dismissDifficulty();
           setDismissedBarrier(experience.barrier_plan_id);
         }}
       />

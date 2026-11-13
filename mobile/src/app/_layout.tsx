@@ -8,12 +8,20 @@ import { ToastProvider } from '../components/ui';
 import { SessionProvider, useSession } from '../state/SessionProvider';
 import { colors } from '../theme';
 function Navigator() {
-  const { state, settings } = useSession();
+  const { state, settings, ready } = useSession();
   const pathname = usePathname();
   useEffect(() => {
     if (state?.support_hold && !['/support', '/settings', '/workflow'].includes(pathname))
       router.replace('/support');
-  }, [state?.support_hold, pathname]);
+    else if (
+      ready &&
+      state &&
+      !state.support_hold &&
+      (!state.profile || !settings.onboarding_complete) &&
+      !['/onboarding', '/support', '/settings', '/workflow', '/assessment'].includes(pathname)
+    )
+      router.replace('/onboarding');
+  }, [state, settings.onboarding_complete, ready, pathname]);
   return (
     <>
       <StatusBar style="dark" />

@@ -20,8 +20,8 @@ export default function Support() {
         <Button
           label="예시 지원 화면 마치기"
           variant="ghost"
-          onPress={() => {
-            showScenario('draft');
+          onPress={async () => {
+            await showScenario('draft');
             router.navigate('/');
           }}
         />

@@ -22,7 +22,19 @@ const scenarios: { value: Scenario; label: string }[] = [
   { value: 'support', label: '지원' },
 ];
 export default function Workflow() {
-  const { state, busy, helpBusy, event, refresh, reset, mode, showScenario } = useSession();
+  const {
+    state,
+    busy,
+    helpBusy,
+    event,
+    refresh,
+    reset,
+    mode,
+    showScenario,
+    frontClick,
+    unavailable,
+    ready,
+  } = useSession();
   const [confirmReset, setConfirmReset] = useState(false);
   const confirmed = (state?.active_plan ?? state?.plan)?.status === 'CONFIRMED';
   return (
@@ -33,8 +45,9 @@ export default function Workflow() {
           <Text style={ui.caption}>합성 데이터를 초기화하고 선택한 상태를 열어요.</Text>
           <ChoiceChips
             options={scenarios}
-            onChange={(key) => {
-              showScenario(key);
+            disabled={!ready}
+            onChange={async (key) => {
+              await showScenario(key);
               router.navigate(key === 'support' ? '/support' : key === 'empty' ? '/history' : '/');
             }}
           />
@@ -47,14 +60,14 @@ export default function Workflow() {
           <Button
             label={confirmed ? '앞 버튼 · 완료' : '앞 버튼 · 쓰다듬기'}
             inline
-            disabled={busy || !state || state.support_hold}
-            onPress={() => void event(confirmed ? 'complete' : 'pet', 'simulator')}
+            disabled={unavailable}
+            onPress={() => void frontClick()}
           />
           <Button
             label="옆 버튼 · 쉬어가기"
             variant="secondary"
             inline
-            disabled={busy || !confirmed || state?.support_hold}
+            disabled={unavailable}
             onPress={() =>
               void event('skip', 'simulator').then((ok) => {
                 if (ok) router.navigate('/');
@@ -65,7 +78,7 @@ export default function Workflow() {
             label="길게 누르기 · 도움"
             variant="secondary"
             inline
-            disabled={!state || helpBusy}
+            disabled={helpBusy}
             onPress={() => void event('help', 'simulator')}
           />
         </View>
@@ -102,13 +115,11 @@ export default function Workflow() {
             },
             {
               key: 'store',
-              cells: { item: '저장', value: 'SQLite 업무 DB / LangGraph 체크포인트' },
+              cells: { item: '저장', value: '앱 SQLite · 웹 IndexedDB / 입력 대기 큐' },
             },
           ]}
         />
-        <Text style={ui.caption}>
-          실행 의도는 Outbox에 저장합니다. 이 버전은 실제 푸시를 발송하지 않습니다.
-        </Text>
+        <Text style={ui.caption}>입력은 로컬에 먼저 저장한 뒤 같은 식별자로 재전송합니다.</Text>
         <View style={ui.row}>
           <Button
             label="상태 새로고침"
@@ -146,7 +157,11 @@ export default function Workflow() {
       <Dialog
         visible={confirmReset}
         title="새 시연 세션"
-        message="새 시연 세션으로 시작할까요? 기존 세션의 기록은 서버에 보존됩니다."
+        message={
+          mode === 'preview'
+            ? '예시 기록과 설정을 초기화하고 첫 만남부터 시작할까요?'
+            : '새 세션으로 시작할까요? 이전 서버 세션은 보존됩니다.'
+        }
         onClose={() => setConfirmReset(false)}
         actions={[
           {

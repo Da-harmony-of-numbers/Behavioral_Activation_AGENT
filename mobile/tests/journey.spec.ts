@@ -1,9 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
 async function apiSession(page: Page) {
   await page.goto('/settings');
+  const restored = page.waitForResponse((r) => r.url().endsWith('/api/state') && r.ok());
   await page.getByRole('button', { name: 'API 모드', exact: true }).click();
+  await restored;
   await page.getByRole('button', { name: '뒤로', exact: true }).click();
-  await page.getByRole('button', { name: '느루와 시작하기', exact: true }).click();
+  await expect(page).toHaveURL(/onboarding/);
   await page.getByRole('button', { name: '다음', exact: true }).click();
   await page.getByLabel('나의 작은 목표').fill('잠깐 몸을 움직이고 싶어요');
   await page.getByRole('button', { name: '다음', exact: true }).click();

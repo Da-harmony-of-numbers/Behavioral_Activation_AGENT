@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { usePersistentDraft } from '../state/usePersistentDraft';
 import { router } from 'expo-router';
 import { Text, View } from 'react-native';
 import type { Profile } from '../api/client';
@@ -6,6 +6,7 @@ import { Page } from '../components/Page';
 import { CatCompanion } from '../components/CatCompanion';
 import { Stage } from '../components/Scene';
 import {
+  Alert,
   Button,
   Card,
   Checkbox,
@@ -21,16 +22,31 @@ import { useSession } from '../state/SessionProvider';
 import { valueAreas } from '../state/preview';
 import { colors, ui } from '../theme';
 export default function Onboarding() {
-  const { settings, updateSettings, intake, unavailable, mode, setDevice } = useSession();
-  const [step, setStep] = useState(0);
-  const [name, setName] = useState(settings.pet_name);
-  const [tone, setTone] = useState(settings.tone);
-  const [values, setValues] = useState<Profile['values']>(['health']);
-  const [energy, setEnergy] = useState<number | null>(null);
-  const [minutes, setMinutes] = useState(5);
-  const [goal, setGoal] = useState('');
-  const [device, setLocalDevice] = useState(false);
-  const [notify, setNotify] = useState(settings.notification_enabled);
+  const { settings, state, updateSettings, intake, unavailable, mode, setDevice } = useSession();
+  const { draft, update, clear, ready, error } = usePersistentDraft(
+    state ? `onboarding:${mode}:${state.session_id}` : null,
+    {
+      step: 0,
+      name: settings.pet_name,
+      tone: settings.tone,
+      values: ['health'] as Profile['values'],
+      energy: null as number | null,
+      minutes: 5,
+      goal: '',
+      device: false,
+      notify: settings.notification_enabled,
+    },
+  );
+  const { step, name, tone, values, energy, minutes, goal, device, notify } = draft;
+  const setStep = (step: number) => update({ step });
+  const setName = (name: string) => update({ name });
+  const setTone = (tone: typeof settings.tone) => update({ tone });
+  const setValues = (values: Profile['values']) => update({ values });
+  const setEnergy = (energy: number | null) => update({ energy });
+  const setMinutes = (minutes: number) => update({ minutes });
+  const setGoal = (goal: string) => update({ goal });
+  const setLocalDevice = (device: boolean) => update({ device });
+  const setNotify = (notify: boolean) => update({ notify });
   const finish = async () => {
     const saved = await updateSettings({
       pet_name: name.trim() || '느루',
@@ -50,12 +66,14 @@ export default function Onboarding() {
           `${valueAreas.find((v) => v.value === values[0])?.label}를 위한 작은 시간을 갖고 싶어요`,
       }))
     ) {
-      setDevice(mode === 'preview' && device);
+      await setDevice(mode === 'preview' && device);
+      await clear();
       router.navigate('/');
     }
   };
   return (
     <Page title="우리의 첫 만남" back>
+      {error && <Alert tone="error" message={error} />}
       <StepIndicator step={step + 1} total={3} caption="나중에 설정에서 바꿀 수 있어요" />
       {step === 0 ? (
         <>
@@ -139,11 +157,15 @@ export default function Onboarding() {
         <Button
           label="다음"
           icon="arrow"
-          disabled={step === 1 && !values.length}
+          disabled={!ready || (step === 1 && !values.length)}
           onPress={() => setStep(step + 1)}
         />
       ) : (
-        <Button label="작은 활동 제안받기" disabled={unavailable} onPress={() => void finish()} />
+        <Button
+          label="작은 활동 제안받기"
+          disabled={!ready || unavailable}
+          onPress={() => void finish()}
+        />
       )}
       {step > 0 && <Button label="이전 단계" variant="ghost" onPress={() => setStep(step - 1)} />}
     </Page>

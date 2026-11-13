@@ -21,8 +21,21 @@ export function Page({
   bottom?: ReactNode;
   breadcrumbs?: { label: string; onPress?: () => void }[];
 }) {
-  const { settings, state, error, busy, retry, event, helpBusy, scenario, mode, device } =
-    useSession();
+  const {
+    settings,
+    state,
+    error,
+    busy,
+    retry,
+    event,
+    helpBusy,
+    scenario,
+    mode,
+    device,
+    pendingCount,
+    rejectedCount,
+    discardRejected,
+  } = useSession();
   const { gutter, maxWidth } = useLayout();
   const connection =
     scenario === 'offline'
@@ -92,7 +105,28 @@ export function Page({
               <Alert
                 tone="error"
                 message={error}
-                action={{ label: '다시 시도', onPress: () => void retry() }}
+                action={
+                  rejectedCount
+                    ? { label: '현재 상태에서 다시 선택', onPress: () => void discardRejected() }
+                    : { label: '다시 시도', onPress: () => void retry() }
+                }
+              />
+            )}
+            {pendingCount > 0 && (
+              <Alert
+                tone="warning"
+                message={
+                  state?.support_hold
+                    ? '지원 화면을 유지하며 연결을 기다리고 있어요.'
+                    : rejectedCount
+                      ? '입력한 활동이 바뀌었어요. 현재 상태를 확인해 주세요.'
+                      : `입력 ${pendingCount}개를 보관했어요. 동기화 뒤 기록에 반영돼요.`
+                }
+                action={
+                  !error && scenario !== 'offline' && !state?.support_hold
+                    ? { label: '저장한 입력 다시 보내기', onPress: () => void retry() }
+                    : undefined
+                }
               />
             )}
             {scenario === 'offline' && mode === 'preview' && (

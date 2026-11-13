@@ -1,11 +1,10 @@
 import { defineConfig } from '@playwright/test';
 import base from './playwright.config';
 
-// 서버 없이 예시 모드 시나리오(tests/gui.spec.ts)만 실행하는 설정입니다.
-// 서버 앱이 다시 생기면 기본 설정(playwright.config.ts)으로 전체 시나리오를 실행합니다.
+// 예시 GUI와 모의 HTTP 응답으로 검사하며, 실제 서버 없이 Expo만 실행합니다.
 export default defineConfig({
   ...base,
-  testMatch: /gui\.spec\.ts$/,
+  testMatch: /(gui|mvp)\.spec\.ts$/,
   webServer: [
     {
       command: 'npm run web -- --port 8082 --localhost',

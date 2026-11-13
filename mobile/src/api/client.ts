@@ -1,5 +1,7 @@
 import { Platform } from 'react-native';
 import type { components } from './schema';
+import { ApiError } from './errors';
+export { ApiError } from './errors';
 
 export type Schema = components['schemas'];
 export type SessionView = Schema['SessionView'];
@@ -21,19 +23,9 @@ export type RequestBody =
   | Schema['WeeklyRequest']
   | Schema['AssessmentRequest'];
 
-export const API_URL =
+export const API_URL: string =
   process.env.EXPO_PUBLIC_API_URL ??
   (Platform.OS === 'android' ? 'http://10.0.2.2:8000' : 'http://127.0.0.1:8000');
-
-export class ApiError extends Error {
-  constructor(
-    public status: number,
-    public code: string,
-    message: string,
-  ) {
-    super(message);
-  }
-}
 
 export async function api<T>(path: string, token?: string, body?: RequestBody): Promise<T> {
   const controller = new AbortController();

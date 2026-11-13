@@ -44,7 +44,9 @@
     "format:check": "prettier --check src tests *.ts *.json *.js",
     "api:generate": "npm --prefix ../tools/contracts run generate",
     "test:e2e": "playwright test",
-    "export:web": "expo export --platform web"
+    "export:web": "expo export --platform web",
+    "test:unit": "playwright test --config playwright.unit.config.ts",
+    "test:gui": "playwright test --config playwright.preview.config.ts"
   },
   "private": true,
   "engines": {

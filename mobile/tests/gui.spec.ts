@@ -1,16 +1,21 @@
 import { expect, test, type Page } from '@playwright/test';
-const shot = (name: string) => `../docs/design/screenshots/${name}`;
+const shot = (name: string) => test.info().outputPath(name);
 async function scenario(page: Page, name: string) {
   await page.getByRole('button', { name: '설정', exact: true }).click();
   await page.getByRole('button', { name: '개발 도구', exact: true }).click();
   await page.getByRole('button', { name, exact: true }).click();
 }
+test.beforeEach(async ({ page }) => {
+  await page.goto('/workflow');
+  await page.getByRole('button', { name: '활동 초안', exact: true }).click();
+  await expect(page.getByRole('button', { name: '이 활동으로 정하기', exact: true })).toBeVisible();
+});
 test('예시: 승인·완료·회고·기록 수정', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: '다른 부탁 보기', exact: true }).click();
   await page.getByRole('button', { name: '1번 대안 선택', exact: true }).click();
   await expect(
-    page.getByText('물 한 잔 준비하기', { exact: true }).filter({ visible: true }),
+    page.getByTestId('plan-card').getByText('물 한 잔 준비하기', { exact: true }),
   ).toBeVisible();
   await page.getByRole('button', { name: '이 활동으로 정하기', exact: true }).click();
   await page.getByRole('button', { name: '다 했어요', exact: true }).click();
@@ -86,7 +91,7 @@ test('예시: 대화·주간 기록·온보딩·모션 설정', async ({ page })
   ).toBeVisible();
   await page.getByRole('button', { name: '뒤로', exact: true }).click();
   await page.getByRole('button', { name: '설정', exact: true }).click();
-  await page.getByRole('switch', { name: '움직임 줄이기', exact: true }).check();
+  await page.getByRole('switch', { name: '움직임 줄이기', exact: true }).click();
   await expect(page.getByRole('switch', { name: '움직임 줄이기', exact: true })).toBeChecked();
   await page.getByRole('button', { name: '나의 가치와 여건', exact: true }).click();
   await expect(

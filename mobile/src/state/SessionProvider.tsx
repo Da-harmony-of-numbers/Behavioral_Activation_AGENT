@@ -1,294 +1,169 @@
 import * as Crypto from 'expo-crypto';
 import {
   createContext,
-  useCallback,
   useContext,
   useEffect,
-  useRef,
   useState,
+  useSyncExternalStore,
   type ReactNode,
 } from 'react';
-import { Platform } from 'react-native';
-import {
-  api,
-  ApiError,
-  type Credentials,
-  type EventKind,
-  type Profile,
-  type RequestBody,
-  type Schema,
-  type SessionView,
-} from '../api/client';
+import { AppState, Platform } from 'react-native';
+import { api, API_URL, type EventKind, type Profile, type Schema } from '../api/client';
 import { readSession, saveSession } from '../api/sessionStorage';
+import { persistence } from '../storage/persistence';
+import { SessionEngine } from './sessionEngine';
 import {
   createPreview,
+  createFreshPreview,
   experienceOf,
   previewRequest,
-  type Scenario,
   type Settings,
 } from './preview';
 
-type Mode = 'preview' | 'api';
 const uid = () => Crypto.randomUUID();
-function initialMode(): Mode {
-  if (Platform.OS === 'web' && typeof window !== 'undefined') {
-    const saved = window.sessionStorage.getItem('ba-gui-mode');
-    if (saved === 'api' || saved === 'preview') return saved;
-  }
-  return process.env.EXPO_PUBLIC_UI_MODE === 'api' ? 'api' : 'preview';
-}
 function useSessionController() {
-  const [mode, updateMode] = useState<Mode>(initialMode);
-  const [state, setState] = useState<SessionView | null>(() =>
-    initialMode() === 'preview' ? createPreview() : null,
+  const [engine] = useState(
+    () =>
+      new SessionEngine({
+        storage: persistence,
+        scope: API_URL,
+        initialMode: process.env.EXPO_PUBLIC_UI_MODE === 'api' ? 'api' : 'preview',
+        fresh: createFreshPreview,
+        fixture: createPreview,
+        reduce: previewRequest,
+        request: api,
+        readCredentials: readSession,
+        saveCredentials: saveSession,
+        uid,
+      }),
   );
-  const [busy, setBusy] = useState(initialMode() === 'api');
-  const [helpBusy, setHelpBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [scenario, setScenario] = useState<Scenario>('draft');
-  const [device, setDevice] = useState(false);
-  const credentials = useRef<Credentials | null>(null);
-  const pending = useRef<{ path: string; body: RequestBody } | null>(null);
-  const generation = useRef(0);
-  const inFlight = useRef(false);
-  const supportRequested = useRef(false);
+  const snapshot = useSyncExternalStore(engine.subscribe, engine.getSnapshot, engine.getSnapshot);
+  const { state, ready, busy, pendingCount, storageError } = snapshot;
   const experience = experienceOf(state);
   const settings = experience.settings;
-  const applyState = useCallback((next: SessionView) => {
-    if (credentials.current?.session_id !== next.session_id) return;
-    setState((previous) =>
-      previous?.session_id === next.session_id && previous.support_hold && !next.support_hold
-        ? previous
-        : next,
-    );
-  }, []);
-  const connect = useCallback(async (fresh = false, epoch = generation.current) => {
-    try {
-      let saved = fresh ? null : await readSession();
-      if (!saved) {
-        saved = await api<Credentials>('/api/sessions');
-        if (epoch !== generation.current) return;
-        await saveSession(saved);
-      }
-      const next = await api<SessionView>('/api/state', saved.access_token);
-      if (epoch !== generation.current) return;
-      credentials.current = saved;
-      pending.current = null;
-      setState(
-        supportRequested.current
-          ? { ...next, support_hold: true, support_reason: 'help_requested' }
-          : next,
-      );
-    } catch (err) {
-      if (epoch === generation.current) setError((err as Error).message);
-    } finally {
-      if (epoch === generation.current) setBusy(false);
-    }
-  }, []);
+  const [difficultyRequested, setDifficultyRequested] = useState(false);
   useEffect(() => {
-    const epoch = ++generation.current;
-    // External session hydration updates React state after the awaited API response.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (mode === 'api') void connect(false, epoch);
-    return () => {
-      generation.current += 1;
+    void engine.start();
+  }, [engine]);
+  useEffect(() => {
+    const retry = () => {
+      void engine.retry();
     };
-  }, [mode, connect]);
-  const run = async (path: string, body: RequestBody, urgent = false): Promise<boolean> => {
-    if (inFlight.current && !urgent) return false;
-    if (mode === 'preview') {
-      if (['offline', 'error', 'loading'].includes(scenario) && !urgent) return false;
-      setState((previous) => previewRequest(previous ?? createPreview(), path, body));
-      return true;
+    if (Platform.OS === 'web') {
+      window.addEventListener('online', retry);
+      return () => window.removeEventListener('online', retry);
     }
-    const token = credentials.current?.access_token;
-    if (!token) {
-      setError('서버 연결을 확인한 뒤 다시 시도해 주세요.');
-      return false;
-    }
-    const epoch = generation.current;
-    if (urgent) setHelpBusy(true);
-    else {
-      setBusy(true);
-      inFlight.current = true;
-    }
-    setError(null);
-    try {
-      const next = await api<SessionView>(path, token, body);
-      if (epoch !== generation.current) return false;
-      applyState(next);
-      if (!supportRequested.current || urgent) pending.current = null;
-      return true;
-    } catch (err) {
-      if (epoch !== generation.current) return false;
-      const failure = err as ApiError;
-      if (!supportRequested.current || urgent)
-        pending.current = failure.status === 0 || failure.status >= 500 ? { path, body } : null;
-      if (failure.status === 409) {
-        const next = await api<SessionView>('/api/state', token).catch(() => null);
-        if (next && epoch === generation.current) applyState(next);
-      }
-      if (!supportRequested.current || urgent) setError(failure.message);
-      return false;
-    } finally {
-      if (epoch === generation.current) {
-        if (urgent) setHelpBusy(false);
-        else {
-          setBusy(false);
-          inFlight.current = false;
-        }
-      }
-    }
-  };
-  const refresh = async () => {
-    if (mode === 'preview') {
-      setScenario('draft');
-      setError(null);
-      setBusy(false);
-      return;
-    }
-    if (!credentials.current) {
-      setBusy(true);
-      setError(null);
-      await connect();
-      return;
-    }
-    const epoch = generation.current;
-    try {
-      const next = await api<SessionView>('/api/state', credentials.current.access_token);
-      if (epoch === generation.current) {
-        applyState(next);
-        setError(null);
-      }
-    } catch (err) {
-      if (epoch === generation.current) setError((err as Error).message);
-    }
-  };
-  const setMode = (next: Mode) => {
-    if (next === mode) return;
-    generation.current += 1;
-    credentials.current = null;
-    pending.current = null;
-    inFlight.current = false;
-    supportRequested.current = false;
-    if (Platform.OS === 'web') window.sessionStorage.setItem('ba-gui-mode', next);
-    setState(next === 'preview' ? createPreview() : null);
-    setError(null);
-    setBusy(next === 'api');
-    setHelpBusy(false);
-    setScenario('draft');
-    setDevice(false);
-    updateMode(next);
-  };
-  const showScenario = (next: Scenario) => {
-    if (mode !== 'preview') return;
-    supportRequested.current = next === 'support';
-    setScenario(next);
-    setState(createPreview(next));
-    setBusy(next === 'loading');
-    setError(next === 'error' ? '연결을 마치지 못했어요. 잠시 후 다시 시도해 주세요.' : null);
-  };
-  const reset = async () => {
-    supportRequested.current = false;
-    if (mode === 'preview') showScenario('draft');
-    else {
-      generation.current += 1;
-      setState(null);
-      setBusy(true);
-      setError(null);
-      await connect(true);
-    }
-  };
-  const intake = (profile: Profile) => run('/api/intake', { request_id: uid(), profile });
-  const decide = async (
-    decision: Schema['DecisionRequest']['decision'],
-    adjustment: Schema['DecisionRequest']['adjustment'] = 'SCALE_DOWN',
-    alternative_index?: number,
-  ) => {
-    if (!state?.plan) return false;
-    return run('/api/decisions', {
-      request_id: uid(),
-      plan_id: state.plan.plan_id,
-      plan_version: state.plan.plan_version,
-      decision,
-      adjustment,
-      alternative_index,
-      note: '',
+    const subscription = AppState.addEventListener('change', (status) => {
+      if (status === 'active') retry();
     });
-  };
+    return () => subscription.remove();
+  }, [engine]);
+  useEffect(() => {
+    if (
+      !ready ||
+      busy ||
+      !snapshot.retryableCount ||
+      storageError ||
+      snapshot.rejectedCount ||
+      snapshot.scenario === 'offline'
+    )
+      return;
+    const timer = setTimeout(() => void engine.retry(), 15_000);
+    return () => clearTimeout(timer);
+  }, [
+    engine,
+    ready,
+    busy,
+    snapshot.retryableCount,
+    storageError,
+    snapshot.rejectedCount,
+    snapshot.scenario,
+    state?.support_hold,
+  ]);
+  const run = engine.submit;
   const event = async (kind: EventKind, source: 'app' | 'simulator' = 'app') => {
     const body: Schema['EventRequest'] = { event_id: uid(), kind, source };
-    if (kind === 'help') {
-      supportRequested.current = true;
-      setState((previous) => ({
-        ...(previous ?? {
-          ...createPreview('empty'),
-          session_id: credentials.current?.session_id ?? 'local-support',
-        }),
-        support_hold: true,
-        support_reason: 'help_requested',
-      }));
-    }
     if (kind === 'complete' || kind === 'skip') {
-      const p = state?.active_plan ?? state?.plan;
-      if (!p || p.status !== 'CONFIRMED') return false;
-      body.plan_id = p.plan_id;
-      body.plan_version = p.plan_version;
+      const plan = state?.active_plan ?? state?.plan;
+      if (!plan || plan.status !== 'CONFIRMED') {
+        if (kind === 'skip' && !state?.support_hold) {
+          setDifficultyRequested(true);
+          return true;
+        }
+        return false;
+      }
+      body.plan_id = plan.plan_id;
+      body.plan_version = plan.plan_version;
     }
     return run('/api/events', body, kind === 'help');
   };
-  const review = async (text: string, next: boolean) => {
-    if (!state?.plan) return false;
-    return run('/api/reviews', {
-      request_id: uid(),
-      plan_id: state.plan.plan_id,
-      plan_version: state.plan.plan_version,
-      experience: text,
-      create_next_plan: next,
-    });
-  };
-  const adjust = async (choice: Schema['AdjustmentRequest']['choice'], barrier = '') => {
-    const plan = state?.active_plan ?? state?.plan;
-    if (!plan) return false;
-    return run('/api/adjustments', {
-      request_id: uid(),
-      plan_id: plan.plan_id,
-      plan_version: plan.plan_version,
-      choice,
-      barrier,
-    });
-  };
+  const frontClick = () =>
+    event(
+      (state?.active_plan ?? state?.plan)?.status === 'CONFIRMED' ? 'complete' : 'pet',
+      'simulator',
+    );
+  const unavailable =
+    !ready || !state || busy || pendingCount > 0 || storageError || !!state?.support_hold;
   return {
-    state,
-    busy,
-    helpBusy,
-    error,
-    mode,
-    setMode,
-    scenario,
-    showScenario,
-    device,
-    setDevice,
+    ...snapshot,
     settings,
     experience,
-    unavailable: busy || scenario === 'offline' || !!error || !!state?.support_hold,
-    retry: async () => {
-      const request = pending.current;
-      if (request)
-        await run(
-          request.path,
-          request.body,
-          'kind' in request.body && request.body.kind === 'help',
-        );
-      else await refresh();
-    },
-    refresh,
-    reset,
-    intake,
-    decide,
+    unavailable,
+    engine,
     event,
-    review,
-    adjust,
+    frontClick,
+    difficultyRequested,
+    dismissDifficulty: () => setDifficultyRequested(false),
+    canPlan: !unavailable && !['offline', 'error', 'loading'].includes(snapshot.scenario),
+    setMode: engine.setMode,
+    setDevice: engine.setDevice,
+    showScenario: engine.showScenario,
+    retry: engine.retry,
+    refresh: engine.retry,
+    reset: engine.reset,
+    discardRejected: engine.discardRejected,
+    intake: (profile: Profile) => run('/api/intake', { request_id: uid(), profile }),
+    decide: (
+      decision: Schema['DecisionRequest']['decision'],
+      adjustment: Schema['DecisionRequest']['adjustment'] = 'SCALE_DOWN',
+      alternative_index?: number,
+    ) => {
+      if (!state?.plan) return Promise.resolve(false);
+      return run('/api/decisions', {
+        request_id: uid(),
+        plan_id: state.plan.plan_id,
+        plan_version: state.plan.plan_version,
+        decision,
+        adjustment,
+        alternative_index,
+        note: '',
+      });
+    },
+    review: (text: string, next: boolean) => {
+      if (!state?.plan) return Promise.resolve(false);
+      return run('/api/reviews', {
+        request_id: uid(),
+        plan_id: state.plan.plan_id,
+        plan_version: state.plan.plan_version,
+        experience: text,
+        create_next_plan: next,
+      });
+    },
+    adjust: (choice: Schema['AdjustmentRequest']['choice'], barrier = '') => {
+      const plan = state?.active_plan ?? state?.plan;
+      if (!plan)
+        return run('/api/visits', {
+          request_id: uid(),
+          choice: choice === 'REST' ? 'rest' : 'return',
+        });
+      return run('/api/adjustments', {
+        request_id: uid(),
+        plan_id: plan.plan_id,
+        plan_version: plan.plan_version,
+        choice,
+        barrier,
+      });
+    },
     updateSettings: (patch: Partial<Settings>) =>
       run('/api/preferences', { request_id: uid(), settings: { ...settings, ...patch } }),
     checkin: (mood: number | null, energy: number | null, note = '') =>

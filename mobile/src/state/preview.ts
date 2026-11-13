@@ -95,6 +95,7 @@ export function createPreview(scenario: Scenario = 'draft'): SessionView {
   };
   const plan = makePlan(profile);
   const exp = experienceOf(null);
+  exp.settings.onboarding_complete = true;
   const history: Schema['HistoryItem'][] = [0, 1, 2].map((n) => {
     const date = new Date();
     date.setDate(date.getDate() - n - 1);
@@ -180,6 +181,16 @@ export function createPreview(scenario: Scenario = 'draft'): SessionView {
   return state;
 }
 
+export function createFreshPreview(): SessionView {
+  const state = createPreview('empty');
+  state.profile = null;
+  state.plan = null;
+  state.active_plan = null;
+  state.experience = experienceOf(null);
+  state.message = '반가워요. 느루와 천천히 알아가요.';
+  return state;
+}
+
 /** Synthetic adapter mirrors the existing HTTP contract; it never calls a model or a server. */
 export function previewRequest(current: SessionView, path: string, body: RequestBody): SessionView {
   const state: SessionView = JSON.parse(JSON.stringify(current));
@@ -202,7 +213,7 @@ export function previewRequest(current: SessionView, path: string, body: Request
     support();
     return state;
   }
-  if (state.support_hold && !['/api/records', '/api/visits'].includes(path)) return state;
+  if (state.support_hold && path !== '/api/records') return state;
   if (path === '/api/intake') {
     state.profile = (body as Schema['IntakeRequest']).profile;
     state.plan = makePlan(state.profile);
@@ -343,7 +354,7 @@ export function previewRequest(current: SessionView, path: string, body: Request
     const date = now();
     exp.checkins.unshift({
       id: b.request_id,
-      local_date: date.slice(0, 10),
+      local_date: new Date(date).toLocaleDateString('en-CA'),
       mood: b.mood ?? null,
       energy: b.energy ?? null,
       note: b.note ?? '',
