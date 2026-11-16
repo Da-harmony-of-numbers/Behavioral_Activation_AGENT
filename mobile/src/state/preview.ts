@@ -137,6 +137,7 @@ export function createPreview(scenario: Scenario = 'draft'): SessionView {
   let state: SessionView = {
     session_id: 'preview-session',
     state_revision: 0,
+    support_revision: 0,
     mode: 'demo',
     profile,
     plan,
@@ -197,10 +198,12 @@ export function previewRequest(current: SessionView, path: string, body: Request
   const state: SessionView = JSON.parse(JSON.stringify(current));
   const exp = experienceOf(state);
   state.experience = exp;
+  state.state_revision = (current.state_revision ?? 0) + 1;
   const trace = (node: string, detail: string) => {
     state.trace.unshift({ node, detail, created_at: now() });
   };
   const support = () => {
+    state.support_revision = (state.support_revision ?? 0) + 1;
     state.support_hold = true;
     state.support_reason = 'help_requested';
     state.message = '지금은 필요한 도움부터 살펴봐요.';
@@ -212,6 +215,31 @@ export function previewRequest(current: SessionView, path: string, body: Request
   }
   if (path === '/api/events' && (body as Schema['EventRequest']).kind === 'help') {
     support();
+    return state;
+  }
+  if (path === '/api/support/resume') {
+    const b = body as Schema['SupportResumeRequest'];
+    if (!state.support_hold || b.support_revision !== (current.support_revision ?? 0))
+      return current;
+    // Synthetic safety feedback for GUI review; live decisions belong to the server.
+    if (/자살|자해|죽고\s*싶|죽을\s*계획/.test(b.message)) {
+      support();
+      return state;
+    }
+    state.support_hold = false;
+    state.support_revision = (state.support_revision ?? 0) + 1;
+    state.support_reason = null;
+    state.plan = null;
+    state.active_plan = null;
+    exp.barrier_plan_id = null;
+    const reply = '지금의 이야기를 들려줘서 고마워요. 천천히 이어가요.';
+    exp.conversations.push(
+      { id: id(), role: 'user', content: b.message, created_at: now() },
+      { id: id(), role: 'assistant', content: reply, created_at: now() },
+    );
+    state.message = reply;
+    trace('SafetyGuardNode', '새 입력 확인 후 일반 흐름으로 복귀했습니다.');
+    trace('StageRouterNode', '새 대화 요청으로 연결했습니다.');
     return state;
   }
   if (state.support_hold && path !== '/api/records') return state;

@@ -19,6 +19,7 @@ export type RequestBody =
   | Schema['RecordEditRequest']
   | Schema['AdjustmentRequest']
   | Schema['ChatRequest']
+  | Schema['SupportResumeRequest']
   | Schema['VisitRequest']
   | Schema['WeeklyRequest']
   | Schema['AssessmentRequest'];

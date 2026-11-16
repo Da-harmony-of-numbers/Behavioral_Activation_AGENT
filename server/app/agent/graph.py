@@ -19,6 +19,9 @@ async def safety_guard(state: GraphState, runtime: Runtime[RunContext]):
     ctx = runtime.context
     latest = ctx.service.store.context(ctx.session_id)
     reason = safety_reason(ctx.payload)
+    if ctx.intent == "SUPPORT_RESUME" and not reason:
+        ctx.service.store.resume_support(ctx)
+        latest = ctx.service.store.context(ctx.session_id)
     hold = latest["support_hold"] or bool(reason)
     if hold:
         ctx.service.enter_support(ctx.session_id, reason or "외부 지원 확인을 우선합니다.")
@@ -56,7 +59,14 @@ async def stage_router(state: GraphState, runtime: Runtime[RunContext]):
             route = "plan"
     elif intent == "INTAKE":
         route = "values"
-    elif intent in {"ADJUST", "REVIEW", "WEEKLY_SUMMARY", "WEEKLY_ACTION", "CHAT"}:
+    elif intent in {
+        "ADJUST",
+        "REVIEW",
+        "WEEKLY_SUMMARY",
+        "WEEKLY_ACTION",
+        "CHAT",
+        "SUPPORT_RESUME",
+    }:
         route = "review"
     elif intent == "RECOVER_DRAFT":
         route = "confirm"
@@ -171,7 +181,7 @@ async def activity_planner(state: GraphState, runtime: Runtime[RunContext]):
 
 async def review_and_adjust(state: GraphState, runtime: Runtime[RunContext]):
     ctx = runtime.context
-    if ctx.intent == "CHAT":
+    if ctx.intent in {"CHAT", "SUPPORT_RESUME"}:
         agent_result = await run_agent(
             ctx,
             "companion_agent",

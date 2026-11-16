@@ -6,7 +6,7 @@ from datetime import datetime
 from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 
 class StrictModel(BaseModel):
@@ -283,6 +283,7 @@ class EffectAckView(StrictModel):
 
 
 class SessionView(StrictModel):
+    support_revision: int = 0
     state_revision: int = 0
     operation: OperationReceipt | None = None
     active_plan: PlanView | None = Field(None)
@@ -303,6 +304,12 @@ class TraceItem(StrictModel):
     created_at: datetime = Field(...)
     detail: str = Field(...)
     node: str = Field(...)
+
+
+class SupportResumeRequest(StrictModel):
+    request_id: UUID
+    support_revision: int = Field(ge=0)
+    message: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)]
 
 
 class VisitRequest(StrictModel):
@@ -351,6 +358,7 @@ for _name in [
     "SessionView",
     "TraceItem",
     "VisitRequest",
+    "SupportResumeRequest",
     "WeeklyRequest",
     "WeeklyResult",
 ]:

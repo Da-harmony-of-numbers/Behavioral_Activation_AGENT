@@ -174,6 +174,12 @@ function useSessionController() {
       outcome: Schema['HistoryItem']['outcome'],
       details: Schema['RecordDetails'],
     ) => run('/api/records', { request_id: uid(), event_id, outcome, details }),
+    resumeSupport: (message: string) =>
+      run('/api/support/resume', {
+        request_id: uid(),
+        support_revision: state?.support_revision ?? 0,
+        message: message.trim(),
+      }),
     chat: (message: string) => run('/api/chat', { request_id: uid(), message }),
     visit: (choice: 'return' | 'rest') => run('/api/visits', { request_id: uid(), choice }),
     weekly: (action: Schema['WeeklyRequest']['action'] = 'summary') =>

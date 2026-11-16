@@ -222,6 +222,12 @@ class Store:
                     "UPDATE sessions SET support_hold=1,support_reason=?,epoch=epoch+1,context_revision=context_revision+1,message=? WHERE session_id=?",
                     (reason, SUPPORT_COPY, sid),
                 )
+            else:
+                # A new help signal invalidates a re-entry submitted against an older view.
+                db.execute(
+                    "UPDATE sessions SET context_revision=context_revision+1 WHERE session_id=?",
+                    (sid,),
+                )
             db.execute(
                 "UPDATE notification_jobs SET status='HELD' WHERE session_id=? AND status='PENDING'",
                 (sid,),
@@ -239,6 +245,51 @@ class Store:
                 f"support:{s['epoch'] if s['support_hold'] else s['epoch'] + 1}",
                 "DEVICE_OFF",
                 {"led": "off", "vibration": "off"},
+            )
+
+    def resume_support(self, ctx):
+        """Release a checked re-entry once; earlier plans and effects stay retired."""
+        key = "support-resume:" + ctx.request_id
+        with self.db.tx() as db:
+            done = self.applied(ctx.session_id, key, db)
+            if done:
+                self.check_context(ctx.session_id, done, db)
+                return
+            s = self.session(ctx.session_id, db)
+            if not s["support_hold"]:
+                raise DomainError("SUPPORT_NOT_ACTIVE", "현재 화면을 새로 확인해 주세요.")
+            if s["context_revision"] != ctx.payload["support_revision"]:
+                raise DomainError(
+                    "STALE_SUPPORT", "상태가 바뀌었어요. 현재 내용을 다시 알려주세요."
+                )
+            db.execute(
+                "UPDATE approvals SET ended_at=? WHERE ended_at IS NULL AND plan_id IN (SELECT plan_id FROM plans WHERE session_id=?)",
+                (now(), ctx.session_id),
+            )
+            db.execute(
+                "UPDATE plans SET status=CASE WHEN status='DRAFT' THEN 'CANCELLED' ELSE 'PAUSED' END WHERE session_id=? AND status IN ('DRAFT','CONFIRMED')",
+                (ctx.session_id,),
+            )
+            db.execute(
+                "UPDATE notification_jobs SET status='CANCELLED' WHERE session_id=? AND status IN ('PENDING','HELD')",
+                (ctx.session_id,),
+            )
+            db.execute(
+                "UPDATE effects SET status='CANCELLED' WHERE session_id=? AND status IN ('PENDING','HELD') AND kind NOT IN ('DEVICE_OFF','CANCEL_NOTIFICATIONS')",
+                (ctx.session_id,),
+            )
+            db.execute(
+                "UPDATE preferences SET barrier_plan_id=NULL WHERE session_id=?", (ctx.session_id,)
+            )
+            db.execute(
+                "UPDATE sessions SET support_hold=0,support_reason=NULL,epoch=epoch+1,context_revision=context_revision+1,current_plan_id=NULL,active_plan_id=NULL,message=? WHERE session_id=?",
+                ("지금의 이야기를 다시 들려주세요.", ctx.session_id),
+            )
+            self.mark(
+                ctx.session_id,
+                key,
+                {"context_revision": s["context_revision"] + 1, "safety_epoch": s["epoch"] + 1},
+                db,
             )
 
     def applied(self, sid, key, db):
@@ -435,6 +486,7 @@ class Store:
             < datetime.now(UTC) - timedelta(days=7),
         )
         return SessionView(
+            support_revision=s["context_revision"],
             state_revision=s["state_revision"],
             session_id=sid,
             mode=self.mode,

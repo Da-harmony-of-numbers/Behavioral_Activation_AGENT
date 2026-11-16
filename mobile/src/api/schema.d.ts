@@ -361,6 +361,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/support/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Support/Resume */
+        post: operations["support_resume_api_support_resume_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/visits": {
         parameters: {
             query?: never;
@@ -1107,8 +1124,25 @@ export interface components {
             support_hold: boolean;
             /** Support Reason */
             support_reason: string | null;
+            /**
+             * Support Revision
+             * @default 0
+             */
+            support_revision: number;
             /** Trace */
             trace: components["schemas"]["TraceItem"][];
+        };
+        /** SupportResumeRequest */
+        SupportResumeRequest: {
+            /** Message */
+            message: string;
+            /**
+             * Request Id
+             * Format: uuid
+             */
+            request_id: string;
+            /** Support Revision */
+            support_revision: number;
         };
         /** TraceItem */
         TraceItem: {
@@ -1863,6 +1897,41 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    support_resume_api_support_resume_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupportResumeRequest"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

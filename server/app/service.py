@@ -84,7 +84,14 @@ class WorkflowService:
             reason = safety_reason(payload)
             try:
                 async with asyncio.timeout(35):
-                    if reason:
+                    if endpoint == "support/resume":
+                        # A fresh request can enter the guard while ordinary work is held.
+                        if reason:
+                            await self.run_graph(sid, "SUPPORT_RESUME", payload, journal)
+                        else:
+                            async with self.locks[sid]:
+                                await self.run_graph(sid, "SUPPORT_RESUME", payload, journal)
+                    elif reason:
                         # No normal graph lock is held while committing urgent support.
                         self.enter_support(sid, reason)
                         if endpoint == "assessments":
@@ -134,7 +141,7 @@ class WorkflowService:
             )
             if (
                 result["support_hold"]
-                and not reason
+                and (not reason or endpoint == "support/resume")
                 and endpoint not in {"preferences", "records", "checkins", "assessments"}
             ):
                 status = "HELD"
@@ -177,7 +184,7 @@ class WorkflowService:
             },
             "context": self.store.context(sid),
             "messages": [HumanMessage(content=payload["message"], id=ctx.request_id + ":user")]
-            if intent == "CHAT"
+            if intent in {"CHAT", "SUPPORT_RESUME"}
             else [],
             "decision": None,
             "draft_ref": None,

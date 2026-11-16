@@ -92,6 +92,7 @@ def create_app(settings: Settings | None = None, provider=None):
         "visits": m.VisitRequest,
         "weekly": m.WeeklyRequest,
         "chat": m.ChatRequest,
+        "support/resume": m.SupportResumeRequest,
         "checkins": m.CheckinRequest,
         "assessments": m.AssessmentRequest,
         "preferences": m.PreferencesRequest,

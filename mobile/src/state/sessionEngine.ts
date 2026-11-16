@@ -11,6 +11,7 @@ export type PendingRequest = {
   sequence: number;
   created_at: string;
   urgent: boolean;
+  supportGeneration?: number;
   status: 'pending' | 'rejected' | 'suspended';
 };
 export type Workspace = {
@@ -21,6 +22,7 @@ export type Workspace = {
   held: boolean;
   device: boolean;
   processed: string[];
+  supportGeneration?: number;
 };
 type Context = {
   key: string;
@@ -28,6 +30,7 @@ type Context = {
   credentials: Credentials | null;
   doc: Workspace;
   emergencyHold: boolean;
+  supportGeneration: number;
 };
 type Dependencies = {
   storage: Persistence;
@@ -208,6 +211,7 @@ export class SessionEngine {
           credentials,
           doc: saved ?? workspace(state),
           emergencyHold: this.earlyHold,
+          supportGeneration: saved?.supportGeneration ?? 0,
         };
         this.contexts.set(key, ctx);
       }
@@ -217,7 +221,13 @@ export class SessionEngine {
         doc.held ||= this.earlyHold;
       });
       this.notify({ ready: true, busy: false });
-      if (this.earlyHold && !ctx.doc.state.support_hold && !ctx.doc.queue.some((q) => q.urgent)) {
+      if (
+        this.earlyHold &&
+        !ctx.doc.state.support_hold &&
+        !ctx.doc.queue.some(
+          (q) => q.urgent || (q.path === '/api/support/resume' && q.status === 'pending'),
+        )
+      ) {
         await this.submit(
           '/api/events',
           { event_id: this.deps.uid(), kind: 'help', source: 'app' },
@@ -250,10 +260,12 @@ export class SessionEngine {
   };
   submit = async (path: string, body: RequestBody, urgent = false): Promise<boolean> => {
     const ctx = this.context;
+    const resume = path === '/api/support/resume';
     if (urgent) {
       this.earlyHold = true;
       if (ctx) {
         ctx.emergencyHold = true;
+        ctx.supportGeneration += 1;
         this.publish(ctx);
       } else
         this.notify({
@@ -265,9 +277,10 @@ export class SessionEngine {
       !this.snapshot.ready ||
       this.regularInput ||
       this.retrying ||
-      ctx.doc.held ||
-      ctx.emergencyHold ||
-      ctx.doc.queue.length > 0 ||
+      (!resume && (ctx.doc.held || ctx.emergencyHold || ctx.doc.queue.length > 0)) ||
+      (resume &&
+        (!this.snapshot.state?.support_hold ||
+          ctx.doc.queue.some((q) => q.status === 'pending'))) ||
       this.snapshot.scenario === 'loading'
     )
       return false;
@@ -287,6 +300,7 @@ export class SessionEngine {
       await this.commit(ctx, (doc) => {
         if (urgent) {
           doc.held = true;
+          doc.supportGeneration = ctx.supportGeneration;
           doc.queue.forEach((q) => {
             if (!q.urgent) q.status = 'suspended';
           });
@@ -299,6 +313,7 @@ export class SessionEngine {
             sequence: ++doc.sequence,
             created_at: new Date().toISOString(),
             urgent,
+            supportGeneration: resume ? ctx.supportGeneration : undefined,
             status: 'pending',
           });
         }
@@ -310,7 +325,7 @@ export class SessionEngine {
         return false;
       }
       await this.deliver(ctx, id);
-      return ctx.doc.processed.includes(id);
+      return ctx.doc.processed.includes(id) && (!resume || !this.snapshot.state?.support_hold);
     } catch (error) {
       this.storageFailure(error);
       return false;
@@ -326,7 +341,15 @@ export class SessionEngine {
     const key = `${ctx.key}:${id}`;
     const item = ctx.doc.queue.find((q) => q.id === id);
     if (!item || item.status !== 'pending' || this.active.has(key)) return;
-    if ((ctx.doc.held || ctx.emergencyHold) && !item.urgent) return;
+    const resume = item.path === '/api/support/resume';
+    if (resume && item.supportGeneration !== ctx.supportGeneration) {
+      await this.commit(ctx, (doc) => {
+        const q = doc.queue.find((entry) => entry.id === id);
+        if (q) q.status = 'suspended';
+      });
+      return;
+    }
+    if ((ctx.doc.held || ctx.emergencyHold) && !item.urgent && !resume) return;
     this.active.add(key);
     try {
       const next =
@@ -339,9 +362,17 @@ export class SessionEngine {
             );
       if (next.session_id !== ctx.doc.state.session_id)
         throw new ApiError(409, 'SESSION_MISMATCH', '사용자 정보를 확인해 주세요.');
+      if (resume && !next.support_hold) {
+        await this.finishSupportResume(ctx, item, next);
+        return;
+      }
       await this.commit(ctx, (doc) => {
         // A help request may have arrived while an ordinary request was in flight.
-        if ((!doc.held && !ctx.emergencyHold) || item.urgent) doc.state = next;
+        if (
+          ((!doc.held && !ctx.emergencyHold) || item.urgent || resume) &&
+          (next.state_revision ?? 0) >= (doc.state.state_revision ?? 0)
+        )
+          doc.state = next;
         doc.held ||= next.support_hold;
         doc.processed = [...doc.processed.filter((x) => x !== id), id].slice(-256);
         doc.queue = doc.queue.filter((q) => q.id !== id);
@@ -360,6 +391,51 @@ export class SessionEngine {
       this.active.delete(key);
     }
   }
+  private finishSupportResume(ctx: Context, item: PendingRequest, next: SessionView) {
+    const work = this.writes.then(async () => {
+      const isCurrent = () =>
+        item.supportGeneration === ctx.supportGeneration &&
+        (next.state_revision ?? 0) >= (ctx.doc.state.state_revision ?? 0);
+      if (!isCurrent()) return;
+      const receipt = clone(ctx.doc);
+      receipt.state = next;
+      // Keep the request pending through a crash between the two storage writes.
+      receipt.held = true;
+      await this.deps.storage.write(ctx.key, receipt);
+      ctx.doc = receipt;
+      await this.deps.storage.remove(this.holdKey(ctx.mode));
+      if (!isCurrent()) {
+        await this.deps.storage.write(this.holdKey(ctx.mode), true);
+        this.publish(ctx);
+        return;
+      }
+      const released = clone(receipt);
+      released.held = false;
+      released.processed = [...released.processed.filter((id) => id !== item.id), item.id].slice(
+        -256,
+      );
+      released.queue = released.queue.filter((q) => q.sequence > item.sequence || q.urgent);
+      try {
+        await this.deps.storage.write(ctx.key, released);
+      } catch (error) {
+        await this.deps.storage.write(this.holdKey(ctx.mode), true);
+        throw error;
+      }
+      ctx.doc = released;
+      if (isCurrent()) {
+        ctx.emergencyHold = false;
+        if (this.context === ctx) this.earlyHold = false;
+      } else {
+        ctx.doc.held = true;
+        await this.deps.storage.write(this.holdKey(ctx.mode), true);
+        await this.deps.storage.write(ctx.key, ctx.doc);
+      }
+      this.publish(ctx);
+      if (this.context === ctx) this.notify({ error: null, storageError: false });
+    });
+    this.writes = work.catch(() => {});
+    return work;
+  }
   private async fetchState(ctx: Context) {
     if (ctx.mode !== 'api') return;
     try {
@@ -369,7 +445,7 @@ export class SessionEngine {
       );
       if (next.session_id !== ctx.doc.state.session_id) return;
       await this.commit(ctx, (doc) => {
-        doc.state = next;
+        if ((next.state_revision ?? 0) >= (doc.state.state_revision ?? 0)) doc.state = next;
         doc.held ||= next.support_hold;
       });
     } catch (error) {
@@ -393,7 +469,9 @@ export class SessionEngine {
       if (
         ctx.emergencyHold &&
         !ctx.doc.state.support_hold &&
-        !ctx.doc.queue.some((q) => q.urgent)
+        !ctx.doc.queue.some(
+          (q) => q.urgent || (q.path === '/api/support/resume' && q.status === 'pending'),
+        )
       ) {
         await this.submit(
           '/api/events',

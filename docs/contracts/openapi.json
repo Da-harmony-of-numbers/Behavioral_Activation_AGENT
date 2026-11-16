@@ -1684,6 +1684,11 @@
             ],
             "title": "Support Reason"
           },
+          "support_revision": {
+            "default": 0,
+            "title": "Support Revision",
+            "type": "integer"
+          },
           "trace": {
             "items": {
               "$ref": "#/components/schemas/TraceItem"
@@ -1705,6 +1710,34 @@
           "trace"
         ],
         "title": "SessionView",
+        "type": "object"
+      },
+      "SupportResumeRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "message": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Message",
+            "type": "string"
+          },
+          "request_id": {
+            "format": "uuid",
+            "title": "Request Id",
+            "type": "string"
+          },
+          "support_revision": {
+            "minimum": 0.0,
+            "title": "Support Revision",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "request_id",
+          "support_revision",
+          "message"
+        ],
+        "title": "SupportResumeRequest",
         "type": "object"
       },
       "TraceItem": {
@@ -2956,6 +2989,62 @@
           }
         },
         "summary": "State"
+      }
+    },
+    "/api/support/resume": {
+      "post": {
+        "operationId": "support_resume_api_support_resume_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SupportResumeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Support/Resume"
       }
     },
     "/api/visits": {
