@@ -20,6 +20,7 @@ class MemoryStorage implements Persistence {
 }
 const state = (session_id = 'user-1'): SessionView => ({
   session_id,
+  state_revision: 0,
   mode: 'demo',
   profile: null,
   plan: null,

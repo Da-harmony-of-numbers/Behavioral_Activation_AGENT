@@ -136,6 +136,7 @@ export function createPreview(scenario: Scenario = 'draft'): SessionView {
   ];
   let state: SessionView = {
     session_id: 'preview-session',
+    state_revision: 0,
     mode: 'demo',
     profile,
     plan,
