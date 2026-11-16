@@ -158,6 +158,7 @@ function useSessionController() {
         });
       return run('/api/adjustments', {
         request_id: uid(),
+        scope: 'plan',
         plan_id: plan.plan_id,
         plan_version: plan.plan_version,
         choice,
@@ -167,7 +168,7 @@ function useSessionController() {
     updateSettings: (patch: Partial<Settings>) =>
       run('/api/preferences', { request_id: uid(), settings: { ...settings, ...patch } }),
     checkin: (mood: number | null, energy: number | null, note = '') =>
-      run('/api/checkins', { request_id: uid(), mood, energy, note }),
+      run('/api/checkins', { request_id: uid(), mood, energy, note, suggest_activity: false }),
     editRecord: (
       event_id: string,
       outcome: Schema['HistoryItem']['outcome'],

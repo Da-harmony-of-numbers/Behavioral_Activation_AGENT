@@ -84,25 +84,46 @@
             "type": "string"
           },
           "plan_id": {
-            "format": "uuid",
-            "title": "Plan Id",
-            "type": "string"
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Id"
           },
           "plan_version": {
-            "minimum": 1.0,
-            "title": "Plan Version",
-            "type": "integer"
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Version"
           },
           "request_id": {
             "format": "uuid",
             "title": "Request Id",
             "type": "string"
+          },
+          "scope": {
+            "default": "plan",
+            "enum": [
+              "plan",
+              "day"
+            ],
+            "title": "Scope",
+            "type": "string"
           }
         },
         "required": [
           "choice",
-          "plan_id",
-          "plan_version",
           "request_id"
         ],
         "title": "AdjustmentRequest",
@@ -221,10 +242,27 @@
             "title": "Note",
             "type": "string"
           },
+          "occurred_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Occurred At"
+          },
           "request_id": {
             "format": "uuid",
             "title": "Request Id",
             "type": "string"
+          },
+          "suggest_activity": {
+            "default": false,
+            "title": "Suggest Activity",
+            "type": "boolean"
           }
         },
         "required": [
@@ -284,6 +322,30 @@
           "note"
         ],
         "title": "CheckinView",
+        "type": "object"
+      },
+      "DailyRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "default": "show",
+            "enum": [
+              "show",
+              "next"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "request_id": {
+            "format": "uuid",
+            "title": "Request Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "request_id"
+        ],
+        "title": "DailyRequest",
         "type": "object"
       },
       "DecisionRequest": {
@@ -374,6 +436,174 @@
           "resolution"
         ],
         "title": "DeviceIssue",
+        "type": "object"
+      },
+      "EffectAck": {
+        "additionalProperties": false,
+        "properties": {
+          "reason": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Reason",
+            "type": "string"
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Request Id"
+          },
+          "retryable": {
+            "default": false,
+            "title": "Retryable",
+            "type": "boolean"
+          },
+          "status": {
+            "default": "SUCCEEDED",
+            "enum": [
+              "SUCCEEDED",
+              "FAILED",
+              "EXPIRED",
+              "HELD"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "title": "EffectAck",
+        "type": "object"
+      },
+      "EffectAckView": {
+        "additionalProperties": false,
+        "properties": {
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "status"
+        ],
+        "title": "EffectAckView",
+        "type": "object"
+      },
+      "EffectView": {
+        "additionalProperties": false,
+        "properties": {
+          "effect_id": {
+            "title": "Effect Id",
+            "type": "string"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "payload": {
+            "additionalProperties": true,
+            "title": "Payload",
+            "type": "object"
+          },
+          "plan_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Id"
+          },
+          "plan_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Version"
+          },
+          "policy_version": {
+            "title": "Policy Version",
+            "type": "integer"
+          },
+          "safety_epoch": {
+            "title": "Safety Epoch",
+            "type": "integer"
+          },
+          "target": {
+            "enum": [
+              "app",
+              "clicker",
+              "notification"
+            ],
+            "title": "Target",
+            "type": "string"
+          }
+        },
+        "required": [
+          "effect_id",
+          "kind",
+          "target",
+          "payload",
+          "plan_id",
+          "plan_version",
+          "expires_at",
+          "policy_version",
+          "safety_epoch"
+        ],
+        "title": "EffectView",
+        "type": "object"
+      },
+      "EffectsView": {
+        "additionalProperties": false,
+        "properties": {
+          "effects": {
+            "items": {
+              "$ref": "#/components/schemas/EffectView"
+            },
+            "title": "Effects",
+            "type": "array"
+          },
+          "safety_epoch": {
+            "title": "Safety Epoch",
+            "type": "integer"
+          },
+          "support_hold": {
+            "title": "Support Hold",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "effects",
+          "safety_epoch",
+          "support_hold"
+        ],
+        "title": "EffectsView",
         "type": "object"
       },
       "EventRequest": {
@@ -631,6 +861,17 @@
             "title": "Plan Version",
             "type": "integer"
           },
+          "received_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Received At"
+          },
           "source": {
             "enum": [
               "app",
@@ -762,6 +1003,36 @@
           "status"
         ],
         "title": "NotificationView",
+        "type": "object"
+      },
+      "OperationReceipt": {
+        "additionalProperties": false,
+        "properties": {
+          "replayed": {
+            "default": false,
+            "title": "Replayed",
+            "type": "boolean"
+          },
+          "request_id": {
+            "title": "Request Id",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "APPLIED",
+              "DUPLICATE",
+              "NEEDS_CONFIRMATION",
+              "HELD"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "request_id",
+          "status"
+        ],
+        "title": "OperationReceipt",
         "type": "object"
       },
       "PlanView": {
@@ -1359,6 +1630,16 @@
             "title": "Mode",
             "type": "string"
           },
+          "operation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OperationReceipt"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "plan": {
             "anyOf": [
               {
@@ -1382,6 +1663,11 @@
           "session_id": {
             "title": "Session Id",
             "type": "string"
+          },
+          "state_revision": {
+            "default": 0,
+            "title": "State Revision",
+            "type": "integer"
           },
           "support_hold": {
             "title": "Support Hold",
@@ -1801,6 +2087,62 @@
         "summary": "Checkins"
       }
     },
+    "/api/daily": {
+      "post": {
+        "operationId": "daily_api_daily_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DailyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Daily"
+      }
+    },
     "/api/decisions": {
       "post": {
         "operationId": "decisions_api_decisions_post",
@@ -1882,7 +2224,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/EffectsView"
+                }
               }
             },
             "description": "Successful Response"
@@ -1931,11 +2275,30 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/EffectAck"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/EffectAckView"
+                }
               }
             },
             "description": "Successful Response"

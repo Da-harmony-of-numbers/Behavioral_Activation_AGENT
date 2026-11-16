@@ -72,6 +72,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/daily": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Daily */
+        post: operations["daily_api_daily_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/decisions": {
         parameters: {
             query?: never;
@@ -431,18 +448,21 @@ export interface components {
              * @enum {string}
              */
             choice: "REST" | "SCALE_DOWN" | "CHANGE";
-            /**
-             * Plan Id
-             * Format: uuid
-             */
-            plan_id: string;
+            /** Plan Id */
+            plan_id?: string | null;
             /** Plan Version */
-            plan_version: number;
+            plan_version?: number | null;
             /**
              * Request Id
              * Format: uuid
              */
             request_id: string;
+            /**
+             * Scope
+             * @default plan
+             * @enum {string}
+             */
+            scope: "plan" | "day";
         };
         /** AssessmentRequest */
         AssessmentRequest: {
@@ -486,11 +506,18 @@ export interface components {
              * @default
              */
             note: string;
+            /** Occurred At */
+            occurred_at?: string | null;
             /**
              * Request Id
              * Format: uuid
              */
             request_id: string;
+            /**
+             * Suggest Activity
+             * @default false
+             */
+            suggest_activity: boolean;
         };
         /** CheckinView */
         CheckinView: {
@@ -506,6 +533,20 @@ export interface components {
             mood: number | null;
             /** Note */
             note: string;
+        };
+        /** DailyRequest */
+        DailyRequest: {
+            /**
+             * Action
+             * @default show
+             * @enum {string}
+             */
+            action: "show" | "next";
+            /**
+             * Request Id
+             * Format: uuid
+             */
+            request_id: string;
         };
         /** DecisionRequest */
         DecisionRequest: {
@@ -548,6 +589,69 @@ export interface components {
             id: string;
             /** Resolution */
             resolution: string;
+        };
+        /** EffectAck */
+        EffectAck: {
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+            /** Request Id */
+            request_id?: string | null;
+            /**
+             * Retryable
+             * @default false
+             */
+            retryable: boolean;
+            /**
+             * Status
+             * @default SUCCEEDED
+             * @enum {string}
+             */
+            status: "SUCCEEDED" | "FAILED" | "EXPIRED" | "HELD";
+        };
+        /** EffectAckView */
+        EffectAckView: {
+            /** Ok */
+            ok: boolean;
+            /** Status */
+            status: string;
+        };
+        /** EffectView */
+        EffectView: {
+            /** Effect Id */
+            effect_id: string;
+            /** Expires At */
+            expires_at: string | null;
+            /** Kind */
+            kind: string;
+            /** Payload */
+            payload: {
+                [key: string]: unknown;
+            };
+            /** Plan Id */
+            plan_id: string | null;
+            /** Plan Version */
+            plan_version: number | null;
+            /** Policy Version */
+            policy_version: number;
+            /** Safety Epoch */
+            safety_epoch: number;
+            /**
+             * Target
+             * @enum {string}
+             */
+            target: "app" | "clicker" | "notification";
+        };
+        /** EffectsView */
+        EffectsView: {
+            /** Effects */
+            effects: components["schemas"]["EffectView"][];
+            /** Safety Epoch */
+            safety_epoch: number;
+            /** Support Hold */
+            support_hold: boolean;
         };
         /** EventRequest */
         EventRequest: {
@@ -655,6 +759,8 @@ export interface components {
             plan_id: string;
             /** Plan Version */
             plan_version: number;
+            /** Received At */
+            received_at?: string | null;
             /**
              * Source
              * @enum {string}
@@ -707,6 +813,21 @@ export interface components {
             plan_version: number;
             /** Status */
             status: string;
+        };
+        /** OperationReceipt */
+        OperationReceipt: {
+            /**
+             * Replayed
+             * @default false
+             */
+            replayed: boolean;
+            /** Request Id */
+            request_id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "APPLIED" | "DUPLICATE" | "NEEDS_CONFIRMATION" | "HELD";
         };
         /** PlanView */
         PlanView: {
@@ -972,10 +1093,16 @@ export interface components {
              * @enum {string}
              */
             mode: "demo" | "anthropic";
+            operation?: components["schemas"]["OperationReceipt"] | null;
             plan: components["schemas"]["PlanView"] | null;
             profile: components["schemas"]["Profile"] | null;
             /** Session Id */
             session_id: string;
+            /**
+             * State Revision
+             * @default 0
+             */
+            state_revision: number;
             /** Support Hold */
             support_hold: boolean;
             /** Support Reason */
@@ -1197,6 +1324,41 @@ export interface operations {
             };
         };
     };
+    daily_api_daily_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DailyRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     decisions_api_decisions_post: {
         parameters: {
             query?: never;
@@ -1249,7 +1411,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["EffectsView"];
                 };
             };
             /** @description Validation Error */
@@ -1274,7 +1436,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["EffectAck"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -1282,7 +1448,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["EffectAckView"];
                 };
             };
             /** @description Validation Error */
