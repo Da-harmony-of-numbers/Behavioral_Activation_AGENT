@@ -1,0 +1,35 @@
+flowchart TB
+subgraph Control["Code Orchestration"]
+    Router["요청 라우터"]
+    Graph["LangGraph StateGraph"]
+    Response["응답 확정"]
+end
+subgraph Preparation["병렬 준비"]
+    Director["Director Agent"]
+    Analysis["Analysis Agent"]
+    Merge["결과 병합"]
+end
+Planner["Act-Planner Agent"]
+Validator["일정 배치·검증"]
+Approval["계획 승인"]
+Commit["계획 확정·저장"]
+Counselor["Counselor Agent"]
+Router --> Graph
+Graph --> Director
+Graph --> Analysis
+Director --> Merge
+Analysis --> Merge
+Merge --> Planner
+Planner --> Validator
+Validator -. 통과 .-> Approval
+Approval -. 승인 .-> Commit
+Approval -. 수정 .-> Graph
+Commit --> Response
+Router -. 대화 .-> Counselor
+Counselor --> Response
+classDef code fill:#fff,stroke:#2584A0,color:#111;
+classDef agent fill:#fff,stroke:#8666BD,color:#111;
+classDef gate fill:#fff,stroke:#C78A1C,color:#111;
+class Router,Graph,Response,Merge,Validator,Commit code;
+class Director,Analysis,Planner,Counselor agent;
+class Approval gate;

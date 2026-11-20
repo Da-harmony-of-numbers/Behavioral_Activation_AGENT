@@ -1,19 +1,22 @@
-# Common server workspace
+# Goal workflow server workspace
 
-`server/` remains the backend beside `mobile/`.
-The previous LangGraph implementation has been removed; do not restore it as an implicit fallback.
+`server/` is the backend beside `mobile/`.
 
-- `app/main.py`: FastAPI routes and lifecycle.
-- `app/service.py`: shared event handling, explicit WORKFLOW_UNAVAILABLE responses.
-- `app/store.py`, `app/db.py`: persisted business data and short transactions.
-- `app/safety.py`: shared support rules independent of an agent runtime.
-- `app/guidance.py`: structured form input; former model-dependent actions are unavailable.
+- `goal_workflow/`: current 14-node goal/schedule graph and role providers.
+- `app/goal_service.py`: authenticated host adapter, durable request receipts and support lifecycle.
+- `app/main.py`: FastAPI routes and lifecycle, durable SQLite checkpointer.
+- `app/service.py`: retained deterministic event and effects/ACK services.
+- `app/store.py`, `app/db.py`: retained common business data and migrations.
+- `app/safety.py`: shared input policy; support handling is server code.
 
 Preserve request idempotency, ownership, approval intervals, support priority and effects ACK behavior.
-Keep database migrations and existing user data. Do not commit .env, databases, caches or virtual environments.
+Keep migrations 001–004 and existing user data. Never commit .env, databases, caches or virtual environments.
+The goal runtime uses goals.db and goal-checkpoints.db; app.db remains the session/support authority.
+Run one server worker for this SQLite prototype. Do not restore the retired activity runtime.
 
-Run from server: `uv sync --frozen`, `uv run ruff check app tests scripts`,
-`uv run ruff format --check app tests scripts`, `uv run pytest -q`,
+Run from server: `uv sync --frozen`, `uv run ruff check app goal_workflow tests scripts`,
+`uv run ruff format --check app goal_workflow tests scripts`, `uv run pytest -q`,
 `uv run python -m scripts.export_openapi --check`.
 
 If public API models change, regenerate docs/contracts/openapi.json and mobile/src/api/schema.d.ts together.
+If graph topology changes, regenerate diagrams/native with scripts.export_goal_graphs.

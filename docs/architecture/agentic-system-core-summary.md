@@ -1,3 +1,5 @@
+> 이전 버전 설계·구현 기록입니다. 현재 기준은 `docs/architecture/goal-workflow-integration.md`와 `server/goal_workflow/`입니다.
+
 # Agentic System core summary
 
 활동 시작과 기록의 부담을 줄이기 위한 행동활성화 지원 시스템이다. 사용자의 가치와 여건에 맞는 작은 활동을 제안하고, 선택·승인·완료·회고를 다음 활동의 조정으로 연결한다.

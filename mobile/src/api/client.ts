@@ -21,7 +21,12 @@ export type RequestBody =
   | Schema['ChatRequest']
   | Schema['VisitRequest']
   | Schema['WeeklyRequest']
-  | Schema['AssessmentRequest'];
+  | Schema['AssessmentRequest']
+  | Schema['GoalRequest']
+  | Schema['GoalResumeRequest']
+  | Schema['GoalCompletionRequest']
+  | Schema['GoalCalendarRequest']
+  | Schema['SupportReturnRequest'];
 
 export const API_URL: string =
   process.env.EXPO_PUBLIC_API_URL ??

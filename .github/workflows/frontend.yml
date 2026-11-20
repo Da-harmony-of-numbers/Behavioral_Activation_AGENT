@@ -1,11 +1,11 @@
-name: Frontend checks
+name: Application checks
 
 on:
   pull_request:
-    paths: ['mobile/**', 'tools/contracts/**', 'docs/contracts/openapi.json', '.github/workflows/frontend.yml', '.nvmrc']
+    paths: ['mobile/**', 'server/**', 'tools/contracts/**', 'docs/contracts/openapi.json', '.github/workflows/frontend.yml', '.nvmrc']
   push:
     branches: [main]
-    paths: ['mobile/**', 'tools/contracts/**', 'docs/contracts/openapi.json', '.github/workflows/frontend.yml', '.nvmrc']
+    paths: ['mobile/**', 'server/**', 'tools/contracts/**', 'docs/contracts/openapi.json', '.github/workflows/frontend.yml', '.nvmrc']
 
 permissions:
   contents: read
@@ -43,6 +43,12 @@ jobs:
       - run: npm run test:unit
       - run: npx playwright install --with-deps chromium
       - run: npm run test:gui
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: '3.12'
+      - run: uv sync --frozen
+        working-directory: server
+      - run: npm run test:e2e
       - run: npm run export:web
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
@@ -50,3 +56,21 @@ jobs:
           name: frontend-test-results
           path: mobile/test-results/
           retention-days: 7
+
+  server:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: '3.12'
+      - run: uv sync --frozen
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run pytest -q
+      - run: uv run python -m scripts.export_openapi --check
+      - run: uv run python -m scripts.export_goal_graphs
+      - run: git diff --exit-code -- ../diagrams/native/*.mmd ../diagrams/native/*.json

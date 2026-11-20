@@ -1,7 +1,7 @@
-import { router } from 'expo-router';
+import { router, Redirect } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { CatCompanion } from '../../components/CatCompanion';
+import { ProgressMark } from '../../components/ProgressMark';
 import { DailyCheckin } from '../../components/DailyCheckin';
 import { Page } from '../../components/Page';
 import { DifficultySheet, Reflection } from '../../components/ActivityFlow';
@@ -17,7 +17,7 @@ const sourceLabel = (source: string) =>
     : source === 'clicker'
       ? '클리커로 알려줬어요.'
       : '앱에서 알려줬어요.';
-export default function Home() {
+function Home() {
   const {
     state,
     settings,
@@ -52,7 +52,7 @@ export default function Home() {
         onPress={() => void event('pet')}
       >
         <Stage>
-          <CatCompanion size={176} quiet={!!state?.support_hold} />
+          <ProgressMark size={176} quiet={!!state?.support_hold} />
         </Stage>
       </Pressable>
       <Voice>{state?.message || '반가워요. 오늘의 작은 일부터 함께 골라봐요.'}</Voice>
@@ -241,4 +241,9 @@ export default function Home() {
       />
     </Page>
   );
+}
+
+export default function HomeEntry() {
+  const { mode, state } = useSession();
+  return mode === 'api' && !!state?.goal_workspace ? <Redirect href="/goals" /> : <Home />;
 }

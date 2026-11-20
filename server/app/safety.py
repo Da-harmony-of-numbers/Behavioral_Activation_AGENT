@@ -18,6 +18,10 @@ def safety_reason(payload: dict) -> str | None:
             result = safety_reason(value)
             if result:
                 return result
+        if isinstance(value, list):
+            result = safety_reason({str(i): item for i, item in enumerate(value)})
+            if result:
+                return result
         if not isinstance(value, str):
             continue
         for clause in re.split(r"[.!?\n]|하지만|지만|그런데|그러나", value):

@@ -82,7 +82,12 @@ function useSessionController() {
   ]);
   const run = engine.submit;
   const event = async (kind: EventKind, source: 'app' | 'simulator' = 'app') => {
-    const body: Schema['EventRequest'] = { event_id: uid(), kind, source };
+    const body: Schema['EventRequest'] = {
+      event_id: uid(),
+      kind,
+      source,
+      occurred_at: new Date().toISOString(),
+    };
     if (kind === 'complete' || kind === 'skip') {
       const plan = state?.active_plan ?? state?.plan;
       if (!plan || plan.status !== 'CONFIRMED') {
@@ -110,6 +115,27 @@ function useSessionController() {
     experience,
     unavailable,
     engine,
+    goalStart: (body: Schema['GoalRequest']) => run('/api/goals/start', body),
+    goalResume: (body: Schema['GoalResumeRequest']) => run('/api/goals/resume', body),
+    goalComplete: (
+      plan: Schema['GoalPlan'],
+      step_id: string,
+      source: 'app' | 'simulator' | 'clicker',
+    ) =>
+      run('/api/goals/complete', {
+        event_id: uid(),
+        plan_id: plan.id,
+        version: plan.version,
+        step_id,
+        occurred_at: new Date().toISOString(),
+        source,
+      }),
+    returnFromSupport: (message: string) =>
+      run('/api/goals/support-return', {
+        request_id: uid(),
+        support_epoch: state?.goal_workspace?.support_epoch ?? 0,
+        message,
+      }),
     event,
     frontClick,
     difficultyRequested,
@@ -174,10 +200,31 @@ function useSessionController() {
       outcome: Schema['HistoryItem']['outcome'],
       details: Schema['RecordDetails'],
     ) => run('/api/records', { request_id: uid(), event_id, outcome, details }),
-    chat: (message: string) => run('/api/chat', { request_id: uid(), message }),
+    chat: (message: string) =>
+      snapshot.mode === 'api'
+        ? run('/api/goals/start', {
+            ...(state?.goal_workspace?.request ?? {}),
+            request_id: uid(),
+            intent: 'CHAT',
+            message,
+          })
+        : run('/api/chat', { request_id: uid(), message }),
     visit: (choice: 'return' | 'rest') => run('/api/visits', { request_id: uid(), choice }),
     weekly: (action: Schema['WeeklyRequest']['action'] = 'summary') =>
-      run('/api/weekly', { request_id: uid(), action }),
+      snapshot.mode === 'api' && state?.goal_workspace
+        ? run('/api/goals/start', {
+            request_id: uid(),
+            intent: 'REVIEW',
+            profile: state.goal_workspace.request?.profile ?? {
+              values: [],
+              preferences: [],
+              routines: [],
+            },
+            windows: [],
+            tasks: [],
+            message: '이번 주의 활동을 돌아보고 싶어요.',
+          })
+        : run('/api/weekly', { request_id: uid(), action }),
     assessment: (answers: number[]) => run('/api/assessments', { request_id: uid(), answers }),
   };
 }

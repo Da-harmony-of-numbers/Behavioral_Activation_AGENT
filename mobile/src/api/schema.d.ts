@@ -174,24 +174,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/guidance": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Guidance */
-        get: operations["guidance_api_guidance_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/guidance/answers": {
+    "/api/goals/calendar": {
         parameters: {
             query?: never;
             header?: never;
@@ -200,8 +183,76 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Answers */
-        post: operations["answers_api_guidance_answers_post"];
+        /** Goal Calendar */
+        post: operations["goal_calendar_api_goals_calendar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/goals/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Goal Complete */
+        post: operations["goal_complete_api_goals_complete_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/goals/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Goal Resume */
+        post: operations["goal_resume_api_goals_resume_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/goals/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Goal Start */
+        post: operations["goal_start_api_goals_start_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/goals/support-return": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Goal Return */
+        post: operations["goal_return_api_goals_support_return_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -548,6 +599,24 @@ export interface components {
              */
             request_id: string;
         };
+        /** Decision */
+        Decision: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "approve" | "revise" | "cancel" | "select" | "defer" | "update" | "replan" | "record" | "rest";
+            /** Changes */
+            changes?: {
+                [key: string]: unknown;
+            };
+            /** Draft Id */
+            draft_id?: string | null;
+            /** Topic Id */
+            topic_id?: string | null;
+            /** Version */
+            version?: number | null;
+        };
         /** DecisionRequest */
         DecisionRequest: {
             /**
@@ -715,25 +784,200 @@ export interface components {
             skip_count: number;
             weekly?: components["schemas"]["WeeklyResult"] | null;
         };
-        /** GuidanceAnswer */
-        GuidanceAnswer: {
+        /** Goal */
+        Goal: {
+            /** Id */
+            id: string;
+            /** Parent Id */
+            parent_id?: string | null;
             /**
-             * Action
+             * Period
              * @enum {string}
              */
-            action: "VALUE" | "GOAL" | "TIME" | "PLACE" | "FREE_TEXT" | "CONFIRM" | "EDIT" | "PROPOSE" | "HELP";
-            /**
-             * Question Id
-             * Format: uuid
-             */
-            question_id: string;
-            /**
-             * Request Id
-             * Format: uuid
-             */
+            period: "monthly" | "weekly" | "daily";
+            /** Title */
+            title: string;
+        };
+        /** GoalCalendarRequest */
+        GoalCalendarRequest: {
+            /** Event Id */
+            event_id: string;
+            /** Request Id */
             request_id: string;
-            /** Value */
-            value?: string | number | null;
+            window: components["schemas"]["Window"];
+        };
+        /** GoalCompletion */
+        GoalCompletion: {
+            /** Occurred At */
+            occurred_at: string;
+            /** Plan */
+            plan: string;
+            /** Step */
+            step: string;
+        };
+        /** GoalCompletionRequest */
+        GoalCompletionRequest: {
+            /** Event Id */
+            event_id: string;
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
+            /** Plan Id */
+            plan_id: string;
+            /**
+             * Source
+             * @default app
+             * @enum {string}
+             */
+            source: "app" | "simulator" | "clicker";
+            /** Step Id */
+            step_id: string;
+            /** Version */
+            version: number;
+        };
+        /** GoalInterrupt */
+        GoalInterrupt: {
+            /** Actions */
+            actions: string[];
+            draft?: components["schemas"]["GoalPlan"] | null;
+            /** Guidance */
+            guidance?: string | null;
+            /** Interrupt Id */
+            interrupt_id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "topic_choice" | "conditions" | "plan_approval" | "review";
+            /** Reason */
+            reason?: string | null;
+            /** Review */
+            review?: {
+                [key: string]: unknown;
+            } | null;
+            /** Topics */
+            topics?: components["schemas"]["Topic"][];
+        };
+        /** GoalPlan */
+        GoalPlan: {
+            /** Calendar Revision */
+            calendar_revision: number;
+            /** Id */
+            id: string;
+            /** Replaces Plan Id */
+            replaces_plan_id?: string | null;
+            /** Retired At */
+            retired_at?: string | null;
+            /** Steps */
+            steps: components["schemas"]["ScheduledStep"][];
+            /** Tasks */
+            tasks: components["schemas"]["Task"][];
+            /** Version */
+            version: number;
+        };
+        /** GoalProfile */
+        GoalProfile: {
+            /** Preferences */
+            preferences?: string[];
+            /** Routines */
+            routines?: string[];
+            /** Values */
+            values?: string[];
+        };
+        /** GoalRequest */
+        GoalRequest: {
+            /**
+             * Calendar Known
+             * @default true
+             */
+            calendar_known: boolean;
+            /** Goals */
+            goals?: components["schemas"]["Goal"][];
+            /**
+             * Intent
+             * @default PLAN
+             * @enum {string}
+             */
+            intent: "PLAN" | "REVIEW" | "CHAT" | "SUPPORT";
+            /**
+             * Message
+             * @default
+             */
+            message: string;
+            /**
+             * Mode
+             * @default general
+             * @enum {string}
+             */
+            mode: "general" | "rush";
+            profile?: components["schemas"]["GoalProfile"];
+            /** Replaces Plan Id */
+            replaces_plan_id?: string | null;
+            /** Request Id */
+            request_id: string;
+            /** Tasks */
+            tasks?: components["schemas"]["Task"][];
+            /** Windows */
+            windows?: components["schemas"]["Window"][];
+        };
+        /** GoalResumeRequest */
+        GoalResumeRequest: {
+            decision: components["schemas"]["Decision"];
+            /** Interrupt Id */
+            interrupt_id: string;
+            /** Request Id */
+            request_id: string;
+            /** Thread Id */
+            thread_id: string;
+        };
+        /** GoalReward */
+        GoalReward: {
+            /** Completed */
+            completed: number;
+            /** Cosmetic */
+            cosmetic: string | null;
+            /** Earned */
+            earned: number;
+            /** Occurrence */
+            occurrence: string;
+            /** Task */
+            task: string;
+        };
+        /** GoalRun */
+        GoalRun: {
+            /** Interrupts */
+            interrupts: components["schemas"]["GoalInterrupt"][];
+            /** Result */
+            result?: {
+                [key: string]: unknown;
+            } | null;
+            /** Status */
+            status: string;
+            /** Thread Id */
+            thread_id: string;
+        };
+        /** GoalWorkspace */
+        GoalWorkspace: {
+            /** Completions */
+            completions?: components["schemas"]["GoalCompletion"][];
+            /** Plans */
+            plans?: components["schemas"]["GoalPlan"][];
+            /**
+             * Provider
+             * @default demo
+             */
+            provider: string;
+            request?: components["schemas"]["GoalRequest"] | null;
+            /** Rewards */
+            rewards?: components["schemas"]["GoalReward"][];
+            run?: components["schemas"]["GoalRun"] | null;
+            /**
+             * Support Epoch
+             * @default 0
+             */
+            support_epoch: number;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -948,32 +1192,6 @@ export interface components {
             /** Values */
             values: ("relationships" | "health" | "space" | "enjoyment" | "learning" | "mind")[];
         };
-        /** Question */
-        Question: {
-            /** Choices */
-            choices: {
-                [key: string]: unknown;
-            }[];
-            /** Conditions */
-            conditions: {
-                [key: string]: unknown;
-            };
-            /**
-             * Input Kind
-             * @enum {string}
-             */
-            input_kind: "choice" | "text" | "confirmation" | "activity" | "support";
-            /** Prompt */
-            prompt: string;
-            /** Question Id */
-            question_id: string;
-            /** Stage */
-            stage: string;
-            /** Target Plan */
-            target_plan?: {
-                [key: string]: unknown;
-            } | null;
-        };
         /** RecordDetails */
         RecordDetails: {
             /** Actual Minutes */
@@ -1071,6 +1289,23 @@ export interface components {
              */
             scheduled_at: string;
         };
+        /** ScheduledStep */
+        ScheduledStep: {
+            /** End */
+            end: string;
+            /** Id */
+            id: string;
+            /** Minutes */
+            minutes: number;
+            /** Points */
+            points: number;
+            /** Start */
+            start: string;
+            /** Task Id */
+            task_id: string;
+            /** Title */
+            title: string;
+        };
         /** SessionCreated */
         SessionCreated: {
             /** Access Token */
@@ -1082,6 +1317,7 @@ export interface components {
         SessionView: {
             active_plan?: components["schemas"]["PlanView"] | null;
             experience?: components["schemas"]["ExperienceView"];
+            goal_workspace?: components["schemas"]["GoalWorkspace"] | null;
             /** Growth */
             growth: number;
             /** History */
@@ -1109,6 +1345,49 @@ export interface components {
             support_reason: string | null;
             /** Trace */
             trace: components["schemas"]["TraceItem"][];
+        };
+        /** SupportReturnRequest */
+        SupportReturnRequest: {
+            /** Message */
+            message: string;
+            /** Request Id */
+            request_id: string;
+            /** Support Epoch */
+            support_epoch: number;
+        };
+        /** Task */
+        Task: {
+            /** Deadline */
+            deadline?: string | null;
+            /** Depends On */
+            depends_on?: string[];
+            /** Goal Id */
+            goal_id?: string | null;
+            /** Id */
+            id: string;
+            /**
+             * Importance
+             * @default 3
+             */
+            importance: number;
+            /** Minutes */
+            minutes: number;
+            /**
+             * Occurrence
+             * @default once
+             */
+            occurrence: string;
+            /** Title */
+            title: string;
+        };
+        /** Topic */
+        Topic: {
+            /** Id */
+            id: string;
+            /** Minutes */
+            minutes: number;
+            /** Title */
+            title: string;
         };
         /** TraceItem */
         TraceItem: {
@@ -1174,6 +1453,19 @@ export interface components {
             reason: string;
             /** Summary */
             summary: string;
+        };
+        /** Window */
+        Window: {
+            /**
+             * End
+             * Format: date-time
+             */
+            end: string;
+            /**
+             * Start
+             * Format: date-time
+             */
+            start: string;
         };
     };
     responses: never;
@@ -1528,7 +1820,7 @@ export interface operations {
             };
         };
     };
-    guidance_api_guidance_get: {
+    goal_calendar_api_goals_calendar_post: {
         parameters: {
             query?: never;
             header?: {
@@ -1537,7 +1829,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoalCalendarRequest"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -1545,7 +1841,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Question"];
+                    "application/json": components["schemas"]["SessionView"];
                 };
             };
             /** @description Validation Error */
@@ -1559,7 +1855,7 @@ export interface operations {
             };
         };
     };
-    answers_api_guidance_answers_post: {
+    goal_complete_api_goals_complete_post: {
         parameters: {
             query?: never;
             header?: {
@@ -1570,7 +1866,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["GuidanceAnswer"];
+                "application/json": components["schemas"]["GoalCompletionRequest"];
             };
         };
         responses: {
@@ -1580,7 +1876,112 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Question"];
+                    "application/json": components["schemas"]["SessionView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    goal_resume_api_goals_resume_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoalResumeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    goal_start_api_goals_start_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoalRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    goal_return_api_goals_support_return_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupportReturnRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionView"];
                 };
             };
             /** @description Validation Error */

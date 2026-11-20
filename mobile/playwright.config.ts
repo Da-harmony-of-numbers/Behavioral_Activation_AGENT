@@ -10,7 +10,7 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   reporter: 'list',
   use: {
-    baseURL: 'http://127.0.0.1:8082',
+    baseURL: 'http://127.0.0.1:8187',
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
     launchOptions: {
@@ -26,23 +26,24 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: 'uv run --frozen python -m uvicorn app.main:app --host 127.0.0.1 --port 8001',
+      command: 'uv run --frozen python -m uvicorn app.main:app --host 127.0.0.1 --port 8157',
       cwd: '../server',
-      url: 'http://127.0.0.1:8001/health',
+      url: 'http://127.0.0.1:8157/health',
       env: {
         BA_DATA_DIR: './data/e2e',
-        BA_MODEL_PROVIDER: 'demo',
-        BA_CORS_ORIGINS: 'http://127.0.0.1:8082',
+
+        BA_CORS_ORIGINS: 'http://127.0.0.1:8187',
       },
       reuseExistingServer: process.env.BA_REUSE_SERVERS === '1',
     },
     {
-      command: 'npm run web -- --port 8082 --localhost',
-      url: 'http://127.0.0.1:8082',
+      command: 'npm run web -- --port 8187 --localhost',
+      url: 'http://127.0.0.1:8187',
       env: {
-        EXPO_PUBLIC_API_URL: 'http://127.0.0.1:8001',
+        EXPO_PUBLIC_API_URL: 'http://127.0.0.1:8157',
         EXPO_PUBLIC_UI_MODE: 'preview',
         CI: '1',
+        EXPO_OFFLINE: '1',
       },
       reuseExistingServer: process.env.BA_REUSE_SERVERS === '1',
       timeout: 120_000,

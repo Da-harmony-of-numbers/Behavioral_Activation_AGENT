@@ -4,12 +4,22 @@ from typing import Annotated
 from fastapi import Body, Depends, FastAPI, Header, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
+
+from goal_workflow.models import GoalRequest
+from goal_workflow.store import Conflict
 
 from . import models as m
 from .config import Settings
 from .db import Database
 from .errors import DomainError
-from .guidance import GuidanceAnswer, GuidanceService, Question
+from .goal_models import (
+    GoalCalendarRequest,
+    GoalCompletionRequest,
+    GoalResumeRequest,
+    SupportReturnRequest,
+)
+from .goal_service import GoalService
 from .service import WorkflowService
 
 
@@ -20,8 +30,14 @@ def create_app(settings: Settings | None = None):
     async def lifespan(app):
         db = Database(settings.data_dir)
         app.state.service = WorkflowService(db)
-        app.state.guidance = GuidanceService(app.state.service)
-        yield
+        async with AsyncSqliteSaver.from_conn_string(
+            str(settings.data_dir / "goal-checkpoints.db")
+        ) as saver:
+            app.state.goals = GoalService(settings.data_dir, app.state.service, saver)
+            try:
+                yield
+            finally:
+                app.state.goals.store.close()
 
     app = FastAPI(title="느루 API", version="0.2.0", lifespan=lifespan)
     app.add_middleware(
@@ -35,6 +51,15 @@ def create_app(settings: Settings | None = None):
     async def domain_error(request, exc):
         return JSONResponse(
             status_code=exc.status, content={"error": {"code": exc.code, "message": exc.message}}
+        )
+
+    @app.exception_handler(Conflict)
+    async def goal_conflict(request, exc):
+        return JSONResponse(
+            status_code=409,
+            content={
+                "error": {"code": str(exc), "message": "현재 계획과 입력을 다시 확인해 주세요."}
+            },
         )
 
     async def session(request: Request, authorization: Annotated[str | None, Header()] = None):
@@ -54,12 +79,16 @@ def create_app(settings: Settings | None = None):
 
     @app.get("/api/state", response_model=m.SessionView)
     async def state(request: Request, sid: Session):
-        return request.app.state.service.store.view(sid)
+        return await request.app.state.goals.state(sid)
 
     # Each route exposes its own Pydantic request model to preserve the published contracts.
     def endpoint(path, model):
         async def post(body, request: Request, sid: Session):
-            return await request.app.state.service.handle(sid, path, body.model_dump(mode="json"))
+            result = await request.app.state.service.handle(sid, path, body.model_dump(mode="json"))
+            return {
+                **await request.app.state.goals.state(sid),
+                "operation": result.get("operation"),
+            }
 
         post.__annotations__["body"] = model
         post.__name__ = path.replace("-", "_")
@@ -84,13 +113,22 @@ def create_app(settings: Settings | None = None):
     }.items():
         endpoint(path, model)
 
-    @app.get("/api/guidance", response_model=Question)
-    async def guidance(request: Request, sid: Session):
-        return request.app.state.guidance.get(sid)
+    def goal_endpoint(path, action, model):
+        async def post(body, request: Request, sid: Session):
+            return await request.app.state.goals.handle(sid, action, body.model_dump(mode="json"))
 
-    @app.post("/api/guidance/answers", response_model=Question)
-    async def answers(body: GuidanceAnswer, request: Request, sid: Session):
-        return await request.app.state.guidance.answer(sid, body.model_dump(mode="json"))
+        post.__annotations__["body"] = model
+        post.__name__ = "goal_" + action
+        app.post("/api/goals/" + path, response_model=m.SessionView)(post)
+
+    for path, action, model in [
+        ("start", "start", GoalRequest),
+        ("resume", "resume", GoalResumeRequest),
+        ("complete", "complete", GoalCompletionRequest),
+        ("calendar", "calendar", GoalCalendarRequest),
+        ("support-return", "return", SupportReturnRequest),
+    ]:
+        goal_endpoint(path, action, model)
 
     @app.get("/api/effects", response_model=m.EffectsView)
     async def effects(request: Request, sid: Session):
@@ -109,11 +147,11 @@ def create_app(settings: Settings | None = None):
 
     @app.get("/api/export")
     async def export(request: Request, sid: Session):
-        return request.app.state.service.store.view(sid)
+        return await request.app.state.goals.state(sid)
 
     @app.delete("/api/session", status_code=204)
     async def delete(request: Request, sid: Session):
-        await request.app.state.service.delete_session(sid)
+        await request.app.state.goals.delete(sid)
         return Response(status_code=204)
 
     return app

@@ -17,8 +17,8 @@ function Navigator() {
       ready &&
       state &&
       !state.support_hold &&
-      (!state.profile || !settings.onboarding_complete) &&
-      !['/onboarding', '/support', '/settings', '/workflow', '/assessment'].includes(pathname)
+      ((!state.profile && !state.goal_workspace) || !settings.onboarding_complete) &&
+      !['/onboarding', '/support', '/settings', '/workflow'].includes(pathname)
     )
       router.replace('/onboarding');
   }, [state, settings.onboarding_complete, ready, pathname]);

@@ -1,10 +1,5 @@
-# 서버 개발 상태
+# 개발 작업 위치
 
-기존 LangGraph 부모 그래프·역할 실행기·모델 공급자·체크포인터 코드는 제거했습니다.
-`server/`에는 공통 FastAPI 서버와 SQLite 업무 저장소를 유지합니다.
-현재 실행과 검증 절차는 [서버 안내](../../server/README.md)를 따릅니다.
-
-새 워크플로우는 별도 설계를 검토한 뒤 연결합니다.
-기존 계획·승인·대화 관련 API는 `503 / WORKFLOW_UNAVAILABLE`을 반환합니다.
-프론트엔드 소스, API 요청·응답 타입과 이전 설계 문서는 보존합니다.
-예전 설계 문서의 app/agent 경로는 과거 구현에 대한 참조입니다.
+저장소 루트의 `mobile/`과 `server/`를 함께 사용합니다.
+현재 LangGraph 패키지는 `server/goal_workflow/`, HTTP 연결은 `server/app/goal_service.py`입니다.
+실행과 검사는 [서버 안내](../../server/README.md), 그림은 [diagrams](../../diagrams/README.md)를 참고하세요.

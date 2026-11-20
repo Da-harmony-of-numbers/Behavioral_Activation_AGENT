@@ -120,7 +120,7 @@ for (const width of [360, 390, 430])
     for (const [tab, file] of [
       ['대화', 'chat'],
       ['기록장', 'history'],
-      ['도감', 'collection'],
+      ['계획', 'goals'],
     ]) {
       await page.getByRole('tab', { name: tab, exact: true }).click();
       expect(
@@ -138,19 +138,6 @@ for (const width of [360, 390, 430])
     ).toBeTruthy();
     expect(errors).toEqual([]);
   });
-
-test('예시: PHQ-9 선택 기록과 지원 화면', async ({ page }) => {
-  await page.goto('/assessment');
-  await page.getByRole('button', { name: '원설문을 보며 응답 기록하기', exact: true }).click();
-  await expect(page.getByRole('button', { name: '응답 저장', exact: true })).toBeDisabled();
-  for (let i = 1; i <= 9; i++)
-    await page
-      .getByRole('button', { name: `${i}번 문항 ${i === 9 ? 1 : 0}점`, exact: true })
-      .click();
-  await page.getByRole('button', { name: '응답 저장', exact: true }).click();
-  await expect(page.getByTestId('support-card').filter({ visible: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: '다 했어요', exact: true })).toHaveCount(0);
-});
 
 test('접근성: 큰 글자·짧은 화면·모션 감소', async ({ page }, info) => {
   test.skip(info.project.name !== 'mobile-web');

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { router } from 'expo-router';
 import { Text, View } from 'react-native';
 import { Page } from '../../components/Page';
-import { CatCompanion } from '../../components/CatCompanion';
+import { ProgressMark } from '../../components/ProgressMark';
 import { Stage, Voice } from '../../components/Scene';
 import { Avatar, Button, ListRow, TextField, onDark } from '../../components/ui';
 import { radius, space } from '../../design';
@@ -22,7 +22,7 @@ export default function Chat() {
   return (
     <Page title="대화">
       <Stage height={140} id="chat">
-        <CatCompanion size={96} />
+        <ProgressMark size={96} />
       </Stage>
       <View style={{ gap: space.lg }}>
         {experience.conversations.length ? (
@@ -48,7 +48,7 @@ export default function Chat() {
                 style={{ flexDirection: 'row', gap: space.md, alignItems: 'flex-start' }}
               >
                 <Avatar size={36}>
-                  <CatCompanion size={30} quiet />
+                  <ProgressMark size={30} quiet />
                 </Avatar>
                 <Voice style={{ flex: 1 }}>{m.content}</Voice>
               </View>

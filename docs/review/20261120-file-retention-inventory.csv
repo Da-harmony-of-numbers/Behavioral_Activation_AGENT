@@ -1,0 +1,110 @@
+﻿분류,판정,파일,판정 근거·활용 방향,선행 조건·의존 관계,SHA256
+K,보존,.editorconfig,들여쓰기·개행 규칙은 제품 도메인과 독립적이다.,,0236baaa876eef2fbe3d4a9b01aac87d148b925fac3f58e1bc0cc9819ed88dab
+M,수정 활용,.github/workflows/frontend.yml,기존 프론트 검사 파이프라인을 재사용하고 서버 검사·계약 원본 검사·통합 여정을 추가한다.,현재 paths에 server/**가 없고 실제 API journey 검사는 실행하지 않는다.,78f8b44199c5cf45387a3933a02cdd7afe52e3c4c98d8445bda5cbcc204f8747
+K,보존,.gitignore,비밀정보·DB·의존성·빌드 산출물을 추적 대상에서 제외하는 규칙을 유지한다.,,cf67ae5aa2ba5db7668b59f331db8f5925a09060244e00b31ac495d9cbdbd692
+K,보존,.nvmrc,현재 Expo 앱의 Node 24 실행 기준을 보존한다.,향후 SDK 변경 시 package.json 및 CI와 함께 갱신한다.,68ca3fba3b7e864770cb61aeb306d4bd4354b68ab4dd38450860c5d823e42a53
+M,수정 활용,README.md,목표·일정 관리 앱의 진입 문서로 바꾸고 현재 구현·별도 프로토타입 위치를 구분한다.,system_design_prototype.MD를 최신 설계처럼 연결하는 현재 안내를 교체한다.,2e599e1ef07a64604f2312534f91a409a2b2b8dd78c247717450738644fe4c26
+M,수정 활용,convention.md,협업·Git·오류·승인·중복 처리 규칙은 재사용하고 도메인과 경로를 갱신한다.,옛 펫·단일 활동·그래프 규약을 새 과업·단계·일정 계약과 대조한다.,1d8b15b7e5e47d733ed50367b0682d48c6d6f081ccd1342125a79ae400cb58f6
+A,이력 보존·아카이브 후보,docs/architecture/agentic-system-core-summary.md,8개 노드·messages reducer·역할별 하위 그래프·옛 실행 예산을 설명하는 이전 설계 기록이다.,아카이브 이동 시 현재 문서 링크를 새 14개 노드 설계로 교체한다.,3085de6e868530b40bc0e59170c63094b1fbc98a952f443d5a507e6ccd8cb0e9
+M,수정 활용,docs/contracts/openapi.json,실행 서버에서 생성하는 API 계약 산출물을 유지한다.,server 모델·라우트 확정 후 export_openapi로 재생성한다. 수기 수정·단독 삭제 대상이 아니다.,a131598237308ee58af60bee222417a3a047dd3d3debc9ad1f3d0ceabbf6bc7b
+M,수정 활용,docs/development/langgraph-workspace.md,기존 런타임 제거 상태를 남기되 새 코드 도입 위치·실행법을 단계별로 갱신한다.,현재 공통 서버와 외부 새 프로토타입의 상태를 혼동하지 않도록 한다.,1fb08baaf096f8b5e2a378975118888327cc76007f6e15772bd69d7dd141b74d
+A,이력 보존·아카이브 후보,docs/frontend-mvp.md,기존 네 탭·느루·하루 활동 UX의 구현 이력을 보존한다.,재시작·재전송·승인 검증 기준은 새 개발 문서에 옮긴다.,103204060eada6aecd70ae7b8a30320f1128981a56b4b4764d1287bc01de9b33
+A,이력 보존·아카이브 후보,docs/frontend-mvp/completion-restored.png,이전 UI의 완료·복원 화면 증빙으로 보존한다.,새 화면 설명에서 최신 화면으로 재사용하지 않는다.,9e2ff300f853a4120062e3ff142ad0f19e084078df085de720bb7b310b9a90ea
+A,이력 보존·아카이브 후보,docs/frontend-mvp/home-390.png,이전 UI의 모바일 홈 증빙으로 보존한다.,docs/frontend-mvp.md와 함께 참조를 유지한다.,40cb9fdc1543e8b07a38ecde5998a4704e37dd135d00850c4b7dcd22bba563cc
+K,보존,mobile/.env.example,예시/API 모드와 서버 주소 설정의 틀을 유지한다.,,ac89da721a0625fe4351b702fe4ad98773c747f25c8e9e776f29a08b65fffb3b
+K,보존,mobile/.gitignore,네이티브·웹 빌드와 로컬 비밀정보 제외 규칙을 유지한다.,,5936b94a73a28b6735de672b54c2c058a33c9ae1edb62d87d6a4418e14447805
+K,보존,mobile/.prettierignore,생성 파일과 형식 검사 제외 경계를 유지한다.,,dff8910b57a2a9532b73b82fd3056aabf7412c8f617c775832ca67f21976a374
+K,보존,mobile/.prettierrc.json,팀 코드 형식 설정을 유지한다.,,85378d4d734cb7d35641c44ffdf322fe0bc76a3b12841927f20aa5f0eba12695
+K,보존,mobile/AGENTS.md,Expo 작업·검사·생성 파일 관리 지침을 유지한다.,,b7d381dd55800d242252e8bf89a40b026586d254e34908210931bc35582396a3
+K,보존,mobile/LICENSE,기존 코드 재사용에 필요한 라이선스 고지를 보존한다.,,fb3ca4a837f5779e83cef89b78253a8949cfb9429c340309f62d0465ec6610b4
+M,수정 활용,mobile/README.md,설치·실행 명령은 유지하고 새 화면과 계약·프로토타입 연결 상태를 설명한다.,,6b925738f7d4c1d7115f09793524d037a960f3c7c3bc66e675fad580d32943fa
+M,수정 활용,mobile/app.json,Expo 플랫폼 설정을 유지하고 앱 명칭·브랜딩·기기 플러그인을 새 범위에 맞춘다.,아이콘 5종이 실제 참조된다. 배포 식별자는 교체 필요성을 별도로 판단한다.,3133921968f84ac14562234d55a073b1bf0a2ea2b25115a5f43dcb2d26b3c8a1
+K,보존,mobile/assets/android-icon-background.png,"app.json에서 참조하는 플랫폼 아이콘으로, 대체 자산이 마련될 때까지 보존한다.",시각 테마 확정 후 자산과 app.json을 함께 교체한다. 현재 삭제 대상이 아니다.,fb139c2dee362ebf2070e23b96da6fc0d43f8492de38b8af1fd7223e19b5861d
+K,보존,mobile/assets/android-icon-foreground.png,"app.json에서 참조하는 플랫폼 아이콘으로, 대체 자산이 마련될 때까지 보존한다.",시각 테마 확정 후 자산과 app.json을 함께 교체한다. 현재 삭제 대상이 아니다.,9e3d0315a33c6799de601dd34cd8bf8cc3a8d16f3bf75592baec2ceb7240b391
+K,보존,mobile/assets/android-icon-monochrome.png,"app.json에서 참조하는 플랫폼 아이콘으로, 대체 자산이 마련될 때까지 보존한다.",시각 테마 확정 후 자산과 app.json을 함께 교체한다. 현재 삭제 대상이 아니다.,6371fc2c12e33ad2215a86c281db3d682a81bebe7c957a842c13b8bf00cceb83
+K,보존,mobile/assets/favicon.png,"app.json에서 참조하는 플랫폼 아이콘으로, 대체 자산이 마련될 때까지 보존한다.",시각 테마 확정 후 자산과 app.json을 함께 교체한다. 현재 삭제 대상이 아니다.,a4e030697a7571b3e95d31860e4da55d2f98e5e861e2b55e414f45a8556828ba
+K,보존,mobile/assets/icon.png,"app.json에서 참조하는 플랫폼 아이콘으로, 대체 자산이 마련될 때까지 보존한다.",시각 테마 확정 후 자산과 app.json을 함께 교체한다. 현재 삭제 대상이 아니다.,119462bb78eb240a65c869fc067ee599639b3cb5a41953f25c07b17d2a8c7e0f
+D0,미참조 삭제 후보,mobile/assets/splash-icon.png,추적된 텍스트 파일과 app.json에서 파일명 참조가 발견되지 않았다.,생성 규칙·별도 네이티브 설정에서 사용할 계획이 없는지 확인 후 삭제 가능하다. 이번 작업에서는 보존한다.,5f4c0a732b6325bf4071d9124d2ae67e037cb24fcc9c482ef82bea742109a3b8
+K,보존,mobile/eslint.config.js,기존 Expo·TypeScript 검사 설정을 유지한다.,,2bea626083d263c04e9f51401a7f671e06ac3805366d59e83655c6cb6382e1ab
+M,수정 활용,mobile/package-lock.json,설치 재현성을 위해 보존하고 의존성 변경 시 package.json과 함께 갱신한다.,생성 파일이라는 이유로 삭제하지 않는다.,57b60f31aab531299d15b9447bd20b058aa7ba766025fb03b6f34a55960a5279
+M,수정 활용,mobile/package.json,Expo·Router·TypeScript 기반을 유지하고 실제 사용하는 기기·알림 의존성과 새 검사 명령을 정리한다.,BLE·알림·햅틱 패키지 선언만으로 연동 구현이 완료된 것은 아니다.,d69b73452615f49cc9615e4e63f2e463fee943ae6399df9a11722ea8f7376c7d
+M,수정 활용,mobile/playwright.config.ts,실제 API 연결 검사 구성을 유지하고 새 워크플로우 실행 조건으로 교체한다.,BA_MODEL_PROVIDER=demo는 현재 Settings에 없는 이전 설정이다.,0d27e26e2304a687e9859f395e97c3ce6dcc366b3821bbdcdf0e6ce7a21128c5
+M,수정 활용,mobile/playwright.preview.config.ts,예시 모드 GUI 검사를 유지하고 새 시나리오와 화면에 연결한다.,,e750241646a3cd83f88ac3aa109e5a85b6c1b7babbc0ab06cd67422d6b891528
+K,보존,mobile/playwright.unit.config.ts,상태 엔진 단위 검사의 실행 설정을 유지한다.,,6ff98f9acb75608f8107c757b257ae2e1a179a851c8929a00d77e95635736466
+M,수정 활용,mobile/src/api/client.ts,인증·시간 제한·오류 변환을 재사용하고 요청·응답을 새 API 계약으로 확장한다.,현재 요청 타입과 SessionView 중심 연결을 그래프 시작·대기·재개 및 단계 완료에 맞춘다.,0781d9541ae348aa914287d31ccd992abff823d350f9ad7522a18779b0408d2f
+K,보존,mobile/src/api/errors.ts,API 오류의 구조화된 표현은 화면 도메인과 독립적으로 활용한다.,,e2aa13449140fe4c6134abda51d5db91357d9a8b6ceff630f8f83c40d0d0b1b2
+M,수정 활용,mobile/src/api/schema.d.ts,OpenAPI로부터 생성한 프론트 타입을 유지한다.,docs/contracts/openapi.json과 함께 생성 절차로 갱신한다.,8b726bb36f8c2189b091a13d3685a79833a2f36e7766321772d45de66efc759f
+M,수정 활용,mobile/src/api/sessionStorage.ts,SecureStore·웹 저장과 API 주소별 세션 분리를 재사용한다.,사용자·환경 식별 및 기존 저장 키 이행 방식을 새 세션 계약과 맞춘다.,fc0723d6f2b49e82261710d4d5205e7e1d56d873b43621714bb371aa081305b5
+M,수정 활용,mobile/src/app/(tabs)/_layout.tsx,탭 구조와 탐색 구현을 재사용하되 목표·일정·기록·게임의 새 정보 구조로 재편한다.,collection 삭제와 탭 등록 변경은 함께 처리한다.,1ba2c64df8de5addb3aad4e2c7dbb3459b3b296cac7434ab5e0453c3725fa397
+M,수정 활용,mobile/src/app/(tabs)/chat.tsx,대화·선택형 답변·입력 UI를 Counselor 경로에 재사용한다.,고양이 시각 요소와 단일 활동 상태 의존을 제거하고 새 응답 계약을 적용한다.,862314d421001165e3c2065e10071239274953ed3446d7c55412230f4fe4adb8
+D1,대체 후 삭제 후보,mobile/src/app/(tabs)/collection.tsx,성장 수치 0·5·12에 연결된 고양이 도감 화면으로 새 목표·게임 구조와 다르다.,새 게임 화면과 탐색 구성을 마련한 뒤 탭·UI 테스트를 함께 교체한다. 게임 테마는 아직 선택 대상이다.,577bdf6f4b6bcf854cea762b24b5cd8a74dd7378eb060af4a805d45702a3e56c
+M,수정 활용,mobile/src/app/(tabs)/history.tsx,날짜·결과별 기록 목록을 재사용하고 목표·과업·단계 연결을 추가한다.,,4e5ebee9d445d02e9ec7cfd4cff93d3d359ff712fb2d175d26e1cd417332deda
+M,수정 활용,mobile/src/app/(tabs)/index.tsx,홈 화면 골격을 오늘 일정·과업 우선순위·선택한 실행 단계 중심으로 다시 구성한다.,현재 단일 활동·대안·펫 성장 배치를 새 제품 화면으로 그대로 사용하지 않는다.,776193aed1ccce9623b6eaacfd79b60c96fd2d36e254c215c6e7d56d06ec501b
+M,수정 활용,mobile/src/app/_layout.tsx,Provider·안전 영역·온보딩·지원 화면의 진입 제어를 재사용한다.,새 탐색 경로와 명시적 지원 복귀 동작을 반영한다.,9a3b44b10087d83e9431d85c6258aa9e90a18bd55069851b6501ac19b0647b38
+D1,대체 후 삭제 후보,mobile/src/app/assessment.tsx,PHQ-9 전용 입력 화면은 새 목표·일정 관리 핵심 범위에서 분리할 후보이다.,평가 기능 제외를 결정한 뒤 settings 링크·layout 예외·API·예시·테스트를 함께 정리한다. 지원 기능은 유지한다.,790fee08d5c5650401a100ae4a8400fcbf9aaf5527961b4ae00d2a6cbf3b311b
+M,수정 활용,mobile/src/app/journal.tsx,기록·회고 표시를 목표 진행·일정 조정 검토에 재사용한다.,PHQ-9 영역과 펫 중심 문구는 핵심 회고에서 분리한다.,f9297cf9c729871216f4018d0954c22d6780e567384ff1513f98d19a03d33100
+M,수정 활용,mobile/src/app/onboarding.tsx,선택형 입력·초안 저장을 재사용하고 가치·성향·루틴·월/주/일 목표 입력으로 재구성한다.,기존 이름·말투·단일 목표 중심 완료 조건을 변경한다.,242df38e66ae3499e5ca6507a096c9ecede2100565e9cd851a99b76a4bae586f
+M,수정 활용,mobile/src/app/record.tsx,기록 상세·결과 수정 UI를 단계 단위 기록에 연결한다.,기록 변경과 보상 정정의 처리 권한·중복 규칙을 서버 계약에 명시한다.,84dfd29c74c22cf99fcf1ccf643aab1c55fab1aa6f09e5ab70e234307f059592
+M,수정 활용,mobile/src/app/settings.tsx,알림·모션·기기·개발 모드 설정을 재사용한다.,펫 설정·평가 화면 진입은 새 범위와 맞추고 기기 설정을 실제 어댑터에 연결한다.,96ae7e41d10d1ac0dc12b7539e8f3ad3e6660ebbd20c8d27d7058586f790d38b
+M,수정 활용,mobile/src/app/support.tsx,지원 화면을 유지하고 사용자 복귀 선택 후 새 입력으로 돌아오는 경로를 구현한다.,현재 종료 버튼은 preview에만 있다. API 모드의 복귀를 서버 및 상태 엔진과 함께 처리한다.,46cc6d99be47e3e5b2bfcfd1e0524b1d652a1338ee5522450ca4724a1877556f
+M,수정 활용,mobile/src/app/workflow.tsx,개발 시나리오·가상 클리커·상태 확인 화면의 도구적 가치를 재사용한다.,옛 노드·모델·단일 활동 시나리오를 새 14개 노드·단계 완료 흐름으로 교체한다.,9cd74afb70dfeedd8cec78677a828c8e6b32f8567c23eac89f464fd11fe8f37d
+D1,대체 후 삭제 후보,mobile/src/assets/neuru.ts,"기존 라벤더 고양이 SVG로, 새 게임 시각 자산이 정해진 뒤 교체할 후보이다.",CatCompanion이 직접 참조한다. 단독 삭제하지 않는다.,9999ea970af5fded1fecf90931fcc9769ca983ff3cb9d3e9ce4f1c49c888df55
+M,수정 활용,mobile/src/components/ActivityFlow.tsx,어려움·휴식·축소·변경·회고 입력 패턴을 재사용한다.,현재 활동 대신 선택한 과업·단계·계획 버전을 전달한다.,10b44973f8487ecf53a608b2a2b45c510247c47189d4f85491290f906c9f7672
+D1,대체 후 삭제 후보,mobile/src/components/CatCompanion.tsx,고양이 외형과 기존 성장 반응을 구현하는 전용 컴포넌트이다.,홈·대화·온보딩·도감의 호출부를 대체하고 모션 감소·지원 상태 반응 제어는 공통 기능으로 추출한다.,62fb4f423228ddb89c31eab16ff1bda8857c93820c90b0b2fbc95ad522d3481c
+M,수정 활용,mobile/src/components/DailyCheckin.tsx,간단한 현재 컨디션 입력은 계획 조건 입력에 활용할 수 있다.,프로필·루틴 및 가용 시간과 구분하며 매번 필수 단계로 고정하지 않는다.,513bbe41f7220482eace61f47cf58119f5596380ef2098b00c21b5b7b4724c76
+K,보존,mobile/src/components/Icon.tsx,공통 벡터 아이콘 인터페이스를 재사용한다.,,21eb9ea9db6dd3a9425d9f400bbbfc4b6a0ad0a3a3b94d4ddd81122a026075f6
+M,수정 활용,mobile/src/components/Page.tsx,안전 영역·키보드·스크롤·동기화 오류·재시도 안내를 재사용한다.,단일 활동·느루 문구와 새 요청 상태를 정리한다.,6f5d108c29f7971b8037ab0a6abe7b8e93752e215c2d85a400a7f330080e6714
+M,수정 활용,mobile/src/components/Scene.tsx,Stage·Voice 등 표현 컴포넌트의 구조는 재사용한다.,펫 전용 장면과 색 표현을 새 테마에 맞춘다. 여러 화면의 참조가 있어 전체 삭제하지 않는다.,33862f2940de21e48818517ce15272ea5f49fd3746daff23acb6b096bab4f98d
+M,수정 활용,mobile/src/components/SupportCard.tsx,외부 지원 선택을 제공하는 UI를 유지한다.,새 지원 상태·복귀 동작과 문구를 맞춘다. PHQ-9 기능 선택 여부와 별개이다.,0ebc2de7f8ae67a46347139caf74118b6096f31d4863a9df1137501d2bd03938
+M,수정 활용,mobile/src/components/format.ts,날짜·결과 표시 함수를 새 과업·단계 상태 이름과 시간 표현에 맞춘다.,,077c2bdaa69ff909650c963e8f6385bf0a4334a285f77de8f556cec188072842
+K,보존,mobile/src/components/ui/Button.tsx,버튼과 터치·접근성 표현을 재사용한다.,서버·세션 모델을 직접 참조하지 않는 공통 UI 계층이다.,b2dbe56185e2c8f7e92982650f0e34568ca008ed76f66d5c4cbeafcf5d320480
+K,보존,mobile/src/components/ui/Card.tsx,카드·태그·행·구분선 등 화면 구성 요소를 재사용한다.,서버·세션 모델을 직접 참조하지 않는 공통 UI 계층이다.,f02d3de232867a6f6aa171bc77ebfc854a75fa4d9691a300fbb08bc402332950
+K,보존,mobile/src/components/ui/Choice.tsx,라디오·체크·스위치·칩을 프로필과 계획 선택에 재사용한다.,서버·세션 모델을 직접 참조하지 않는 공통 UI 계층이다.,ff297dc04213431b4d2fab53ef34b63a508fdd6d874a0cf282b4f96421728fd2
+K,보존,mobile/src/components/ui/DataTable.tsx,표·간단한 막대 표현을 기록·목표 요약에 재사용한다.,서버·세션 모델을 직접 참조하지 않는 공통 UI 계층이다.,bc7e8fb5d80bf79108d3adca924be0b8b93cfd7f6f3ae2d5e7fd5578d3ce4ec2
+K,보존,mobile/src/components/ui/Feedback.tsx,알림·대화상자·하단 선택창·로딩 표현을 재사용한다.,서버·세션 모델을 직접 참조하지 않는 공통 UI 계층이다.,ba4e3d96c3b7b5648ec7e6469dd972ba676450fa7b90e5d5b7b6a2f5f8c0de8b
+K,보존,mobile/src/components/ui/Navigation.tsx,상단 탐색·단계 표시·페이지 이동 요소를 재사용한다.,서버·세션 모델을 직접 참조하지 않는 공통 UI 계층이다.,93a53ee7c2bae5c619f467cca6ca8a5d582fcdabdb9024e2a318b1f797d0ef55
+K,보존,mobile/src/components/ui/Rating.tsx,선택형 점수 입력 컴포넌트를 재사용한다.,서버·세션 모델을 직접 참조하지 않는 공통 UI 계층이다.,d3424a35f718283c856688908baf4838565da0ce06ae73053349517671ae21f4
+K,보존,mobile/src/components/ui/TextField.tsx,텍스트·선택·시간 입력 컴포넌트를 재사용한다.,서버·세션 모델을 직접 참조하지 않는 공통 UI 계층이다.,0ef4305e0df02f1fb208f1ba87cdc47ee4d107718e652a21e60d87c1eb40db1d
+K,보존,mobile/src/components/ui/index.ts,공통 UI export 진입점을 유지한다.,서버·세션 모델을 직접 참조하지 않는 공통 UI 계층이다.,49685570c3e58d58c6e4c2ddc13274765631086cef8112ac2dc9e13cc0fb32cf
+K,보존,mobile/src/design/index.ts,반응형 레이아웃과 디자인 값 접근 구조를 재사용한다.,,4907b1f0d12a95327c648d12ae20f8bdc94591281f9d7df15a622abf7668fd45
+K,보존,mobile/src/design/korean.ts,한국어 조사 처리 유틸리티를 유지한다.,,d56d0d2cb1c7b3d80e5433019f55bfc29e859fd903cdd3bbc64250722269e27f
+M,수정 활용,mobile/src/design/tokens.ts,타이포·간격·터치 크기·모션 기준은 보존하고 새 GUI 색상·테마를 적용한다.,땅파기와 Universe 중 하나를 이미 확정한 것으로 처리하지 않는다.,431d547faa7d9a4060b4779ed6177a3d5de3899917ef77fe78c8b952aca3c4e4
+M,수정 활용,mobile/src/state/SessionProvider.tsx,React와 상태 엔진을 연결하는 Provider를 재사용한다.,입력 시각·task/step/occurrence·버전을 명시하고 새 요청/재개/완료 액션을 연결한다.,5d13b6e928f5beb3cddd5d67dbefaa750fb867c602a2b32b80ac24600f1bf450
+M,수정 활용,mobile/src/state/preview.ts,공유 타입·기본값·가치 선택 항목을 분리한 뒤 목표·일정용 합성 데이터와 reducer로 교체한다.,현재 Provider·홈·온보딩 등이 참조하므로 예시 파일이라는 이유로 통째로 삭제하지 않는다.,2a6af91de9a3f5d522e978d693385907659db92924e63480896114ee05b0bd77
+M,수정 활용,mobile/src/state/sessionEngine.ts,선저장·영속 큐·재시도·동일 ID 재전송·모드 분리를 유지한다.,SessionView 단일 응답 전제와 held 누적을 새 대기/재개·명시적 지원 복귀·상태 버전 처리로 바꾼다.,ddfa75c1cd476cd3bf1b829dc56aa214f01f306feb2e51da6a7d2917e05715a0
+K,보존,mobile/src/state/usePersistentDraft.ts,입력 초안 저장·복원 훅을 새 프로필·목표 입력에도 활용한다.,,89914842eb6d64e3f4fc01e44b4b9de56634ae2c313ed58ac1f4f3c3c744dd6e
+K,보존,mobile/src/storage/persistence.native.ts,SecureStore 키와 SQLite 기반 네이티브 저장 어댑터를 유지한다.,,0b7ea6ce4475ebed3800b51168fd12ce7df337ebf7a7c54ffded701eaf6a3aad
+K,보존,mobile/src/storage/persistence.ts,IndexedDB 기반 웹 저장 어댑터를 유지한다.,,973391893eeb2488fc06b183a175648032a22583221652dae4e3004842e947d7
+K,보존,mobile/src/storage/types.ts,플랫폼별 저장 기능을 분리하는 인터페이스를 유지한다.,,397f174c9f7241c0cb004cda688f1eb2df1abd28eb19167c756e12a0f19523d3
+M,수정 활용,mobile/src/theme.ts,공통 스타일을 재사용하고 새 디자인 토큰과 화면 요구에 맞춘다.,,e67100cea3c3f9d8f0db092a6dc293808b66cd00f3ffc1d9da241dd58a418ed7
+M,수정 활용,mobile/tests/gui.spec.ts,폭별 배치·모션 감소·지원·입력 검사를 유지하고 기존 펫 문구·화면 단정을 교체한다.,,d34c2de4a181c92953ea0753fa2c9624c283294f2ee8a22f07234963801d7f50
+M,수정 활용,mobile/tests/journey.spec.ts,실제 API를 사용하는 전체 흐름 검사를 새 목표·단계·일정 여정으로 바꾼다.,현재 서버에서 계획 관련 API는 503이므로 구형 정상 계획 시나리오를 그대로 통과 기준으로 삼지 않는다.,48aaea2ffc23e1fbb38395bf3ebc9a334c987f105fd1ab91c50640e75fabd214
+M,수정 활용,mobile/tests/mvp.spec.ts,재시작·오프라인·중복 입력 검사를 유지하고 새 화면·완료 대상을 반영한다.,,6957327a7fc4273882c2121aa38c115a2769a021af8661fbf54887940a83b19e
+M,수정 활용,mobile/tests/session-engine.spec.ts,영속 큐·순서·중복·사용자/모드 분리 검사를 유지한다.,새 interrupt 응답과 명시적 지원 복귀·입력 당시 시각 보존 검사를 추가한다.,216715231bee3f20144c7831780352803cdd36e8fcbf010bed07140c6804aa6f
+K,보존,mobile/tsconfig.json,엄격한 TypeScript 검사와 경로 설정을 유지한다.,,712583ff9cdb4b4e4f9b000a4a56d68db8dc1921cbfbc36d490a3a9f2be3dd72
+M,수정 활용,server/.env.example,DB·CORS 설정을 유지하고 새 모델 제공자·실행 설정을 실제 구현과 함께 추가한다.,,742b79476df7ca071fe346f46d26be1e0ce08dd2055fcd7f85828ee17f1bd2a2
+K,보존,server/.python-version,Python 실행 버전 고정을 유지한다.,,7b55f8e67b5623c4bef3fa691288da9437d79d3aba156de48d481db32ac7d16d
+M,수정 활용,server/AGENTS.md,공통 서버의 멱등성·소유권·DB 보존 지침을 유지한다.,새 런타임 도입 후 제거 상태 안내와 검사 대상만 실제 구조에 맞게 갱신한다.,e19c584b8c7c52b1d480f23c82aa43d07537bbdc8499ed9fc06840b502b40b27
+M,수정 활용,server/README.md,공통 서버 실행 안내를 보존하고 새 워크플로우 통합 절차·API 상태를 갱신한다.,,f8310f5d938a3e5f01fc91fb6cea359a6ff5c0161bea526d399276f49b75b748
+K,보존,server/app/__init__.py,앱 패키지 경계를 유지한다.,,b8b29e5cc22a5e3641fadea3cadec6eea99a00636f33c8dc03e11e404a02f2f6
+M,수정 활용,server/app/config.py,Pydantic 환경 설정 기반을 유지하고 새 그래프·모델·체크포인트 설정을 추가한다.,,828463be9ff8f42d8f7e3a84952d1fa71ae2aadee597a7321df4e60e0077a53c
+K,보존,server/app/db.py,SQLite WAL·외래키·짧은 트랜잭션·순차 마이그레이션 기반을 보존한다.,업무 DB와 체크포인트 저장소의 역할은 통합 설계에서 명확히 나눈다.,78ad24b65c7b50b8abc3a7733bc29de7dc489cf836b85b3f3b7737e8b2addd33
+K,보존,server/app/errors.py,구조화된 도메인 오류 표현을 유지한다.,,817da0898c8b4123bee419134f19f5c5d2798b82f67b9c83b995d924931420d5
+D1,대체 후 삭제 후보,server/app/guidance.py,VALUE→GOAL→TIME→PLACE 입력 흐름은 새 프로필 및 그래프 질문·재개 흐름으로 대체할 후보이다.,"main.py의 import·생성·두 guidance 라우트, OpenAPI·타입을 함께 교체한다. 질문 문구는 필요한 것만 이관한다.",448fbd4550661252a1c4f403c04432714d1d3a827904f2acb4897a7195b27ef9
+M,수정 활용,server/app/main.py,FastAPI 수명주기·인증·라우팅 기반을 유지한다.,새 그래프 시작/재개·단계 완료·지원 복귀 연결과 응답 계약을 추가한다.,4c7889eaa6ad3ab1cb3c83119c9460bc2c8db53902452eae115bab70cae2a1a9
+M,수정 활용,server/app/models.py,Pydantic 검증과 이벤트/effects 표현을 활용하되 단일 활동 도메인을 교체한다.,Profile→Goals→Tasks→Steps→Schedule과 여러 interrupt 응답을 표현한다.,9a8b23d934bb286501d960f3930058985275e9e1e4d90774db00203e29df5c5d
+M,수정 활용,server/app/safety.py,공통 입력 확인·도움 요청 분기를 유지하고 새 요청 구조와 정책에 맞춘다.,새 프로토타입의 안전 콜백과 공통 지원 전환의 책임을 한 곳에서 정한다.,d83557dfa41c0f7f483e380d31944f42fc4bf80e2ba9d2d984ea25d5da856087
+M,수정 활용,server/app/service.py,중복 요청·인증된 소유권·출력 ACK·지원 우선 처리의 공통 코드를 재사용한다.,503 임시 분기와 전체 활동 완료·성장 1회 규칙을 새 그래프 및 단계 보상 계약으로 교체한다.,e1153f066835bd86ed65538b02601bdd67924b2f6b8f012d6aa133ad6d24f795
+M,수정 활용,server/app/store.py,인증·승인 이력·출력 의도·중복 반영 방지 저장 로직을 재사용한다.,모든 기존 계획 일괄 정지·단일 active_plan·성장 집계를 목표/과업/단계별 저장으로 교체한다.,cd3795382f4c6fabf51be2bb7bcb8aec4e6e975abeabf05f46e167aae9a23cad
+K,보존,server/migrations/001_initial.sql,세션·계획·활동·성장·알림의 최초 스키마 이력이다.,기존 이력을 수정·삭제하지 않고 새 마이그레이션을 추가한다. DB 파일 삭제로 대체하지 않는다.,c41001f4021058b50fac1af9b055aa951be9b7c24ed262d59f9bb2413ada0ae7
+K,보존,server/migrations/002_experience.sql,설정·체크인·평가·회고 데이터의 기존 스키마 이력이다.,기존 이력을 수정·삭제하지 않고 새 마이그레이션을 추가한다. DB 파일 삭제로 대체하지 않는다.,d88a99f7c03011e8c49e32cfb4e9f8e35d2aa95a456159f1457e449f56f467a9
+K,보존,server/migrations/003_workflow.sql,승인·요청 처리·출력 등의 스키마 이력이다.,기존 이력을 수정·삭제하지 않고 새 마이그레이션을 추가한다. DB 파일 삭제로 대체하지 않는다.,6ed00abced41903119f7ebe9ce2bdcd7d78ca068fee21d99008a79c47cf6b89a
+K,보존,server/migrations/004_frontend_contract.sql,상태 버전·승인 구간·effects ACK 등 기존 계약 확장의 이력이다.,기존 이력을 수정·삭제하지 않고 새 마이그레이션을 추가한다. DB 파일 삭제로 대체하지 않는다.,b2edb964bb036549b2aad764e1e6475c8741e40c5001e206d6b0b1b8671d0bb7
+M,수정 활용,server/pyproject.toml,FastAPI 기반을 유지하고 새 LangGraph 패키지 및 검사 의존성을 명시한다.,별도 프로토타입 pyproject를 그대로 덮어쓰지 않는다.,34e36e46e94f77f50e2da0013da902a6731900270a26ff35bd52dc7cc38764a6
+K,보존,server/scripts/export_openapi.py,서버 모델·라우트를 계약 파일로 생성하고 일치 여부를 검사하는 경로를 보존한다.,,5a4e74715f7a69d3c1d3e2298de86d32accef368dfdec1bf07f50a8699317041
+K,보존,server/tests/test_common_rules.py,공통 입력 분류와 기존 DB 마이그레이션 보존 검사를 유지한다.,,e1e3e464949b5db9332d8b708d1571fe40cebc93cb3223f359f62948fda50b73
+M,수정 활용,server/tests/test_common_server.py,인증·중복·지원·완료 기록 검사를 보존하고 새 도메인 fixture를 적용한다.,런타임 제거 확인용 503 기대값은 새 기능 연결 시 정상 흐름 검증으로 교체한다.,c48ad7bbe434118d9bf56512f07e848c8f35a115ec522e5d7e9aeeae765f29f3
+M,수정 활용,server/uv.lock,서버 설치 재현성을 위해 보존하고 pyproject 변경 후 다시 잠근다.,프로토타입 uv.lock을 덮어써 FastAPI 의존성을 잃지 않도록 통합한다.,c990c215b22d9f8067606dcf7dce19a682731ee374755bdba26f30a3dc507962
+A,이력 보존·아카이브 후보,system_design_prototype.MD,BATD-R·PHQ-9·기존 단일 활동 앱의 설계와 참고문헌을 이전 버전으로 보존한다.,새 목표·일정 설계의 현재 문서와 분리하고 root README 링크를 갱신한다.,4ae3d8dacf916e78617a32bf98eaddbe4a287763abe46214492803160fe7f7f1
+K,보존,tools/contracts/package-lock.json,API 타입 생성 도구의 재현 가능한 설치를 유지한다.,,71d17d16a47ad0c6f74591b0108353bdcf3e5ddc3ec1b47ca08e3d893cd9450c
+K,보존,tools/contracts/package.json,OpenAPI에서 TypeScript 타입을 생성하는 도구 체계를 유지한다.,,ce3770a999ed8bd30d4ef2de080e00999dc739bd1209bcdc5b4f5c557dbd6a3f

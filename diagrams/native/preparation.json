@@ -1,0 +1,81 @@
+{
+  "nodes": [
+    {
+      "id": "__start__",
+      "type": "runnable",
+      "data": {
+        "id": [
+          "langgraph",
+          "_internal",
+          "_runnable",
+          "RunnableCallable"
+        ],
+        "name": "__start__"
+      }
+    },
+    {
+      "id": "DirectorAgent",
+      "type": "runnable",
+      "data": {
+        "id": [
+          "langgraph",
+          "_internal",
+          "_runnable",
+          "RunnableCallable"
+        ],
+        "name": "DirectorAgent"
+      }
+    },
+    {
+      "id": "AnalysisAgent",
+      "type": "runnable",
+      "data": {
+        "id": [
+          "langgraph",
+          "_internal",
+          "_runnable",
+          "RunnableCallable"
+        ],
+        "name": "AnalysisAgent"
+      }
+    },
+    {
+      "id": "MergeContext",
+      "type": "runnable",
+      "data": {
+        "id": [
+          "langgraph",
+          "_internal",
+          "_runnable",
+          "RunnableCallable"
+        ],
+        "name": "MergeContext"
+      }
+    },
+    {
+      "id": "__end__"
+    }
+  ],
+  "edges": [
+    {
+      "source": "AnalysisAgent",
+      "target": "MergeContext"
+    },
+    {
+      "source": "DirectorAgent",
+      "target": "MergeContext"
+    },
+    {
+      "source": "__start__",
+      "target": "AnalysisAgent"
+    },
+    {
+      "source": "__start__",
+      "target": "DirectorAgent"
+    },
+    {
+      "source": "MergeContext",
+      "target": "__end__"
+    }
+  ]
+}

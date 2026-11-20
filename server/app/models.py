@@ -8,6 +8,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from .goal_models import GoalWorkspace
+
 
 class StrictModel(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -283,6 +285,7 @@ class EffectAckView(StrictModel):
 
 
 class SessionView(StrictModel):
+    goal_workspace: GoalWorkspace | None = None
     state_revision: int = 0
     operation: OperationReceipt | None = None
     active_plan: PlanView | None = Field(None)

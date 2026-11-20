@@ -1,9 +1,10 @@
+import { persistence } from '../storage/persistence';
 import { usePersistentDraft } from '../state/usePersistentDraft';
 import { router } from 'expo-router';
 import { Text, View } from 'react-native';
 import type { Profile } from '../api/client';
 import { Page } from '../components/Page';
-import { CatCompanion } from '../components/CatCompanion';
+import { ProgressMark } from '../components/ProgressMark';
 import { Stage } from '../components/Scene';
 import {
   Alert,
@@ -48,6 +49,15 @@ export default function Onboarding() {
   const setLocalDevice = (device: boolean) => update({ device });
   const setNotify = (notify: boolean) => update({ notify });
   const finish = async () => {
+    if (mode === 'api' && state) {
+      await persistence.write(`goals:${mode}:${state.session_id}`, {
+        values: values
+          .map((value) => valueAreas.find((v) => v.value === value)?.label ?? value)
+          .join(', '),
+        daily: goal,
+        minutes: String(minutes),
+      });
+    }
     const saved = await updateSettings({
       pet_name: name.trim() || '느루',
       tone,
@@ -56,19 +66,20 @@ export default function Onboarding() {
     });
     if (
       saved &&
-      (await intake({
-        values,
-        energy,
-        available_minutes: minutes,
-        place: '집',
-        goal:
-          goal.trim() ||
-          `${valueAreas.find((v) => v.value === values[0])?.label}를 위한 작은 시간을 갖고 싶어요`,
-      }))
+      (mode === 'api' ||
+        (await intake({
+          values,
+          energy,
+          available_minutes: minutes,
+          place: '집',
+          goal:
+            goal.trim() ||
+            `${valueAreas.find((v) => v.value === values[0])?.label}를 위한 작은 시간을 갖고 싶어요`,
+        })))
     ) {
       await setDevice(mode === 'preview' && device);
       await clear();
-      router.navigate('/');
+      router.navigate(mode === 'api' ? '/goals' : '/');
     }
   };
   return (
@@ -78,7 +89,7 @@ export default function Onboarding() {
       {step === 0 ? (
         <>
           <Stage height={200} id="onboarding">
-            <CatCompanion size={150} />
+            <ProgressMark size={150} />
           </Stage>
           <Text style={ui.title}>어떻게 불러주면 좋을까요?</Text>
           <TextField label="친구의 이름" value={name} onChangeText={setName} maxLength={20} />

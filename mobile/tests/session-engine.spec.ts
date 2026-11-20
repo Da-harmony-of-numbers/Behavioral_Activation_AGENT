@@ -255,3 +255,52 @@ test('rapid duplicate taps and retry calls never race the same request', async (
   resolve(state());
   expect(await one).toBe(true);
 });
+
+test('goal completion retains step, version and original timestamp on restart', async () => {
+  const h = setup();
+  const engine = h.create();
+  await engine.start();
+  h.testTransport.mutate = async () => {
+    throw new ApiError(0, 'OFFLINE', 'offline');
+  };
+  const body: RequestBody = {
+    event_id: 'step-event',
+    plan_id: 'goal-plan',
+    version: 3,
+    step_id: 'step-2',
+    occurred_at: '2026-11-20T10:00:00+09:00',
+    source: 'simulator',
+  };
+  await engine.submit('/api/goals/complete', body);
+  h.testTransport.mutate = async () => {
+    const next = state();
+    h.setRemote(next);
+    return next;
+  };
+  const restored = h.create();
+  await restored.start();
+  expect(h.sent.map((r) => r.body)).toEqual([body, body]);
+  expect(restored.getSnapshot().pendingCount).toBe(0);
+});
+
+test('explicit support return clears hold and discards pre-support suspended work', async () => {
+  const h = setup();
+  const engine = h.create();
+  await engine.start();
+  await engine.submit('/api/events', help, true);
+  expect(engine.getSnapshot().state?.support_hold).toBe(true);
+  h.testTransport.mutate = async () => {
+    const next = state();
+    h.setRemote(next);
+    return next;
+  };
+  await engine.submit('/api/goals/support-return', {
+    request_id: 'return-1',
+    support_epoch: 1,
+    message: '다시 시작할게요',
+  });
+  expect(engine.getSnapshot().state?.support_hold).toBe(false);
+  const restored = h.create();
+  await restored.start();
+  expect(restored.getSnapshot().state?.support_hold).toBe(false);
+});

@@ -1,3 +1,5 @@
+> 이전 버전 설계·구현 기록입니다. 현재 기준은 `docs/architecture/goal-workflow-integration.md`와 `server/goal_workflow/`입니다.
+
 # Frontend MVP
 
 이번 구현은 기존 Expo GUI에 첫 실행과 하루 활동의 저장·복원 경로를 연결하는 범위다.

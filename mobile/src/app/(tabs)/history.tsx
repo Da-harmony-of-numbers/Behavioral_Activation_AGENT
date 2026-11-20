@@ -25,13 +25,24 @@ export default function History() {
   return (
     <Page title="기록장">
       <Text style={ui.body}>내 속도로 쌓인 작은 경험들이에요.</Text>
+      {state?.goal_workspace?.completions?.map((c) => {
+        const step = state.goal_workspace?.plans
+          ?.find((p) => p.id === c.plan)
+          ?.steps.find((s) => s.id === c.step);
+        return (
+          <Card key={c.plan + c.step}>
+            <Text style={ui.subheading}>{step?.title ?? '완료한 단계'}</Text>
+            <Text style={ui.body}>완료 · {new Date(c.occurred_at).toLocaleString()}</Text>
+          </Card>
+        );
+      })}
       <ListRow
         title="이번 주 일기장"
         description="활동과 기분을 함께 돌아봐요"
         leading="book"
         onPress={() => router.navigate('/journal')}
       />
-      {!history.length ? (
+      {!history.length && !state?.goal_workspace?.completions?.length ? (
         <Card variant="filled" style={{ alignItems: 'center', paddingVertical: space.huge }}>
           <Icon name="leaf" size={36} color={colors.success} />
           <Text style={ui.heading}>첫 경험을 기다리고 있어요</Text>

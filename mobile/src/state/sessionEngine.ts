@@ -250,6 +250,7 @@ export class SessionEngine {
   };
   submit = async (path: string, body: RequestBody, urgent = false): Promise<boolean> => {
     const ctx = this.context;
+    const returning = path === '/api/goals/support-return';
     if (urgent) {
       this.earlyHold = true;
       if (ctx) {
@@ -265,9 +266,10 @@ export class SessionEngine {
       !this.snapshot.ready ||
       this.regularInput ||
       this.retrying ||
-      ctx.doc.held ||
-      ctx.emergencyHold ||
-      ctx.doc.queue.length > 0 ||
+      (!returning && (ctx.doc.held || ctx.emergencyHold)) ||
+      (returning
+        ? ctx.doc.queue.some((q) => q.status !== 'suspended') || this.snapshot.helpBusy
+        : ctx.doc.queue.length > 0) ||
       this.snapshot.scenario === 'loading'
     )
       return false;
@@ -275,12 +277,7 @@ export class SessionEngine {
       this.regularInput = true;
       this.notify({ busy: true });
     }
-    const id =
-      'event_id' in body && path === '/api/events'
-        ? body.event_id
-        : 'request_id' in body
-          ? body.request_id
-          : '';
+    const id = 'event_id' in body ? body.event_id : 'request_id' in body ? body.request_id : '';
     try {
       if (urgent) await this.deps.storage.write(this.holdKey(this.snapshot.mode), true);
       if (!ctx) return false;
@@ -326,7 +323,8 @@ export class SessionEngine {
     const key = `${ctx.key}:${id}`;
     const item = ctx.doc.queue.find((q) => q.id === id);
     if (!item || item.status !== 'pending' || this.active.has(key)) return;
-    if ((ctx.doc.held || ctx.emergencyHold) && !item.urgent) return;
+    const returning = item.path === '/api/goals/support-return';
+    if ((ctx.doc.held || ctx.emergencyHold) && !item.urgent && !returning) return;
     this.active.add(key);
     try {
       const next =
@@ -339,7 +337,18 @@ export class SessionEngine {
             );
       if (next.session_id !== ctx.doc.state.session_id)
         throw new ApiError(409, 'SESSION_MISMATCH', '사용자 정보를 확인해 주세요.');
+      const mayReturn =
+        returning && !next.support_hold && !ctx.doc.queue.some((q) => q.urgent && q.id !== id);
+      if (mayReturn) {
+        ctx.emergencyHold = false;
+        this.earlyHold = false;
+        await this.deps.storage.write(this.holdKey(ctx.mode), false);
+      }
       await this.commit(ctx, (doc) => {
+        if (mayReturn) {
+          doc.held = false;
+          doc.queue = doc.queue.filter((q) => q.status !== 'suspended');
+        }
         // A help request may have arrived while an ordinary request was in flight.
         if ((!doc.held && !ctx.emergencyHold) || item.urgent) doc.state = next;
         doc.held ||= next.support_hold;

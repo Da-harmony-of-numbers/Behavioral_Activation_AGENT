@@ -96,21 +96,6 @@ async def test_risk_input_keeps_shared_support_path(harness):
     assert response.json()["support_hold"]
 
 
-async def test_guided_choices_work_but_free_text_generation_is_unavailable(harness):
-    _, client, _ = harness
-    question = (await client.get("/api/guidance")).json()
-    response = await client.post(
-        "/api/guidance/answers",
-        json={
-            "request_id": rid(),
-            "question_id": question["question_id"],
-            "action": "FREE_TEXT",
-            "value": "5분 산책하고 싶어요",
-        },
-    )
-    assert response.status_code == 503, response.text
-
-
 async def test_existing_approved_plan_completion_is_preserved(harness):
     service, client, credentials = harness
     sid = credentials["session_id"]

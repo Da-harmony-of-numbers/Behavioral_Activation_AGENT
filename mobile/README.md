@@ -1,3 +1,6 @@
+> 새 목표·일정 흐름은 API 모드의 `/goals`에서 실행합니다. 기존 예시 시나리오는 합성 데이터 검토용입니다.
+> 자세한 연결 범위: [통합 계약](../docs/architecture/goal-workflow-integration.md). 고양이 도감과 PHQ-9 입력 화면은 제거했습니다.
+
 # Frontend
 
 Expo 앱에서 느루와 활동 선택·승인·완료·회고를 진행하는 프론트엔드다.

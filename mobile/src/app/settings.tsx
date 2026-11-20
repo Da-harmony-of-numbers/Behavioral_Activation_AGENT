@@ -21,7 +21,7 @@ export default function Settings() {
   return <SettingsContent key={`${mode}:${state?.session_id ?? 'loading'}`} />;
 }
 function SettingsContent() {
-  const { settings, experience, updateSettings, device, setDevice, mode, setMode, unavailable } =
+  const { settings, updateSettings, device, setDevice, mode, setMode, unavailable, ready } =
     useSession();
   const toast = useToast();
   const [name, setName] = useState(settings.pet_name);
@@ -117,13 +117,6 @@ function SettingsContent() {
       <View>
         <SectionTitle title="마음 살피기" />
         <ListRow
-          title="PHQ-9 마음 살펴보기"
-          description="최근 2주를 돌아보는 선택형 설문"
-          leading="heart"
-          badge={experience.phq9_due ? '권장' : undefined}
-          onPress={() => router.navigate('/assessment')}
-        />
-        <ListRow
           title="지원 안내"
           leading="heart"
           divider={false}
@@ -140,6 +133,7 @@ function SettingsContent() {
             { value: 'preview', label: '예시 모드' },
             { value: 'api', label: 'API 모드' },
           ]}
+          disabled={!ready || unavailable}
           value={mode}
           onChange={setMode}
         />

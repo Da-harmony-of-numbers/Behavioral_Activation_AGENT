@@ -7,7 +7,7 @@ const tabs: { name: string; title: string; icon: IconName }[] = [
   { name: 'index', title: '홈', icon: 'home' },
   { name: 'chat', title: '대화', icon: 'chat' },
   { name: 'history', title: '기록장', icon: 'book' },
-  { name: 'collection', title: '도감', icon: 'sparkle' },
+  { name: 'goals', title: '계획', icon: 'sparkle' },
 ];
 // 하단 탭. 흰 바탕, 위쪽 얇은 선, 활성 탭은 검정.
 export default function TabLayout() {

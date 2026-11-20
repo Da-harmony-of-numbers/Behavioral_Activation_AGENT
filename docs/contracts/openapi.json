@@ -348,6 +348,70 @@
         "title": "DailyRequest",
         "type": "object"
       },
+      "Decision": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "enum": [
+              "approve",
+              "revise",
+              "cancel",
+              "select",
+              "defer",
+              "update",
+              "replan",
+              "record",
+              "rest"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "changes": {
+            "additionalProperties": true,
+            "title": "Changes",
+            "type": "object"
+          },
+          "draft_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Draft Id"
+          },
+          "topic_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Topic Id"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "title": "Decision",
+        "type": "object"
+      },
       "DecisionRequest": {
         "additionalProperties": false,
         "properties": {
@@ -764,55 +828,577 @@
         "title": "ExperienceView",
         "type": "object"
       },
-      "GuidanceAnswer": {
+      "Goal": {
         "additionalProperties": false,
         "properties": {
-          "action": {
-            "enum": [
-              "VALUE",
-              "GOAL",
-              "TIME",
-              "PLACE",
-              "FREE_TEXT",
-              "CONFIRM",
-              "EDIT",
-              "PROPOSE",
-              "HELP"
-            ],
-            "title": "Action",
+          "id": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Id",
             "type": "string"
           },
-          "question_id": {
-            "format": "uuid",
-            "title": "Question Id",
-            "type": "string"
-          },
-          "request_id": {
-            "format": "uuid",
-            "title": "Request Id",
-            "type": "string"
-          },
-          "value": {
+          "parent_id": {
             "anyOf": [
               {
                 "type": "string"
               },
               {
-                "type": "integer"
+                "type": "null"
+              }
+            ],
+            "title": "Parent Id"
+          },
+          "period": {
+            "enum": [
+              "monthly",
+              "weekly",
+              "daily"
+            ],
+            "title": "Period",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "period"
+        ],
+        "title": "Goal",
+        "type": "object"
+      },
+      "GoalCalendarRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "event_id": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Event Id",
+            "type": "string"
+          },
+          "request_id": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Request Id",
+            "type": "string"
+          },
+          "window": {
+            "$ref": "#/components/schemas/Window"
+          }
+        },
+        "required": [
+          "request_id",
+          "event_id",
+          "window"
+        ],
+        "title": "GoalCalendarRequest",
+        "type": "object"
+      },
+      "GoalCompletion": {
+        "additionalProperties": false,
+        "properties": {
+          "occurred_at": {
+            "title": "Occurred At",
+            "type": "string"
+          },
+          "plan": {
+            "title": "Plan",
+            "type": "string"
+          },
+          "step": {
+            "title": "Step",
+            "type": "string"
+          }
+        },
+        "required": [
+          "plan",
+          "step",
+          "occurred_at"
+        ],
+        "title": "GoalCompletion",
+        "type": "object"
+      },
+      "GoalCompletionRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "event_id": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Event Id",
+            "type": "string"
+          },
+          "occurred_at": {
+            "format": "date-time",
+            "title": "Occurred At",
+            "type": "string"
+          },
+          "plan_id": {
+            "title": "Plan Id",
+            "type": "string"
+          },
+          "source": {
+            "default": "app",
+            "enum": [
+              "app",
+              "simulator",
+              "clicker"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "step_id": {
+            "title": "Step Id",
+            "type": "string"
+          },
+          "version": {
+            "minimum": 1.0,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "event_id",
+          "plan_id",
+          "version",
+          "step_id",
+          "occurred_at"
+        ],
+        "title": "GoalCompletionRequest",
+        "type": "object"
+      },
+      "GoalInterrupt": {
+        "additionalProperties": false,
+        "properties": {
+          "actions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Actions",
+            "type": "array"
+          },
+          "draft": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GoalPlan"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "guidance": {
+            "anyOf": [
+              {
+                "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Value"
+            "title": "Guidance"
+          },
+          "interrupt_id": {
+            "title": "Interrupt Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "topic_choice",
+              "conditions",
+              "plan_approval",
+              "review"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "review": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review"
+          },
+          "topics": {
+            "items": {
+              "$ref": "#/components/schemas/Topic"
+            },
+            "title": "Topics",
+            "type": "array"
+          }
+        },
+        "required": [
+          "interrupt_id",
+          "kind",
+          "actions"
+        ],
+        "title": "GoalInterrupt",
+        "type": "object"
+      },
+      "GoalPlan": {
+        "additionalProperties": false,
+        "properties": {
+          "calendar_revision": {
+            "title": "Calendar Revision",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "replaces_plan_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Replaces Plan Id"
+          },
+          "retired_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retired At"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/ScheduledStep"
+            },
+            "title": "Steps",
+            "type": "array"
+          },
+          "tasks": {
+            "items": {
+              "$ref": "#/components/schemas/Task"
+            },
+            "title": "Tasks",
+            "type": "array"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "steps",
+          "tasks",
+          "calendar_revision"
+        ],
+        "title": "GoalPlan",
+        "type": "object"
+      },
+      "GoalProfile": {
+        "additionalProperties": false,
+        "properties": {
+          "preferences": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 20,
+            "title": "Preferences",
+            "type": "array"
+          },
+          "routines": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 20,
+            "title": "Routines",
+            "type": "array"
+          },
+          "values": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 10,
+            "title": "Values",
+            "type": "array"
+          }
+        },
+        "title": "GoalProfile",
+        "type": "object"
+      },
+      "GoalRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "calendar_known": {
+            "default": true,
+            "title": "Calendar Known",
+            "type": "boolean"
+          },
+          "goals": {
+            "items": {
+              "$ref": "#/components/schemas/Goal"
+            },
+            "maxItems": 30,
+            "title": "Goals",
+            "type": "array"
+          },
+          "intent": {
+            "default": "PLAN",
+            "enum": [
+              "PLAN",
+              "REVIEW",
+              "CHAT",
+              "SUPPORT"
+            ],
+            "title": "Intent",
+            "type": "string"
+          },
+          "message": {
+            "default": "",
+            "maxLength": 2000,
+            "title": "Message",
+            "type": "string"
+          },
+          "mode": {
+            "default": "general",
+            "enum": [
+              "general",
+              "rush"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "profile": {
+            "$ref": "#/components/schemas/GoalProfile"
+          },
+          "replaces_plan_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Replaces Plan Id"
+          },
+          "request_id": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Request Id",
+            "type": "string"
+          },
+          "tasks": {
+            "items": {
+              "$ref": "#/components/schemas/Task"
+            },
+            "maxItems": 10,
+            "title": "Tasks",
+            "type": "array"
+          },
+          "windows": {
+            "items": {
+              "$ref": "#/components/schemas/Window"
+            },
+            "maxItems": 20,
+            "title": "Windows",
+            "type": "array"
+          }
+        },
+        "required": [
+          "request_id"
+        ],
+        "title": "GoalRequest",
+        "type": "object"
+      },
+      "GoalResumeRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "decision": {
+            "$ref": "#/components/schemas/Decision"
+          },
+          "interrupt_id": {
+            "title": "Interrupt Id",
+            "type": "string"
+          },
+          "request_id": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Request Id",
+            "type": "string"
+          },
+          "thread_id": {
+            "title": "Thread Id",
+            "type": "string"
           }
         },
         "required": [
           "request_id",
-          "question_id",
-          "action"
+          "thread_id",
+          "interrupt_id",
+          "decision"
         ],
-        "title": "GuidanceAnswer",
+        "title": "GoalResumeRequest",
+        "type": "object"
+      },
+      "GoalReward": {
+        "additionalProperties": false,
+        "properties": {
+          "completed": {
+            "title": "Completed",
+            "type": "integer"
+          },
+          "cosmetic": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cosmetic"
+          },
+          "earned": {
+            "title": "Earned",
+            "type": "integer"
+          },
+          "occurrence": {
+            "title": "Occurrence",
+            "type": "string"
+          },
+          "task": {
+            "title": "Task",
+            "type": "string"
+          }
+        },
+        "required": [
+          "task",
+          "occurrence",
+          "earned",
+          "completed",
+          "cosmetic"
+        ],
+        "title": "GoalReward",
+        "type": "object"
+      },
+      "GoalRun": {
+        "additionalProperties": false,
+        "properties": {
+          "interrupts": {
+            "items": {
+              "$ref": "#/components/schemas/GoalInterrupt"
+            },
+            "title": "Interrupts",
+            "type": "array"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "thread_id": {
+            "title": "Thread Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "thread_id",
+          "status",
+          "interrupts"
+        ],
+        "title": "GoalRun",
+        "type": "object"
+      },
+      "GoalWorkspace": {
+        "additionalProperties": false,
+        "properties": {
+          "completions": {
+            "items": {
+              "$ref": "#/components/schemas/GoalCompletion"
+            },
+            "title": "Completions",
+            "type": "array"
+          },
+          "plans": {
+            "items": {
+              "$ref": "#/components/schemas/GoalPlan"
+            },
+            "title": "Plans",
+            "type": "array"
+          },
+          "provider": {
+            "default": "demo",
+            "title": "Provider",
+            "type": "string"
+          },
+          "request": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GoalRequest"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rewards": {
+            "items": {
+              "$ref": "#/components/schemas/GoalReward"
+            },
+            "title": "Rewards",
+            "type": "array"
+          },
+          "run": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GoalRun"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "support_epoch": {
+            "default": 0,
+            "title": "Support Epoch",
+            "type": "integer"
+          }
+        },
+        "title": "GoalWorkspace",
         "type": "object"
       },
       "HTTPValidationError": {
@@ -1293,69 +1879,6 @@
         "title": "Profile",
         "type": "object"
       },
-      "Question": {
-        "additionalProperties": false,
-        "properties": {
-          "choices": {
-            "items": {
-              "additionalProperties": true,
-              "type": "object"
-            },
-            "title": "Choices",
-            "type": "array"
-          },
-          "conditions": {
-            "additionalProperties": true,
-            "title": "Conditions",
-            "type": "object"
-          },
-          "input_kind": {
-            "enum": [
-              "choice",
-              "text",
-              "confirmation",
-              "activity",
-              "support"
-            ],
-            "title": "Input Kind",
-            "type": "string"
-          },
-          "prompt": {
-            "title": "Prompt",
-            "type": "string"
-          },
-          "question_id": {
-            "title": "Question Id",
-            "type": "string"
-          },
-          "stage": {
-            "title": "Stage",
-            "type": "string"
-          },
-          "target_plan": {
-            "anyOf": [
-              {
-                "additionalProperties": true,
-                "type": "object"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Target Plan"
-          }
-        },
-        "required": [
-          "question_id",
-          "stage",
-          "prompt",
-          "input_kind",
-          "choices",
-          "conditions"
-        ],
-        "title": "Question",
-        "type": "object"
-      },
       "RecordDetails": {
         "additionalProperties": false,
         "properties": {
@@ -1572,6 +2095,50 @@
         "title": "ScheduleRequest",
         "type": "object"
       },
+      "ScheduledStep": {
+        "additionalProperties": false,
+        "properties": {
+          "end": {
+            "title": "End",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "minutes": {
+            "title": "Minutes",
+            "type": "integer"
+          },
+          "points": {
+            "title": "Points",
+            "type": "integer"
+          },
+          "start": {
+            "title": "Start",
+            "type": "string"
+          },
+          "task_id": {
+            "title": "Task Id",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "task_id",
+          "title",
+          "minutes",
+          "start",
+          "end",
+          "points"
+        ],
+        "title": "ScheduledStep",
+        "type": "object"
+      },
       "SessionCreated": {
         "additionalProperties": false,
         "properties": {
@@ -1606,6 +2173,16 @@
           },
           "experience": {
             "$ref": "#/components/schemas/ExperienceView"
+          },
+          "goal_workspace": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GoalWorkspace"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "growth": {
             "title": "Growth",
@@ -1705,6 +2282,140 @@
           "trace"
         ],
         "title": "SessionView",
+        "type": "object"
+      },
+      "SupportReturnRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "message": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Message",
+            "type": "string"
+          },
+          "request_id": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Request Id",
+            "type": "string"
+          },
+          "support_epoch": {
+            "minimum": 0.0,
+            "title": "Support Epoch",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "request_id",
+          "support_epoch",
+          "message"
+        ],
+        "title": "SupportReturnRequest",
+        "type": "object"
+      },
+      "Task": {
+        "additionalProperties": false,
+        "properties": {
+          "deadline": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deadline"
+          },
+          "depends_on": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 10,
+            "title": "Depends On",
+            "type": "array"
+          },
+          "goal_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Goal Id"
+          },
+          "id": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Id",
+            "type": "string"
+          },
+          "importance": {
+            "default": 3,
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Importance",
+            "type": "integer"
+          },
+          "minutes": {
+            "maximum": 480.0,
+            "minimum": 1.0,
+            "title": "Minutes",
+            "type": "integer"
+          },
+          "occurrence": {
+            "default": "once",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Occurrence",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "minutes"
+        ],
+        "title": "Task",
+        "type": "object"
+      },
+      "Topic": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Id",
+            "type": "string"
+          },
+          "minutes": {
+            "maximum": 60.0,
+            "minimum": 1.0,
+            "title": "Minutes",
+            "type": "integer"
+          },
+          "title": {
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "minutes"
+        ],
+        "title": "Topic",
         "type": "object"
       },
       "TraceItem": {
@@ -1853,6 +2564,27 @@
           "summary"
         ],
         "title": "WeeklyResult",
+        "type": "object"
+      },
+      "Window": {
+        "additionalProperties": false,
+        "properties": {
+          "end": {
+            "format": "date-time",
+            "title": "End",
+            "type": "string"
+          },
+          "start": {
+            "format": "date-time",
+            "title": "Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "start",
+          "end"
+        ],
+        "title": "Window",
         "type": "object"
       }
     }
@@ -2417,55 +3149,9 @@
         "summary": "Export"
       }
     },
-    "/api/guidance": {
-      "get": {
-        "operationId": "guidance_api_guidance_get",
-        "parameters": [
-          {
-            "in": "header",
-            "name": "authorization",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Question"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Guidance"
-      }
-    },
-    "/api/guidance/answers": {
+    "/api/goals/calendar": {
       "post": {
-        "operationId": "answers_api_guidance_answers_post",
+        "operationId": "goal_calendar_api_goals_calendar_post",
         "parameters": [
           {
             "in": "header",
@@ -2488,7 +3174,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/GuidanceAnswer"
+                "$ref": "#/components/schemas/GoalCalendarRequest"
               }
             }
           },
@@ -2499,7 +3185,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Question"
+                  "$ref": "#/components/schemas/SessionView"
                 }
               }
             },
@@ -2516,7 +3202,231 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Answers"
+        "summary": "Goal Calendar"
+      }
+    },
+    "/api/goals/complete": {
+      "post": {
+        "operationId": "goal_complete_api_goals_complete_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoalCompletionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Goal Complete"
+      }
+    },
+    "/api/goals/resume": {
+      "post": {
+        "operationId": "goal_resume_api_goals_resume_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoalResumeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Goal Resume"
+      }
+    },
+    "/api/goals/start": {
+      "post": {
+        "operationId": "goal_start_api_goals_start_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoalRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Goal Start"
+      }
+    },
+    "/api/goals/support-return": {
+      "post": {
+        "operationId": "goal_return_api_goals_support_return_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SupportReturnRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Goal Return"
       }
     },
     "/api/intake": {

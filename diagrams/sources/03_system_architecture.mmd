@@ -1,0 +1,92 @@
+flowchart LR
+subgraph Device["Device"]
+    Clicker["Clicker"]:::data
+end
+subgraph Client["Client"]
+    Expo["Expo · React Native"]:::code
+    ProfileUI["Profile"]:::code
+    GoalUI["Goals · Tasks · Calendar"]:::code
+    GameUI["Gamification"]:::code
+    LocalQueue["입력 큐·로컬 저장"]:::data
+    EffectsRunner["출력 실행기"]:::code
+    DeviceAdapter["Device Adapter"]:::code
+    ProfileUI --> Expo
+    GoalUI --> Expo
+    Expo --> GameUI
+    DeviceAdapter --> Expo
+    Expo --> LocalQueue
+    Expo --> EffectsRunner
+    EffectsRunner --> DeviceAdapter
+end
+subgraph Backend["Backend Server"]
+    FastAPI["FastAPI"]:::code
+    WorkflowService["WorkflowService"]:::code
+    CompletionService["완료 기록 서비스"]:::service
+    RewardService["보상 서비스"]:::service
+    SupportService["지원 서비스"]:::service
+    EffectsService["알림·Effects 서비스"]:::code
+    FastAPI --> WorkflowService
+    FastAPI --> CompletionService
+    FastAPI --> SupportService
+    CompletionService --> RewardService
+    RewardService --> EffectsService
+    SupportService --> EffectsService
+    WorkflowService --> EffectsService
+end
+subgraph Agentic["Agentic System"]
+    StateGraph["LangGraph StateGraph"]:::code
+    RoleRuntime["Role Runtime"]:::code
+    subgraph Roles["Agents"]
+        DirectorAgent["Director Agent"]:::agent
+        AnalysisAgent["Analysis Agent"]:::agent
+        ActPlannerAgent["Act-Planner Agent"]:::agent
+        CounselorAgent["Counselor Agent"]:::agent
+    end
+    LLM["LLM Provider"]:::data
+    StateGraph --> RoleRuntime
+    RoleRuntime --> DirectorAgent
+    RoleRuntime --> AnalysisAgent
+    RoleRuntime --> ActPlannerAgent
+    RoleRuntime --> CounselorAgent
+    RoleRuntime <--> LLM
+end
+subgraph Storage["Storage"]
+    Repository["Domain Repository"]:::code
+    AppDB[("SQLite · app.db")]:::data
+    Checkpointer["AsyncSqliteSaver"]:::code
+    Checkpoints[("SQLite · checkpoints.db")]:::data
+    Repository <--> AppDB
+    Checkpointer <--> Checkpoints
+end
+subgraph Calendar["Calendar Integration"]
+    CalendarAdapter["Calendar Adapter"]:::code
+    ExternalCalendar["외부 캘린더"]:::data
+    CalendarAdapter <--> ExternalCalendar
+end
+    Clicker <--> DeviceAdapter
+    LocalQueue --> FastAPI
+    Expo <--> FastAPI
+    WorkflowService <--> StateGraph
+    StateGraph <--> Checkpointer
+    WorkflowService <--> Repository
+    RoleRuntime --> Repository
+    CompletionService --> Repository
+    RewardService --> Repository
+    SupportService --> Repository
+    EffectsService --> Repository
+    WorkflowService <--> CalendarAdapter
+style Device fill:#FFFFFF,stroke:#AAB6BD,stroke-width:1.3px,stroke-dasharray:7 5
+style Client fill:#FFFFFF,stroke:#D4DCE0,stroke-width:1.3px
+style Backend fill:#FFFFFF,stroke:#D4DCE0,stroke-width:1.3px
+style Agentic fill:#FFFFFF,stroke:#D4DCE0,stroke-width:1.3px
+style Roles fill:#FFFFFF,stroke:#D4DCE0,stroke-width:1.3px
+style Storage fill:#FFFFFF,stroke:#D4DCE0,stroke-width:1.3px
+style Calendar fill:#FFFFFF,stroke:#AAB6BD,stroke-width:1.3px,stroke-dasharray:7 5
+
+classDef code fill:#FFFFFF,stroke:#2584A0,stroke-width:2.2px,color:#111111;
+classDef agent fill:#FFFFFF,stroke:#8666BD,stroke-width:2.2px,color:#111111;
+classDef gate fill:#FFFFFF,stroke:#C78A1C,stroke-width:2.2px,color:#111111;
+classDef service fill:#FFFFFF,stroke:#BD5C70,stroke-width:2.2px,color:#111111;
+classDef data fill:#FFFFFF,stroke:#73828A,stroke-width:2.2px,color:#111111;
+linkStyle default stroke:#586971,stroke-width:2px;
+classDef terminal fill:#171717,stroke:#171717,stroke-width:2px,color:#FFFFFF;
