@@ -1,14 +1,10 @@
 [project]
 name = "ba-agent-server"
 version = "0.1.0"
-description = "Clicker companion API and approval-based LangGraph workflow"
+description = "Clicker companion API and deterministic shared services"
 requires-python = ">=3.12,<3.13"
 dependencies = [
-  "aiosqlite>=0.20,<1",
   "fastapi>=0.115,<1",
-  "langchain-anthropic>=1,<2",
-  "langgraph>=1,<2",
-  "langgraph-checkpoint-sqlite>=3,<5",
   "pydantic>=2.10,<3",
   "pydantic-settings>=2,<3",
   "uvicorn[standard]>=0.30,<1",

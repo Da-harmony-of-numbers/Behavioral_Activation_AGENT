@@ -5,10 +5,10 @@ from datetime import UTC, datetime, timedelta
 from uuid import NAMESPACE_URL, uuid4, uuid5
 from zoneinfo import ZoneInfo
 
-from .agent.safety import SUPPORT_COPY
 from .db import dump, now
 from .errors import DomainError
 from .models import ExperienceView, Preferences, RecordDetails, SessionView
+from .safety import SUPPORT_COPY
 
 
 def uid() -> str:

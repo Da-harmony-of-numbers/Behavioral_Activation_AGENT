@@ -4,10 +4,8 @@ from typing import Annotated
 from fastapi import Body, Depends, FastAPI, Header, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
 
 from . import models as m
-from .agent.llm import AnthropicProvider, DemoProvider
 from .config import Settings
 from .db import Database
 from .errors import DomainError
@@ -15,29 +13,15 @@ from .guidance import GuidanceAnswer, GuidanceService, Question
 from .service import WorkflowService
 
 
-def create_app(settings: Settings | None = None, provider=None):
+def create_app(settings: Settings | None = None):
     settings = settings or Settings()
 
     @asynccontextmanager
     async def lifespan(app):
         db = Database(settings.data_dir)
-        async with AsyncSqliteSaver.from_conn_string(
-            str(settings.data_dir / "checkpoints.db")
-        ) as saver:
-            await saver.setup()
-            selected = provider or (
-                DemoProvider()
-                if settings.model_provider == "demo"
-                else AnthropicProvider(
-                    settings.model_name,
-                    settings.anthropic_api_key.get_secret_value()
-                    if settings.anthropic_api_key
-                    else None,
-                )
-            )
-            app.state.service = WorkflowService(db, saver, selected, settings.model_provider)
-            app.state.guidance = GuidanceService(app.state.service)
-            yield
+        app.state.service = WorkflowService(db)
+        app.state.guidance = GuidanceService(app.state.service)
+        yield
 
     app = FastAPI(title="느루 API", version="0.2.0", lifespan=lifespan)
     app.add_middleware(
