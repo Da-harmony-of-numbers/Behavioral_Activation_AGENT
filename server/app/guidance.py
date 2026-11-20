@@ -1,4 +1,4 @@
-"""One question at a time, explicit choices and confirmed free-text conditions."""
+"""One question at a time; model-dependent input actions are unavailable."""
 
 import json
 from typing import Any, Literal
@@ -6,12 +6,11 @@ from uuid import UUID
 
 from pydantic import ValidationError
 
-from .agent.llm import invoke_model
-from .agent.safety import safety_reason
-from .agent.state import RunContext
 from .db import dump
 from .errors import DomainError
 from .models import Profile, StrictModel
+from .safety import safety_reason
+from .service import workflow_unavailable
 from .store import uid
 
 
@@ -195,13 +194,7 @@ class GuidanceService:
             if action == "FREE_TEXT":
                 if not isinstance(value, str) or not value.strip() or len(value) > 2000:
                     raise DomainError("INVALID_INPUT", "짧은 문장으로 입력해 주세요.", 422)
-                ctx = RunContext(self.service, sid, rid, payload, "CONDITIONS", "", uid())
-                candidates = await invoke_model(ctx, "conditions", {"text": value})
-                candidates = {k: v for k, v in candidates.items() if v is not None}
-                if "value" in candidates:
-                    candidates["values"] = [candidates.pop("value")]
-                data["candidate"] = {**data["conditions"], **candidates}
-                stage = "CONFIRM"
+                workflow_unavailable()
             elif action == "CONFIRM" and stage == "CONFIRM":
                 data["conditions"] = data["candidate"]
                 data["candidate"] = None
@@ -230,67 +223,7 @@ class GuidanceService:
                 data["conditions"] = c
                 stage = self.next_stage(data)
             elif action == "PROPOSE" and stage == "READY":
-                profile = self.validate_profile(data["conditions"]).model_dump(mode="json")
-                current = self.service.store.context(sid)
-                endpoint = "visits" if current["profile"] else "intake"
-                body = (
-                    {"request_id": rid, "choice": "return"}
-                    if current["profile"]
-                    else {"request_id": rid, "profile": profile}
-                )
-                plan = current["plan"]
-                if plan and plan["status"] == "DRAFT":
-                    endpoint = "decisions"
-                    body = {
-                        "request_id": rid,
-                        "plan_id": plan["plan_id"],
-                        "plan_version": plan["plan_version"],
-                        "decision": "revise",
-                        "adjustment": "CHANGE",
-                        "alternative_index": None,
-                        "note": "확인한 여건 반영",
-                    }
-                elif plan and plan["status"] == "CONFIRMED":
-                    endpoint = "adjustments"
-                    body = {
-                        "request_id": rid,
-                        "plan_id": plan["plan_id"],
-                        "plan_version": plan["plan_version"],
-                        "choice": "CHANGE",
-                        "barrier": "확인한 여건 반영",
-                    }
-                with self.service.db.tx() as db:
-                    self.service.store.check_context(
-                        sid,
-                        {
-                            "safety_epoch": current["safety_epoch"],
-                            "context_revision": data["revision"],
-                        },
-                        db,
-                    )
-                    q = db.execute(
-                        "SELECT question_id FROM guidance WHERE session_id=?", (sid,)
-                    ).fetchone()
-                    if not q or q[0] != payload["question_id"]:
-                        raise DomainError("STALE_QUESTION", "현재 질문을 다시 확인해 주세요.")
-                    if current["profile"]:
-                        db.execute(
-                            "UPDATE sessions SET profile_json=?,context_revision=context_revision+1 WHERE session_id=?",
-                            (dump(profile), sid),
-                        )
-                    self.service.store.mark(
-                        sid,
-                        "guidance-dispatch:" + rid,
-                        {"input": payload, "endpoint": endpoint, "body": body},
-                        db,
-                    )
-                await self.service.handle(sid, endpoint, body)
-                result = self.get(sid)
-                with self.service.db.tx() as db:
-                    self.service.store.mark(
-                        sid, "guidance:" + rid, {"input": payload, "output": result}, db
-                    )
-                return result
+                workflow_unavailable()
             else:
                 raise DomainError("INVALID_CHOICE", "현재 질문에 표시된 선택지를 골라주세요.", 422)
             with self.service.db.tx() as db:

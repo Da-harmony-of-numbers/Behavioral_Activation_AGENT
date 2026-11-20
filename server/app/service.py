@@ -7,44 +7,41 @@ from collections import defaultdict
 from datetime import UTC, datetime, timedelta
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from langchain_core.messages import HumanMessage
-from langgraph.types import Command
-
-from .agent.graph import build_graph
-from .agent.orchestration import build_preparation
-from .agent.safety import SUPPORT_COPY, safety_reason
-from .agent.state import RunContext
-from .agent.subgraphs import AGENT_ROLES, build_agent
 from .db import dump, now
 from .errors import DomainError
+from .safety import SUPPORT_COPY, safety_reason
 from .store import Store, stable, uid
 
-GRAPH_INTENTS = {
-    "intake": "INTAKE",
-    "daily": "DAILY",
-    "adjustments": "ADJUST",
-    "reviews": "REVIEW",
-    "chat": "CHAT",
-    "visits": "RETURN",
-    "weekly": "WEEKLY_SUMMARY",
+WORKFLOW_ENDPOINTS = {
+    "intake",
+    "daily",
+    "adjustments",
+    "reviews",
+    "chat",
+    "visits",
+    "weekly",
+    "decisions",
 }
 
 
+def workflow_unavailable():
+    raise DomainError(
+        "WORKFLOW_UNAVAILABLE",
+        "기존 워크플로우가 제거되어 활동 제안과 승인 기능을 사용할 수 없어요.",
+        503,
+    )
+
+
 class WorkflowService:
-    def __init__(self, db, saver, provider, mode):
-        self.db, self.saver, self.provider = db, saver, provider
-        self.store = Store(db, mode)
-        self.agents = {name: build_agent(name) for name in AGENT_ROLES}
-        self.preparation = build_preparation()
-        self.graph = build_graph(saver)
+    def __init__(self, db):
+        self.db = db
+        # Retain the published session-mode enum without selecting an LLM provider.
+        self.store = Store(db, "demo")
         self.locks = defaultdict(asyncio.Lock)
         self.request_locks = defaultdict(asyncio.Lock)
 
-    def config(self, thread):
-        return {"configurable": {"thread_id": thread, "checkpoint_ns": ""}, "recursion_limit": 48}
-
     def enter_support(self, sid, reason):
-        """Shared deterministic path for app, device and in-flight graph checks."""
+        """Shared deterministic support path for app and device events."""
         self.store.support(sid, reason)
 
     async def handle(self, sid, endpoint, payload):
@@ -82,50 +79,31 @@ class WorkflowService:
                     "SELECT * FROM request_journal WHERE session_id=? AND request_id=?", (sid, rid)
                 )
             reason = safety_reason(payload)
-            try:
-                async with asyncio.timeout(35):
-                    if endpoint == "support/resume":
-                        # A fresh request can enter the guard while ordinary work is held.
-                        if reason:
-                            await self.run_graph(sid, "SUPPORT_RESUME", payload, journal)
-                        else:
-                            async with self.locks[sid]:
-                                await self.run_graph(sid, "SUPPORT_RESUME", payload, journal)
-                    elif reason:
-                        # No normal graph lock is held while committing urgent support.
-                        self.enter_support(sid, reason)
-                        if endpoint == "assessments":
-                            self.direct(sid, endpoint, payload, rid)
-                    elif self.store.session(sid)["support_hold"] and endpoint not in {
-                        "preferences",
-                        "records",
-                        "checkins",
-                        "assessments",
-                    }:
-                        if endpoint == "events":
-                            with self.db.tx() as db:
-                                db.execute(
-                                    "INSERT OR IGNORE INTO device_events VALUES (?,?,?,?,?)",
-                                    (rid, sid, dump(payload), "HELD", now()),
-                                )
-                    elif endpoint == "checkins" and payload.get("suggest_activity"):
-                        self.direct(sid, endpoint, payload, rid)
-                        async with self.locks[sid]:
-                            await self.run_graph(sid, "DAILY", payload, journal)
-                    elif endpoint in GRAPH_INTENTS or endpoint == "decisions":
-                        if endpoint == "chat" or (
-                            endpoint == "weekly" and payload["action"] == "summary"
-                        ):
-                            await self.graph_request(sid, endpoint, payload, journal)
-                        else:
-                            async with self.locks[sid]:
-                                await self.graph_request(sid, endpoint, payload, journal)
-                    else:
-                        self.direct(sid, endpoint, payload, rid)
-            except TimeoutError as exc:
-                raise DomainError(
-                    "REQUEST_TIMEOUT", "처리가 지연됐어요. 같은 요청으로 다시 시도해 주세요.", 504
-                ) from exc
+            if reason:
+                # Support takes priority over unavailable workflow operations.
+                self.enter_support(sid, reason)
+                if endpoint == "assessments":
+                    self.direct(sid, endpoint, payload, rid)
+            elif endpoint == "support/resume":
+                self.store.resume_support(sid, rid, payload)
+            elif self.store.session(sid)["support_hold"] and endpoint not in {
+                "preferences",
+                "records",
+                "checkins",
+                "assessments",
+            }:
+                if endpoint == "events":
+                    with self.db.tx() as db:
+                        db.execute(
+                            "INSERT OR IGNORE INTO device_events VALUES (?,?,?,?,?)",
+                            (rid, sid, dump(payload), "HELD", now()),
+                        )
+            elif endpoint in WORKFLOW_ENDPOINTS or (
+                endpoint == "checkins" and payload.get("suggest_activity")
+            ):
+                workflow_unavailable()
+            else:
+                self.direct(sid, endpoint, payload, rid)
             result = self.store.view(sid)
             event = (
                 self.db.one(
@@ -152,188 +130,6 @@ class WorkflowService:
                     (dump(result), sid, rid),
                 )
             return result
-
-    async def run_graph(self, sid, intent, payload, journal):
-        ctx = RunContext(
-            self,
-            sid,
-            journal["request_id"],
-            payload,
-            intent,
-            journal["thread_id"],
-            journal["plan_id"],
-        )
-        config = self.config(ctx.thread_id)
-        snapshot = await self.graph.aget_state(config)
-        if snapshot.values and snapshot.next:
-            # Retry from a checkpointed error, or preserve an existing approval wait.
-            if any(t.interrupts for t in snapshot.tasks):
-                return snapshot.values
-            return await self.graph.ainvoke(None, config, context=ctx, durability="sync")
-        if snapshot.values and not snapshot.next:
-            return snapshot.values
-        state = {
-            "schema_version": 1,
-            "session_id": sid,
-            "workflow_id": ctx.thread_id,
-            "request": {
-                "operation_id": ctx.request_id,
-                "intent": intent,
-                "payload": payload,
-                "new_plan_id": ctx.new_plan_id,
-            },
-            "context": self.store.context(sid),
-            "messages": [HumanMessage(content=payload["message"], id=ctx.request_id + ":user")]
-            if intent in {"CHAT", "SUPPORT_RESUME"}
-            else [],
-            "decision": None,
-            "draft_ref": None,
-            "next_action": "KEEP",
-            "committed_operation_ids": [],
-            "response_message": "",
-            "error_code": None,
-            "agent_results": {},
-        }
-        return await self.graph.ainvoke(state, config, context=ctx, durability="sync")
-
-    async def graph_request(self, sid, endpoint, payload, journal):
-        if self.store.session(sid)["support_hold"]:
-            return
-        rid = journal["request_id"]
-        if endpoint == "decisions":
-            # The approval transaction may have succeeded just before a process stopped.
-            done = self.db.one(
-                "SELECT result_json FROM applied_operations WHERE session_id=? AND operation_key=?",
-                (sid, "approve:" + rid),
-            )
-            if done:
-                return
-            finished = self.db.one(
-                "SELECT result_json FROM applied_operations WHERE session_id=? AND operation_key=?",
-                (sid, "finish:" + rid),
-            )
-            if finished:
-                return
-            revised = self.db.one(
-                "SELECT result_json FROM applied_operations WHERE session_id=? AND operation_key=?",
-                (sid, "draft:" + rid),
-            )
-            if revised:
-                latest_ref = json.loads(revised["result_json"])
-                p = self.store.require_plan(sid, latest_ref, statuses={"DRAFT"})
-                old = self.db.one("SELECT thread_id FROM plans WHERE plan_id=?", (p["plan_id"],))
-                snap = await self.graph.aget_state(self.config(old["thread_id"]))
-                waits = [i for t in snap.tasks for i in t.interrupts]
-                if not waits or waits[0].value.get("plan_version") != p["plan_version"]:
-                    thread = f"ba:{sid}:plan:{p['plan_id']}:g{uid()}"
-                    with self.db.tx() as db:
-                        db.execute(
-                            "UPDATE plans SET thread_id=? WHERE plan_id=?", (thread, p["plan_id"])
-                        )
-                    await self.run_graph(
-                        sid,
-                        "RECOVER_DRAFT",
-                        latest_ref,
-                        {**journal, "thread_id": thread, "plan_id": p["plan_id"]},
-                    )
-                return
-            p = self.store.require_plan(sid, payload, statuses={"DRAFT"})
-            row = self.db.one(
-                "SELECT thread_id FROM plans WHERE plan_id=? AND session_id=?", (p["plan_id"], sid)
-            )
-            thread = row["thread_id"]
-            config = self.config(thread)
-            snapshot = await self.graph.aget_state(config)
-            interrupts = [i for t in snapshot.tasks for i in t.interrupts]
-            if not interrupts:
-                # DB committed DRAFT before its graph checkpoint: restore a confirmation-only thread.
-                thread = f"ba:{sid}:plan:{p['plan_id']}:g{uid()}"
-                with self.db.tx() as db:
-                    db.execute(
-                        "UPDATE plans SET thread_id=? WHERE plan_id=?", (thread, p["plan_id"])
-                    )
-                recovery = {**journal, "thread_id": thread, "plan_id": p["plan_id"]}
-                await self.run_graph(sid, "RECOVER_DRAFT", payload, recovery)
-                config = self.config(thread)
-                snapshot = await self.graph.aget_state(config)
-                interrupts = [i for t in snapshot.tasks for i in t.interrupts]
-            if len(interrupts) != 1 or any(
-                interrupts[0].value[k] != payload[k] for k in ("plan_id", "plan_version")
-            ):
-                raise DomainError("STALE_CONFIRMATION", "확인 중인 활동 카드가 바뀌었어요.")
-            ctx = RunContext(self, sid, rid, payload, "DECISION", thread, journal["plan_id"])
-            await self.graph.ainvoke(
-                Command(resume={interrupts[0].id: payload}), config, context=ctx, durability="sync"
-            )
-            return
-        intent = GRAPH_INTENTS[endpoint]
-        if endpoint == "intake":
-            with self.db.tx() as db:
-                if not self.store.applied(sid, "profile:" + rid, db):
-                    s = self.store.session(sid, db)
-                    if s["current_plan_id"]:
-                        raise DomainError("PROFILE_EXISTS", "현재 활동을 먼저 확인해 주세요.")
-                    db.execute(
-                        "UPDATE sessions SET profile_json=?,context_revision=context_revision+1 WHERE session_id=?",
-                        (dump(payload["profile"]), sid),
-                    )
-                    self.store.mark(sid, "profile:" + rid, {"ok": True}, db)
-        if endpoint == "adjustments" and payload.get("scope") == "day":
-            c = self.store.context(sid)
-            if c["active_plan"] or (c["plan"] and c["plan"]["status"] == "DRAFT"):
-                raise DomainError("PLAN_TARGET_REQUIRED", "현재 활동을 선택해 조정해 주세요.")
-        elif endpoint in {"adjustments", "reviews"}:
-            self.store.require_plan(
-                sid,
-                payload,
-                statuses={"CONFIRMED", "COMPLETED", "PARTIAL", "NOT_COMPLETED", "PAUSED"},
-            )
-        if endpoint == "visits":
-            if payload["choice"] == "rest":
-                ctx = RunContext(
-                    self, sid, rid, payload, intent, journal["thread_id"], journal["plan_id"]
-                )
-                self.pause(ctx)
-                return
-            with self.db.tx() as db:
-                db.execute(
-                    "UPDATE preferences SET resting=0,last_seen=? WHERE session_id=?", (now(), sid)
-                )
-        if endpoint == "weekly" and payload["action"] != "summary":
-            intent = "WEEKLY_ACTION"
-        await self.run_graph(sid, intent, payload, journal)
-
-    def pause(self, ctx):
-        with self.db.tx() as db:
-            key = "pause:" + ctx.request_id
-            if self.store.applied(ctx.session_id, key, db):
-                return
-            if self.store.session(ctx.session_id, db)["support_hold"]:
-                return
-            if ctx.payload.get("plan_id"):
-                self.store.require_plan(ctx.session_id, ctx.payload, db)
-            db.execute(
-                "UPDATE preferences SET resting=1,barrier_plan_id=NULL WHERE session_id=?",
-                (ctx.session_id,),
-            )
-            db.execute(
-                "UPDATE approvals SET ended_at=? WHERE ended_at IS NULL AND plan_id IN (SELECT plan_id FROM plans WHERE session_id=? AND status='CONFIRMED')",
-                (now(), ctx.session_id),
-            )
-            self.store.cancel_notifications(db, ctx.session_id, key)
-            db.execute(
-                "UPDATE plans SET status='PAUSED' WHERE session_id=? AND status='CONFIRMED'",
-                (ctx.session_id,),
-            )
-            db.execute(
-                "UPDATE sessions SET active_plan_id=NULL,context_revision=context_revision+1,message=? WHERE session_id=?",
-                ("오늘은 쉬어가도 괜찮아요. 남겨둔 성장은 그대로예요.", ctx.session_id),
-            )
-            db.execute(
-                "UPDATE notification_jobs SET status='CANCELLED' WHERE session_id=? AND status='PENDING'",
-                (ctx.session_id,),
-            )
-            self.store.mark(ctx.session_id, key, {"ok": True}, db)
 
     def direct(self, sid, endpoint, payload, rid):
         with self.db.tx() as db:
@@ -681,18 +477,6 @@ class WorkflowService:
 
     async def delete_session(self, sid):
         async with self.locks[sid]:
-            threads = {
-                r["thread_id"]
-                for r in self.db.rows(
-                    "SELECT thread_id FROM request_journal WHERE session_id=?", (sid,)
-                )
-            }
-            threads.update(
-                r["thread_id"]
-                for r in self.db.rows("SELECT thread_id FROM plans WHERE session_id=?", (sid,))
-            )
-            for thread in threads:
-                await self.saver.adelete_thread(thread)
             with self.db.tx() as db:
                 for table in ["record_edits", "record_details"]:
                     db.execute(
