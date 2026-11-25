@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "한 걸음 · Clicker Pet",
+    "name": "Activator",
     "slug": "ba-clicker-pet",
     "version": "0.1.0",
     "orientation": "portrait",
@@ -27,9 +27,21 @@
     "plugins": [
       "expo-router",
       "expo-secure-store",
-      ["expo-sqlite", { "useSQLCipher": true }],
-      "react-native-ble-plx",
-      "expo-font"
+      [
+        "expo-sqlite",
+        {
+          "useSQLCipher": true
+        }
+      ],
+      "expo-font",
+      [
+        "expo-calendar",
+        {
+          "calendarPermission": "선택한 날의 일정을 확인하고 바쁜 시간을 등록할 수 있어요.",
+          "remindersPermission": false
+        }
+      ],
+      "expo-asset"
     ],
     "scheme": "ba-clicker"
   }

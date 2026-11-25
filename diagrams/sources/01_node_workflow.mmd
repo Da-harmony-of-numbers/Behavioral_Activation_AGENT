@@ -1,64 +1,40 @@
-flowchart TD
-subgraph Parent["LangGraph StateGraph"]
-    START(["START"]):::terminal
+flowchart TB
+    Entry(["START"]):::terminal
     SafetyGuardNode["안전 확인"]:::code
     StageRouterNode["요청 분류"]:::code
-    ValuesAndGoalsNode["프로필·목표 준비"]:::code
-    ScheduleContextNode["일정·과업 조회"]:::code
-    TopicProposalNode["토픽 제안"]:::agent
-    TopicConfirmationNode["토픽 선택"]:::gate
-    ActivityPlannerNode["과업·단계 계획"]:::agent
-    ScheduleValidationNode["일정 배치·검증"]:::code
-    ConstraintClarificationNode["조건 재확인"]:::gate
-    UserConfirmationNode["계획 승인"]:::gate
-    ExecutionSupportNode["계획 확정·저장"]:::code
-    ReviewAndAdjustNode["회고·재계획"]:::agent
-    ConversationNode["대화·질문"]:::agent
-    ResponseNode["응답 확정"]:::code
-    END(["END"]):::terminal
+    ScheduleContextNode["일정·여건 확인"]:::gate
+    HabitSetupNode["습관 선택"]:::gate
+    DailyMissionNode["오늘의 행동 제안"]:::agent
+    ScheduleProposalNode["실행 시간 제안"]:::agent
+    UserConfirmationNode["사용자 승인"]:::gate
+    PlanCommitNode["계획 확정·저장"]:::code
+    ReviewAndAdjustNode["회고·조정·질문"]:::agent
+    Support["외부 지원 · enter_support()"]:::support
+    Exit(["END"]):::terminal
+    Entry --> SafetyGuardNode
+    SafetyGuardNode -->|일반 입력| StageRouterNode
+    SafetyGuardNode -->|지원 경로| Support
+    Support --> Exit
+    StageRouterNode -->|계획 요청| ScheduleContextNode
+    StageRouterNode -->|회고·질문| ReviewAndAdjustNode
+    ReviewAndAdjustNode -->|다시 계획| ScheduleContextNode
+    ScheduleContextNode -->|첫 사용·습관 변경| HabitSetupNode
+    HabitSetupNode -->|선택| DailyMissionNode
+    ScheduleContextNode -->|기존 습관| DailyMissionNode
+    DailyMissionNode --> ScheduleProposalNode
+    ScheduleProposalNode -->|시간 후보 확보| UserConfirmationNode
+    UserConfirmationNode -->|승인| PlanCommitNode
+    UserConfirmationNode -->|시간 변경| ScheduleProposalNode
+    UserConfirmationNode -->|행동 축소| DailyMissionNode
+    PlanCommitNode -->|일정 변경| ScheduleProposalNode
+    UserConfirmationNode -->|휴식·취소| Exit
+    PlanCommitNode -->|저장| Exit
+    ReviewAndAdjustNode -->|기록·휴식·답변| Exit
 
-    START --> SafetyGuardNode
-    SafetyGuardNode -. 일반 .-> StageRouterNode
-    StageRouterNode -. 계획 .-> ValuesAndGoalsNode
-    StageRouterNode -. 회고 .-> ReviewAndAdjustNode
-    StageRouterNode -. 대화 .-> ConversationNode
-    ValuesAndGoalsNode -. 정보 준비 .-> ScheduleContextNode
-    ValuesAndGoalsNode -. 정보 부족 .-> ConstraintClarificationNode
-    ScheduleContextNode -. 과업 있음 .-> ActivityPlannerNode
-    ScheduleContextNode -. 과업 없음 .-> TopicProposalNode
-    ScheduleContextNode -. 조회 보완 .-> ConstraintClarificationNode
-    TopicProposalNode --> TopicConfirmationNode
-    TopicConfirmationNode -. 선택 .-> ActivityPlannerNode
-    TopicConfirmationNode -. 보류 .-> ResponseNode
-    ActivityPlannerNode -. 초안 생성 .-> ScheduleValidationNode
-    ActivityPlannerNode -. 한도 도달 .-> ResponseNode
-    ValuesAndGoalsNode -. 한도 도달 .-> ResponseNode
-    ScheduleValidationNode -. 통과 .-> UserConfirmationNode
-    ScheduleValidationNode -. 조건 조정 .-> ConstraintClarificationNode
-    ConstraintClarificationNode -. 보완 .-> ValuesAndGoalsNode
-    ConstraintClarificationNode -. 보류 .-> ResponseNode
-    UserConfirmationNode -. 승인 .-> ExecutionSupportNode
-    UserConfirmationNode -. 수정 .-> ActivityPlannerNode
-    UserConfirmationNode -. 취소 .-> ResponseNode
-    ExecutionSupportNode -. 저장 완료 .-> ResponseNode
-    ExecutionSupportNode -. 조건 변경 .-> ConstraintClarificationNode
-    ReviewAndAdjustNode -. 재계획 .-> ValuesAndGoalsNode
-    ReviewAndAdjustNode -. 기록·휴식 .-> ResponseNode
-    ConversationNode --> ResponseNode
-    ResponseNode --> END
-end
-subgraph Server["공통 서버 코드"]
-    SupportService["enter_support()"]:::service
-end
-SafetyGuardNode -. 지원 요청·위험 .-> SupportService
-SupportService --> END
-style Parent fill:#FFFFFF,stroke:#D4DCE0,stroke-width:1.3px
-style Server fill:#FFFFFF,stroke:#BD5C70,stroke-width:1.5px,stroke-dasharray:7 5
-
-classDef code fill:#FFFFFF,stroke:#2584A0,stroke-width:2.2px,color:#111111;
-classDef agent fill:#FFFFFF,stroke:#8666BD,stroke-width:2.2px,color:#111111;
-classDef gate fill:#FFFFFF,stroke:#C78A1C,stroke-width:2.2px,color:#111111;
-classDef service fill:#FFFFFF,stroke:#BD5C70,stroke-width:2.2px,color:#111111;
-classDef data fill:#FFFFFF,stroke:#73828A,stroke-width:2.2px,color:#111111;
-linkStyle default stroke:#586971,stroke-width:2px;
-classDef terminal fill:#171717,stroke:#171717,stroke-width:2px,color:#FFFFFF;
+classDef code fill:#ffffff,stroke:#2584a0,color:#111111,stroke-width:2px
+classDef agent fill:#ffffff,stroke:#8666bd,color:#111111,stroke-width:2px
+classDef gate fill:#fff,stroke:#c78a1c,color:#111,stroke-width:2px
+classDef support fill:#fff,stroke:#bd5c70,color:#111,stroke-width:2px,stroke-dasharray:6 4
+classDef record fill:#fff,stroke:#73828a,color:#111,stroke-width:2px
+classDef future fill:#fff,stroke:#73828a,color:#111,stroke-width:2px,stroke-dasharray:6 4
+classDef terminal fill:#171717,stroke:#171717,color:#fff,stroke-width:2px

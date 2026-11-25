@@ -6,12 +6,14 @@ from pathlib import Path
 from langgraph.checkpoint.memory import InMemorySaver
 
 from goal_workflow.graph import build_graph, build_preparation
+from goal_workflow.habit_graph import build_habit_graph
 
 
 def main():
     out = Path(__file__).resolve().parents[2] / "diagrams/native"
     out.mkdir(parents=True, exist_ok=True)
     for name, graph in [
+        ("habit-workflow", build_habit_graph(InMemorySaver())),
         ("workflow", build_graph(InMemorySaver())),
         ("preparation", build_preparation()),
     ]:

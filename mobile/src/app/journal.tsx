@@ -92,7 +92,7 @@ export default function Journal() {
         )}
       </View>
       <Card>
-        <Text style={ui.subheading}>지금의 여건 남기기</Text>
+        <Text style={ui.subheading}>지금 기분과 에너지</Text>
         <Rating label="지금 기분" value={mood} onChange={setMood} />
         <Rating label="지금 에너지" value={energy} onChange={setEnergy} />
         <TextField
@@ -104,7 +104,7 @@ export default function Journal() {
           onChangeText={setNote}
         />
         <Button
-          label="오늘의 기분 저장"
+          label="기분과 에너지 저장"
           disabled={unavailable || (mood === null && energy === null && !note.trim())}
           onPress={() =>
             void checkin(mood, energy, note).then((ok) => {

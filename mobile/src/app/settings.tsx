@@ -21,8 +21,7 @@ export default function Settings() {
   return <SettingsContent key={`${mode}:${state?.session_id ?? 'loading'}`} />;
 }
 function SettingsContent() {
-  const { settings, updateSettings, device, setDevice, mode, setMode, unavailable, ready } =
-    useSession();
+  const { settings, updateSettings, mode, setMode, unavailable, ready } = useSession();
   const toast = useToast();
   const [name, setName] = useState(settings.pet_name);
   const [time, setTime] = useState(settings.reminder_time);
@@ -53,8 +52,8 @@ function SettingsContent() {
           }
         />
         <ListRow
-          title="나의 가치와 여건"
-          description="오늘 편한 활동의 기준"
+          title="나에게 중요한 것"
+          description="선택한 영역과 가치 수정"
           onPress={() => router.navigate('/onboarding')}
         />
       </View>
@@ -69,28 +68,9 @@ function SettingsContent() {
         />
       </View>
       <View style={{ gap: space.lg }}>
-        <SectionTitle title="클리커" />
-        <Text style={ui.body}>
-          {mode === 'preview'
-            ? device
-              ? '예시 클리커가 연결됐어요.'
-              : '앱으로 함께하고 있어요.'
-            : '앱의 완료 버튼으로 기록할 수 있어요.'}
-        </Text>
-        {mode === 'preview' && (
-          <Button
-            label={device ? '예시 클리커 연결 해제' : '예시 클리커 연결하기'}
-            variant="secondary"
-            inline
-            onPress={() => setDevice(!device)}
-          />
-        )}
-        <Text style={ui.caption}>클리커는 내가 정한 활동의 완료를 알려줘요.</Text>
-      </View>
-      <View style={{ gap: space.lg }}>
         <SectionTitle title="활동 알림" />
         <SwitchRow
-          label="활동 알림 선호"
+          label="활동 알림 받기"
           value={settings.notification_enabled}
           disabled={unavailable}
           onValueChange={(value) => void updateSettings({ notification_enabled: value })}
@@ -103,13 +83,13 @@ function SettingsContent() {
           helper={`조용한 시간은 ${settings.quiet_start}부터 ${settings.quiet_end}까지예요`}
         />
         <Button
-          label="알림 선호 저장"
+          label="알림 시간 저장"
           variant="secondary"
           inline
           disabled={unavailable || time === settings.reminder_time}
           onPress={() =>
             void updateSettings({ reminder_time: time }).then((ok) => {
-              if (ok) toast.show('알림 선호를 저장했어요.', { tone: 'success' });
+              if (ok) toast.show('알림 시간을 저장했어요.', { tone: 'success' });
             })
           }
         />
@@ -137,12 +117,10 @@ function SettingsContent() {
           value={mode}
           onChange={setMode}
         />
-        <Text style={ui.caption}>
-          알림은 선호와 예약 의도를 검토해요. 실제 푸시와 BLE 기기 연결은 통합 단계에서 검증해요.
-        </Text>
+        <Text style={ui.caption}>활동 알림을 받을 시간과 조용한 시간을 설정할 수 있어요.</Text>
         <ListRow
           title="개발 도구"
-          description="화면 상태 · 가상 클리커 · 실행 기록"
+          description="화면 상태 · 실행 기록"
           divider={false}
           onPress={() => router.navigate('/workflow')}
         />

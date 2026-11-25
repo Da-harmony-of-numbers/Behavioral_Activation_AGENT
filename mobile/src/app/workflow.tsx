@@ -22,21 +22,8 @@ const scenarios: { value: Scenario; label: string }[] = [
   { value: 'support', label: '지원' },
 ];
 export default function Workflow() {
-  const {
-    state,
-    busy,
-    helpBusy,
-    event,
-    refresh,
-    reset,
-    mode,
-    showScenario,
-    frontClick,
-    unavailable,
-    ready,
-  } = useSession();
+  const { state, busy, helpBusy, refresh, reset, mode, showScenario, ready } = useSession();
   const [confirmReset, setConfirmReset] = useState(false);
-  const confirmed = (state?.active_plan ?? state?.plan)?.status === 'CONFIRMED';
   return (
     <Page title="개발 도구" back>
       {mode === 'preview' && (
@@ -53,42 +40,9 @@ export default function Workflow() {
           />
         </View>
       )}
-      <View style={{ gap: space.md }}>
-        <SectionTitle title="가상 클리커" />
-        <Text style={ui.body}>확정된 활동이 있으면 완료 보고, 없으면 쓰다듬기로 처리해요.</Text>
-        <View style={ui.row}>
-          <Button
-            label={confirmed ? '앞 버튼 · 완료' : '앞 버튼 · 쓰다듬기'}
-            inline
-            disabled={unavailable}
-            onPress={() => void frontClick()}
-          />
-          <Button
-            label="옆 버튼 · 쉬어가기"
-            variant="secondary"
-            inline
-            disabled={unavailable}
-            onPress={() =>
-              void event('skip', 'simulator').then((ok) => {
-                if (ok) router.navigate('/');
-              })
-            }
-          />
-          <Button
-            label="길게 누르기 · 도움"
-            variant="secondary"
-            inline
-            disabled={helpBusy}
-            onPress={() => void event('help', 'simulator')}
-          />
-        </View>
-        <Text style={ui.caption}>
-          기기 입력은 시뮬레이터입니다. 실제 BLE 연동은 동일 이벤트 API에 연결합니다.
-        </Text>
-      </View>
       {state?.support_hold && <SupportCard />}
       <View style={{ gap: space.md }}>
-        <SectionTitle title="Runtime" />
+        <SectionTitle title="실행 환경" />
         <DataTable
           columns={[
             { key: 'item', title: '항목' },

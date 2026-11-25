@@ -447,9 +447,9 @@ def build_graph(checkpointer):
 
 
 class GoalWorkflow:
-    def __init__(self, store, checkpointer, roles, *, safety_check):
+    def __init__(self, store, checkpointer, roles, *, safety_check, graph_factory=build_graph):
         self.store, self.roles, self.safety_check = store, roles, safety_check
-        self.graph = build_graph(checkpointer)
+        self.graph = graph_factory(checkpointer)
         self.locks = defaultdict(asyncio.Lock)
 
     def config(self, thread):

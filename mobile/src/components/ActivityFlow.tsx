@@ -1,11 +1,10 @@
 import { useState } from 'react';
 import { router } from 'expo-router';
 import { Text, View } from 'react-native';
-import { space } from '../design';
 import { useSession } from '../state/SessionProvider';
 import { colors, ui } from '../theme';
 import { Icon } from './Icon';
-import { Alert, Button, Card, ChoiceChips, Rating, Sheet } from './ui';
+import { ActionRow, Alert, Button, Card, ChoiceChips, Rating, Sheet } from './ui';
 const barriers = ['시간이 부족해요', '부담이 커요', '상황이 달라졌어요'];
 export function DifficultySheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   const { adjust, unavailable } = useSession();
@@ -16,13 +15,13 @@ export function DifficultySheet({ visible, onClose }: { visible: boolean; onClos
   return (
     <Sheet title="지금은 어떤 쪽이 편할까요?" visible={visible} onClose={onClose}>
       <Text style={ui.body}>오늘의 여건에 맞춰 바꿔도 괜찮아요.</Text>
-      <Text style={ui.caption}>걸렸던 점이 있다면 골라주세요. 건너뛰어도 좋아요.</Text>
+      <Text style={ui.caption}>어떤 점이 어려웠나요? 건너뛰어도 좋아요.</Text>
       <ChoiceChips
         options={barriers.map((t) => ({ value: t, label: t }))}
         value={barrier}
         onChange={(t) => setBarrier(barrier === t ? '' : t)}
       />
-      <View style={{ gap: space.sm, marginTop: space.sm }}>
+      <ActionRow>
         <Button
           label="더 작게 해보기"
           disabled={unavailable}
@@ -40,7 +39,7 @@ export function DifficultySheet({ visible, onClose }: { visible: boolean; onClos
           disabled={unavailable}
           onPress={() => void choose('CHANGE')}
         />
-      </View>
+      </ActionRow>
     </Sheet>
   );
 }

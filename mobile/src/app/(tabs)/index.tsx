@@ -1,4 +1,5 @@
-import { router, Redirect } from 'expo-router';
+import { WorldDashboard } from '../../components/WorldDashboard';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { ProgressMark } from '../../components/ProgressMark';
@@ -6,17 +7,11 @@ import { DailyCheckin } from '../../components/DailyCheckin';
 import { Page } from '../../components/Page';
 import { DifficultySheet, Reflection } from '../../components/ActivityFlow';
 import { Stage, Voice, josa } from '../../components/Scene';
-import { Button, Card, Divider, Sheet, Tag, onDark } from '../../components/ui';
+import { ActionRow, Button, Card, Divider, Sheet, Tag, onDark } from '../../components/ui';
 import { space } from '../../design';
 import { useSession } from '../../state/SessionProvider';
 import { valueAreas } from '../../state/preview';
 import { ui } from '../../theme';
-const sourceLabel = (source: string) =>
-  source === 'simulator'
-    ? '가상 클리커로 알려줬어요.'
-    : source === 'clicker'
-      ? '클리커로 알려줬어요.'
-      : '앱에서 알려줬어요.';
 function Home() {
   const {
     state,
@@ -58,7 +53,7 @@ function Home() {
       <Voice>{state?.message || '반가워요. 오늘의 작은 일부터 함께 골라봐요.'}</Voice>
       {!state?.profile ? (
         <Card variant="dark">
-          <Tag label="처음 만남" tone="surface" />
+          <Tag label="첫 만남" tone="surface" />
           <Text style={[ui.title, onDark.strong]}>우리, 천천히 알아가요</Text>
           <Text style={[ui.body, onDark.muted]}>
             중요하게 여기는 일과 오늘의 여건을 알려주세요.
@@ -77,17 +72,19 @@ function Home() {
             {experience.days_away > 0 ? '다시 만나 반가워요' : '오늘은 쉬어가요'}
           </Text>
           <Text style={ui.body}>지금까지 나눈 경험은 그대로예요. 오늘 가능한 만큼만 골라봐요.</Text>
-          <Button
-            label="오늘의 여건 살펴보기"
-            disabled={unavailable}
-            onPress={() => void visit('return')}
-          />
-          <Button
-            label="조금 더 쉬기"
-            variant="ghost"
-            disabled={unavailable}
-            onPress={() => void visit('rest')}
-          />
+          <ActionRow>
+            <Button
+              label="오늘의 여건 살펴보기"
+              disabled={unavailable}
+              onPress={() => void visit('return')}
+            />
+            <Button
+              label="조금 더 쉬기"
+              variant="ghost"
+              disabled={unavailable}
+              onPress={() => void visit('rest')}
+            />
+          </ActionRow>
         </Card>
       ) : p && ['DRAFT', 'CONFIRMED'].includes(p.status) ? (
         <Card variant="dark" testID="plan-card">
@@ -111,7 +108,7 @@ function Home() {
                 disabled={!canPlan}
                 onPress={() => void decide('approve')}
               />
-              <View style={[ui.between, { flexWrap: 'wrap' }]}>
+              <ActionRow dark>
                 <Button
                   label="다른 부탁 보기"
                   variant="ghostInverse"
@@ -136,29 +133,28 @@ function Home() {
                   disabled={!canPlan}
                   onPress={() => void decide('cancel')}
                 />
-              </View>
+              </ActionRow>
             </>
           ) : (
             <>
-              <Button
-                label="다 했어요"
-                variant="inverse"
-                disabled={unavailable}
-                onPress={() => void event('complete')}
-              />
-              <Button
-                label="지금은 어려워요"
-                variant="ghostInverse"
-                disabled={unavailable}
-                onPress={() =>
-                  void event('skip').then((ok) => {
-                    if (ok) setDifficulty(true);
-                  })
-                }
-              />
-              <Text style={[ui.caption, onDark.muted, { textAlign: 'center' }]}>
-                마친 뒤 클리커로 알려줘도 좋아요.
-              </Text>
+              <ActionRow dark>
+                <Button
+                  label="다 했어요"
+                  variant="inverse"
+                  disabled={unavailable}
+                  onPress={() => void event('complete')}
+                />
+                <Button
+                  label="지금은 어려워요"
+                  variant="ghostInverse"
+                  disabled={unavailable}
+                  onPress={() =>
+                    void event('skip').then((ok) => {
+                      if (ok) setDifficulty(true);
+                    })
+                  }
+                />
+              </ActionRow>
             </>
           )}
         </Card>
@@ -167,7 +163,6 @@ function Home() {
           <Card variant="success">
             <Tag label="오늘의 경험을 남겼어요" tone="success" icon="check" />
             <Text style={ui.heading}>{record.title}</Text>
-            <Text style={ui.caption}>{sourceLabel(record.source)}</Text>
           </Card>
           <Reflection key={record.event_id} eventId={record.event_id} />
           <Button
@@ -244,6 +239,6 @@ function Home() {
 }
 
 export default function HomeEntry() {
-  const { mode, state } = useSession();
-  return mode === 'api' && !!state?.goal_workspace ? <Redirect href="/goals" /> : <Home />;
+  const { mode } = useSession();
+  return mode === 'api' ? <WorldDashboard /> : <Home />;
 }

@@ -55,7 +55,7 @@ export default function Chat() {
             ),
           )
         ) : (
-          <Voice>오늘의 여건은 어떤가요? 편한 만큼 들려주세요.</Voice>
+          <Voice>오늘 하루는 어떤가요? 편한 만큼 들려주세요.</Voice>
         )}
       </View>
       <View>

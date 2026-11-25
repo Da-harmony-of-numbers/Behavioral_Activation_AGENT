@@ -11,6 +11,7 @@ import { AppState, Platform } from 'react-native';
 import { api, API_URL, type EventKind, type Profile, type Schema } from '../api/client';
 import { readSession, saveSession } from '../api/sessionStorage';
 import { persistence } from '../storage/persistence';
+import { usePersistentDraft } from './usePersistentDraft';
 import { SessionEngine } from './sessionEngine';
 import {
   createPreview,
@@ -27,7 +28,7 @@ function useSessionController() {
       new SessionEngine({
         storage: persistence,
         scope: API_URL,
-        initialMode: process.env.EXPO_PUBLIC_UI_MODE === 'api' ? 'api' : 'preview',
+        initialMode: process.env.EXPO_PUBLIC_UI_MODE === 'preview' ? 'preview' : 'api',
         fresh: createFreshPreview,
         fixture: createPreview,
         reduce: previewRequest,
@@ -39,6 +40,15 @@ function useSessionController() {
   );
   const snapshot = useSyncExternalStore(engine.subscribe, engine.getSnapshot, engine.getSnapshot);
   const { state, ready, busy, pendingCount, storageError } = snapshot;
+  const world = state?.goal_workspace?.world;
+  const observed = usePersistentDraft(world && state ? 'world-seen:' + state.session_id : null, {
+    change: '',
+  });
+  const { update: updateSeen } = observed;
+  useEffect(() => {
+    // First connection establishes a baseline. Restoring an older account opens on its saved pose.
+    if (world && observed.ready && !observed.draft.change) updateSeen({ change: world.change_id });
+  }, [world, observed.ready, observed.draft.change, updateSeen]);
   const experience = experienceOf(state);
   const settings = experience.settings;
   const [difficultyRequested, setDifficultyRequested] = useState(false);
@@ -81,11 +91,11 @@ function useSessionController() {
     state?.support_hold,
   ]);
   const run = engine.submit;
-  const event = async (kind: EventKind, source: 'app' | 'simulator' = 'app') => {
+  const event = async (kind: EventKind) => {
     const body: Schema['EventRequest'] = {
       event_id: uid(),
       kind,
-      source,
+      source: 'app',
       occurred_at: new Date().toISOString(),
     };
     if (kind === 'complete' || kind === 'skip') {
@@ -102,33 +112,28 @@ function useSessionController() {
     }
     return run('/api/events', body, kind === 'help');
   };
-  const frontClick = () =>
-    event(
-      (state?.active_plan ?? state?.plan)?.status === 'CONFIRMED' ? 'complete' : 'pet',
-      'simulator',
-    );
   const unavailable =
     !ready || !state || busy || pendingCount > 0 || storageError || !!state?.support_hold;
   return {
     ...snapshot,
+    seenWorldChange: observed.ready ? observed.draft.change || null : null,
+    updateSeenWorld: updateSeen,
     settings,
     experience,
     unavailable,
     engine,
     goalStart: (body: Schema['GoalRequest']) => run('/api/goals/start', body),
+    goalCalendar: (body: Schema['GoalCalendarRequest']) => run('/api/goals/calendar', body),
     goalResume: (body: Schema['GoalResumeRequest']) => run('/api/goals/resume', body),
-    goalComplete: (
-      plan: Schema['GoalPlan'],
-      step_id: string,
-      source: 'app' | 'simulator' | 'clicker',
-    ) =>
+    goalExperience: (body: Schema['GoalExperienceRequest']) => run('/api/goals/experience', body),
+    goalComplete: (plan: Schema['GoalPlan'], step_id: string) =>
       run('/api/goals/complete', {
         event_id: uid(),
         plan_id: plan.id,
         version: plan.version,
         step_id,
         occurred_at: new Date().toISOString(),
-        source,
+        source: 'app',
       }),
     returnFromSupport: (message: string) =>
       run('/api/goals/support-return', {
@@ -137,12 +142,10 @@ function useSessionController() {
         message,
       }),
     event,
-    frontClick,
     difficultyRequested,
     dismissDifficulty: () => setDifficultyRequested(false),
     canPlan: !unavailable && !['offline', 'error', 'loading'].includes(snapshot.scenario),
     setMode: engine.setMode,
-    setDevice: engine.setDevice,
     showScenario: engine.showScenario,
     retry: engine.retry,
     refresh: engine.retry,
@@ -192,9 +195,18 @@ function useSessionController() {
       });
     },
     updateSettings: (patch: Partial<Settings>) =>
-      run('/api/preferences', { request_id: uid(), settings: { ...settings, ...patch } }),
+      run('/api/preferences', {
+        request_id: uid(),
+        settings: { ...settings, ...patch },
+      }),
     checkin: (mood: number | null, energy: number | null, note = '') =>
-      run('/api/checkins', { request_id: uid(), mood, energy, note, suggest_activity: false }),
+      run('/api/checkins', {
+        request_id: uid(),
+        mood,
+        energy,
+        note,
+        suggest_activity: false,
+      }),
     editRecord: (
       event_id: string,
       outcome: Schema['HistoryItem']['outcome'],
@@ -205,7 +217,7 @@ function useSessionController() {
         ? run('/api/goals/start', {
             ...(state?.goal_workspace?.request ?? {}),
             request_id: uid(),
-            intent: 'CHAT',
+            intent: state?.goal_workspace?.habit ? 'HABIT_CHAT' : 'CHAT',
             message,
           })
         : run('/api/chat', { request_id: uid(), message }),
@@ -214,7 +226,7 @@ function useSessionController() {
       snapshot.mode === 'api' && state?.goal_workspace
         ? run('/api/goals/start', {
             request_id: uid(),
-            intent: 'REVIEW',
+            intent: state.goal_workspace.habit ? 'HABIT_REVIEW' : 'REVIEW',
             profile: state.goal_workspace.request?.profile ?? {
               values: [],
               preferences: [],

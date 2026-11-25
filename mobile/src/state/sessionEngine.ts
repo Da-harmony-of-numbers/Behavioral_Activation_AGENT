@@ -19,7 +19,6 @@ export type Workspace = {
   queue: PendingRequest[];
   sequence: number;
   held: boolean;
-  device: boolean;
   processed: string[];
 };
 type Context = {
@@ -50,8 +49,8 @@ export type ClientSnapshot = {
   error: string | null;
   storageError: boolean;
   scenario: Scenario;
-  device: boolean;
   pendingCount: number;
+  completionPending: boolean;
   retryableCount: number;
   rejectedCount: number;
 };
@@ -62,7 +61,6 @@ const workspace = (state: SessionView): Workspace => ({
   queue: [],
   sequence: 0,
   held: state.support_hold,
-  device: false,
   processed: [],
 });
 
@@ -90,8 +88,8 @@ export class SessionEngine {
       error: null,
       storageError: false,
       scenario: 'draft',
-      device: false,
       pendingCount: 0,
+      completionPending: false,
       retryableCount: 0,
       rejectedCount: 0,
     };
@@ -112,8 +110,10 @@ export class SessionEngine {
     const held = ctx.doc.held || ctx.emergencyHold;
     this.notify({
       state: held ? { ...ctx.doc.state, support_hold: true } : ctx.doc.state,
-      device: ctx.doc.device,
       pendingCount: ctx.doc.queue.length,
+      completionPending: ctx.doc.queue.some(
+        (q) => q.path === '/api/goals/complete' && q.status === 'pending',
+      ),
       retryableCount: ctx.doc.queue.filter((q) => q.status === 'pending').length,
       rejectedCount: ctx.doc.queue.filter((q) => q.status === 'rejected').length,
     });
@@ -165,8 +165,8 @@ export class SessionEngine {
       error: null,
       storageError: false,
       scenario: 'draft',
-      device: false,
       pendingCount: 0,
+      completionPending: false,
       retryableCount: 0,
       rejectedCount: 0,
     });
@@ -437,16 +437,6 @@ export class SessionEngine {
       });
       this.notify({ error: null });
       await this.retry();
-    } catch (error) {
-      this.storageFailure(error);
-    }
-  };
-  setDevice = async (device: boolean) => {
-    if (!this.context || this.context.mode !== 'preview') return;
-    try {
-      await this.commit(this.context, (doc) => {
-        doc.device = device;
-      });
     } catch (error) {
       this.storageFailure(error);
     }

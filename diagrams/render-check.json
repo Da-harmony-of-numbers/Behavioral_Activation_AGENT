@@ -1,20 +1,65 @@
 [
   {
-    "file": "native/workflow.svg",
-    "w": 1243,
-    "h": 1712,
-    "textOverflow": []
-  },
-  {
-    "file": "native/preparation.svg",
-    "w": 324,
-    "h": 333,
-    "textOverflow": []
+    "file": "svg/01_node_workflow.svg",
+    "width": 892,
+    "height": 1349,
+    "nodes": 12,
+    "edges": 19,
+    "overflow": [],
+    "overlaps": []
   },
   {
     "file": "svg/01_node_workflow_bilingual.svg",
-    "w": 2290,
-    "h": 3028,
-    "textOverflow": []
+    "width": 943,
+    "height": 1528,
+    "nodes": 12,
+    "edges": 19,
+    "overflow": [],
+    "overlaps": []
+  },
+  {
+    "file": "svg/02_multi_agent_workflow.svg",
+    "width": 1561,
+    "height": 1021,
+    "nodes": 11,
+    "edges": 14,
+    "overflow": [],
+    "overlaps": []
+  },
+  {
+    "file": "svg/03_system_architecture.svg",
+    "width": 1546,
+    "height": 1138,
+    "nodes": 16,
+    "edges": 19,
+    "overflow": [],
+    "overlaps": []
+  },
+  {
+    "file": "native/habit-workflow.svg",
+    "width": 1511,
+    "height": 1185,
+    "nodes": 11,
+    "edges": 31,
+    "overflow": [],
+    "overlaps": []
+  },
+  {
+    "file": "native/workflow.svg",
+    "width": 1393,
+    "height": 1798,
+    "nodes": 16,
+    "edges": 30,
+    "overflow": [],
+    "overlaps": []
+  },
+  {
+    "file": "native/preparation.svg",
+    "width": 680,
+    "height": 477,
+    "nodes": 5,
+    "edges": 5,
+    "overflow": [],
+    "overlaps": []
   }
 ]

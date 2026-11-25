@@ -27,6 +27,7 @@ export function TextField({
   keyboardType,
   testID,
   disabled,
+  autoFocus,
 }: {
   label?: string;
   value: string;
@@ -40,6 +41,7 @@ export function TextField({
   keyboardType?: KeyboardTypeOptions;
   testID?: string;
   disabled?: boolean;
+  autoFocus?: boolean;
 }) {
   const [focused, setFocused] = useState(false);
   return (
@@ -48,6 +50,7 @@ export function TextField({
       <TextInput
         accessibilityLabel={accessibilityLabel ?? label}
         testID={testID}
+        autoFocus={autoFocus}
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}

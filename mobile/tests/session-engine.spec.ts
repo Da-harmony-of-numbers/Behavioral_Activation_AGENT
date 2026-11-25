@@ -269,7 +269,7 @@ test('goal completion retains step, version and original timestamp on restart', 
     version: 3,
     step_id: 'step-2',
     occurred_at: '2026-11-20T10:00:00+09:00',
-    source: 'simulator',
+    source: 'app',
   };
   await engine.submit('/api/goals/complete', body);
   h.testTransport.mutate = async () => {

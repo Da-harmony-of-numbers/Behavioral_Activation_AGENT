@@ -208,6 +208,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/goals/experience": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Goal Experience */
+        post: operations["goal_experience_api_goals_experience_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/goals/resume": {
         parameters: {
             query?: never;
@@ -605,7 +622,7 @@ export interface components {
              * Action
              * @enum {string}
              */
-            action: "approve" | "revise" | "cancel" | "select" | "defer" | "update" | "replan" | "record" | "rest";
+            action: "approve" | "revise" | "cancel" | "select" | "defer" | "update" | "replan" | "record" | "rest" | "reschedule" | "shrink";
             /** Changes */
             changes?: {
                 [key: string]: unknown;
@@ -649,15 +666,6 @@ export interface components {
              * Format: uuid
              */
             request_id: string;
-        };
-        /** DeviceIssue */
-        DeviceIssue: {
-            /** Created At */
-            created_at: string;
-            /** Id */
-            id: string;
-            /** Resolution */
-            resolution: string;
         };
         /** EffectAck */
         EffectAck: {
@@ -711,7 +719,7 @@ export interface components {
              * Target
              * @enum {string}
              */
-            target: "app" | "clicker" | "notification";
+            target: "app" | "notification";
         };
         /** EffectsView */
         EffectsView: {
@@ -743,9 +751,9 @@ export interface components {
             /**
              * Source
              * @default app
-             * @enum {string}
+             * @constant
              */
-            source: "app" | "simulator" | "clicker";
+            source: "app";
         };
         /** ExperienceView */
         ExperienceView: {
@@ -762,8 +770,6 @@ export interface components {
              * @default 0
              */
             days_away: number;
-            /** Device Issues */
-            device_issues?: components["schemas"]["DeviceIssue"][];
             /** Notifications */
             notifications?: components["schemas"]["NotificationView"][];
             /**
@@ -829,9 +835,33 @@ export interface components {
             /**
              * Source
              * @default app
+             * @constant
+             */
+            source: "app";
+            /** Step Id */
+            step_id: string;
+            /** Version */
+            version: number;
+        };
+        /** GoalExperienceRequest */
+        GoalExperienceRequest: {
+            /** Energy */
+            energy?: number | null;
+            /** Mastery */
+            mastery?: number | null;
+            /** Mood */
+            mood?: number | null;
+            /**
+             * Phase
              * @enum {string}
              */
-            source: "app" | "simulator" | "clicker";
+            phase: "before" | "after";
+            /** Plan Id */
+            plan_id: string;
+            /** Pleasure */
+            pleasure?: number | null;
+            /** Request Id */
+            request_id: string;
             /** Step Id */
             step_id: string;
             /** Version */
@@ -850,13 +880,17 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "topic_choice" | "conditions" | "plan_approval" | "review";
+            kind: "topic_choice" | "first_action" | "conditions" | "plan_approval" | "review";
+            proposal?: components["schemas"]["PracticeAction"] | null;
             /** Reason */
             reason?: string | null;
             /** Review */
             review?: {
                 [key: string]: unknown;
             } | null;
+            /** Scene */
+            scene?: string | null;
+            scene_facts?: components["schemas"]["SceneFacts"] | null;
             /** Topics */
             topics?: components["schemas"]["Topic"][];
         };
@@ -864,8 +898,18 @@ export interface components {
         GoalPlan: {
             /** Calendar Revision */
             calendar_revision: number;
+            /** Cue */
+            cue?: string | null;
+            /** Focus Task Id */
+            focus_task_id?: string | null;
+            /** Habit Id */
+            habit_id?: string | null;
             /** Id */
             id: string;
+            /** Mission Day */
+            mission_day?: string | null;
+            /** Rationale */
+            rationale?: string | null;
             /** Replaces Plan Id */
             replaces_plan_id?: string | null;
             /** Retired At */
@@ -893,14 +937,21 @@ export interface components {
              * @default true
              */
             calendar_known: boolean;
+            /** Energy */
+            energy?: ("low" | "regular") | null;
+            /** Focus Task Id */
+            focus_task_id?: string | null;
             /** Goals */
             goals?: components["schemas"]["Goal"][];
+            habit_entry?: components["schemas"]["HabitEntry"] | null;
             /**
              * Intent
              * @default PLAN
              * @enum {string}
              */
-            intent: "PLAN" | "REVIEW" | "CHAT" | "SUPPORT";
+            intent: "PLAN" | "REVIEW" | "CHAT" | "SUPPORT" | "HABIT" | "HABIT_SETUP" | "HABIT_CHAT" | "HABIT_REVIEW";
+            /** Local Day */
+            local_day?: string | null;
             /**
              * Message
              * @default
@@ -960,8 +1011,11 @@ export interface components {
         };
         /** GoalWorkspace */
         GoalWorkspace: {
+            /** Busy Windows */
+            busy_windows?: components["schemas"]["Window"][];
             /** Completions */
             completions?: components["schemas"]["GoalCompletion"][];
+            habit?: components["schemas"]["Topic"] | null;
             /** Plans */
             plans?: components["schemas"]["GoalPlan"][];
             /**
@@ -978,11 +1032,49 @@ export interface components {
              * @default 0
              */
             support_epoch: number;
+            world?: components["schemas"]["PlazaWorld"] | null;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** HabitEntry */
+        HabitEntry: {
+            /**
+             * Action
+             * @default
+             */
+            action: string;
+            /**
+             * Area
+             * @enum {string}
+             */
+            area: "RELATIONSHIPS" | "EDUCATION_CAREER" | "RECREATION" | "MIND_BODY_SPIRIT" | "DAILY_RESPONSIBILITIES";
+            /**
+             * Cue
+             * @default
+             */
+            cue: string;
+            /**
+             * Goal
+             * @default
+             */
+            goal: string;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "suggest" | "direct";
+            /**
+             * Scene
+             * @default
+             */
+            scene: string;
+            /** Start At */
+            start_at?: string | null;
+            /** Value */
+            value: string;
         };
         /** HistoryItem */
         HistoryItem: {
@@ -1005,11 +1097,8 @@ export interface components {
             plan_version: number;
             /** Received At */
             received_at?: string | null;
-            /**
-             * Source
-             * @enum {string}
-             */
-            source: "app" | "simulator" | "clicker";
+            /** Source */
+            source: string;
             /** Title */
             title: string;
         };
@@ -1110,6 +1199,46 @@ export interface components {
              */
             value: "relationships" | "health" | "space" | "enjoyment" | "learning" | "mind";
         };
+        /** PlazaWorld */
+        PlazaWorld: {
+            /** Cat Found On */
+            cat_found_on: string | null;
+            /** Change Id */
+            change_id: string;
+            /** Legacy Stage */
+            legacy_stage: number;
+            /**
+             * Place
+             * @constant
+             */
+            place: "tram_plaza";
+            /** Practice Days */
+            practice_days: number;
+            /**
+             * Stage
+             * @enum {integer}
+             */
+            stage: 0 | 1 | 2 | 3;
+            /** Voyage */
+            voyage: number;
+        };
+        /** PracticeAction */
+        PracticeAction: {
+            /** Action */
+            action: string;
+            /**
+             * Cue
+             * @default
+             */
+            cue: string;
+            /** Goal */
+            goal: string;
+            /**
+             * Minutes
+             * @default 5
+             */
+            minutes: number;
+        };
         /** Preferences */
         Preferences: {
             /**
@@ -1163,6 +1292,7 @@ export interface components {
              * @enum {string}
              */
             tone: "calm" | "friendly";
+            value_profile?: components["schemas"]["ValueProfile"] | null;
         };
         /** PreferencesRequest */
         PreferencesRequest: {
@@ -1269,6 +1399,24 @@ export interface components {
             /** Summary */
             summary: string;
         };
+        /** SceneFacts */
+        SceneFacts: {
+            /**
+             * Barrier
+             * @default
+             */
+            barrier: string;
+            /**
+             * Meaningful
+             * @default
+             */
+            meaningful: string;
+            /**
+             * Routine
+             * @default
+             */
+            routine: string;
+        };
         /** ScheduleRequest */
         ScheduleRequest: {
             /**
@@ -1292,7 +1440,7 @@ export interface components {
         /** ScheduledStep */
         ScheduledStep: {
             /** End */
-            end: string;
+            end: string | null;
             /** Id */
             id: string;
             /** Minutes */
@@ -1300,7 +1448,7 @@ export interface components {
             /** Points */
             points: number;
             /** Start */
-            start: string;
+            start: string | null;
             /** Task Id */
             task_id: string;
             /** Title */
@@ -1413,6 +1561,48 @@ export interface components {
             msg: string;
             /** Error Type */
             type: string;
+        };
+        /** ValueProfile */
+        ValueProfile: {
+            /** Age */
+            age?: number | null;
+            /**
+             * Area
+             * @enum {string}
+             */
+            area: "RELATIONSHIPS" | "EDUCATION_CAREER" | "RECREATION" | "MIND_BODY_SPIRIT" | "DAILY_RESPONSIBILITIES";
+            availability?: components["schemas"]["Window"] | null;
+            /**
+             * Display Name
+             * @default
+             */
+            display_name: string;
+            first_task?: components["schemas"]["Task"] | null;
+            /**
+             * Gender
+             * @default
+             */
+            gender: string;
+            /**
+             * Preference
+             * @default
+             */
+            preference: string;
+            /**
+             * Routine
+             * @default
+             */
+            routine: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "AREA_ONLY" | "VALUE_CONFIRMED";
+            /**
+             * Value
+             * @default
+             */
+            value: string;
         };
         /** VisitRequest */
         VisitRequest: {
@@ -1867,6 +2057,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["GoalCompletionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    goal_experience_api_goals_experience_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoalExperienceRequest"];
             };
         };
         responses: {

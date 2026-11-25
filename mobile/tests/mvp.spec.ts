@@ -63,25 +63,22 @@ test('MVP: 첫 만남 입력·단계 복원과 완료 후 홈 복원', async ({ 
   ).toBeNull();
 });
 
-test('MVP: 에너지 기록·펫 교감·가상 완료의 동일 하루 흐름', async ({ page }) => {
+test('MVP: 에너지 기록·펫 교감·앱 완료의 하루 흐름', async ({ page }) => {
   await fixture(page);
   await page.getByRole('button', { name: '오늘의 에너지 2점', exact: true }).click();
-  await page.getByRole('button', { name: '오늘의 여건 남기기', exact: true }).click();
+  await page.getByRole('button', { name: '에너지 기록하기', exact: true }).click();
   await expect(page.getByText('오늘 남긴 에너지 · 2 / 5', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: '느루 쓰다듬기', exact: true }).click();
   await expect(page.getByText('여기 함께 있어요.', { exact: true })).toBeVisible();
   expect((await readStored<Workspace>(page, 'workspace:preview'))?.state.growth).toBe(3);
   await page.getByRole('button', { name: '이 활동으로 정하기', exact: true }).click();
   await expect(page.getByRole('button', { name: '느루 쓰다듬기', exact: true })).toBeDisabled();
-  await page.getByRole('button', { name: '설정', exact: true }).click();
-  await page.getByRole('button', { name: '개발 도구', exact: true }).click();
-  await page.getByRole('button', { name: '앞 버튼 · 완료', exact: true }).click();
+  await page.getByRole('button', { name: '다 했어요', exact: true }).click();
   await expect
     .poll(async () => (await readStored<Workspace>(page, 'workspace:preview'))?.state.growth)
     .toBe(4);
   const saved = await readStored<Workspace>(page, 'workspace:preview');
-  expect(saved?.state.history[0].source).toBe('simulator');
-  await page.getByRole('button', { name: '앞 버튼 · 쓰다듬기', exact: true }).click();
+  expect(saved?.state.history[0].source).toBe('app');
   expect((await readStored<Workspace>(page, 'workspace:preview'))?.state.growth).toBe(4);
 });
 
@@ -135,7 +132,41 @@ test('MVP: API 응답 유실 뒤 재시작해도 같은 요청으로 복구하�
 }) => {
   await fixture(page, '승인된 활동');
   const seed = (await readStored<Workspace>(page, 'workspace:preview'))!.state;
-  let server: SessionView = { ...seed, session_id: 'mock-api-session' };
+  const now = new Date();
+  const day = [
+    now.getFullYear(),
+    String(now.getMonth() + 1).padStart(2, '0'),
+    String(now.getDate()).padStart(2, '0'),
+  ].join('-');
+  const plan = {
+    id: 'approved',
+    version: 1,
+    mission_day: day,
+    calendar_revision: 0,
+    tasks: [],
+    steps: [
+      {
+        id: 'step',
+        task_id: 'task',
+        title: '책 펼치기',
+        points: 10,
+        minutes: 5,
+        start: null,
+        end: null,
+      },
+    ],
+  };
+  let server: SessionView = {
+    ...seed,
+    session_id: 'mock-api-session',
+    goal_workspace: {
+      provider: 'demo',
+      support_epoch: 0,
+      plans: [plan],
+      completions: [],
+      rewards: [],
+    },
+  };
   const received: RequestBody[] = [];
   let completed = false;
   await page.route('**/api/**', async (route) => {
@@ -145,28 +176,20 @@ test('MVP: API 응답 유실 뒤 재시작해도 같은 요청으로 복구하�
         json: { session_id: server.session_id, access_token: 'test-only-token' },
       });
     if (path === '/api/state') return route.fulfill({ json: server });
-    if (path === '/api/events') {
+    if (path === '/api/goals/complete') {
       const body = route.request().postDataJSON();
       received.push(body);
       if (!completed) {
         completed = true;
         server = {
           ...server,
-          growth: 4,
-          active_plan: null,
-          plan: { ...server.plan!, status: 'COMPLETED' },
-          history: [
-            {
-              event_id: body.event_id,
-              plan_id: body.plan_id,
-              plan_version: body.plan_version,
-              outcome: 'COMPLETED',
-              title: server.plan!.title,
-              source: 'app',
-              created_at: new Date().toISOString(),
-            },
-            ...server.history,
-          ],
+          goal_workspace: {
+            ...server.goal_workspace!,
+            completions: [
+              { plan: body.plan_id, step: body.step_id, occurred_at: body.occurred_at },
+            ],
+            rewards: [{ task: 'task', occurrence: day, earned: 10, completed: 1, cosmetic: null }],
+          },
         };
         return route.abort('failed');
       }
@@ -179,14 +202,11 @@ test('MVP: API 응답 유실 뒤 재시작해도 같은 요청으로 복구하�
   await expect.poll(() => readStored(page, 'ui-mode')).toBe('api');
   await expect(page.getByRole('button', { name: '이름 저장', exact: true })).toBeEnabled();
   await page.getByRole('button', { name: '뒤로', exact: true }).click();
-  await page.getByRole('button', { name: '다 했어요', exact: true }).click();
-  await expect(
-    page
-      .getByText('입력 1개를 보관했어요. 동기화 뒤 기록에 반영돼요.', { exact: true })
-      .filter({ visible: true }),
-  ).toBeVisible();
+  await page.getByRole('tab', { name: '오늘', exact: true }).click();
+  await page.getByRole('button', { name: '책 펼치기 완료', exact: true }).click();
+  await expect.poll(() => received.length).toBe(1);
   await page.reload();
-  await expect(page.getByTestId('reflection-card')).toBeVisible();
+  await expect(page.getByText('완료 1단계 · 보상 10점').filter({ visible: true })).toBeVisible();
   expect(received).toHaveLength(2);
   expect(received[1]).toEqual(received[0]);
   expect((await readStored<Workspace>(page, 'workspace:preview'))?.state.growth).toBe(3);
@@ -202,5 +222,7 @@ test('MVP: API 연결 오류는 재시도로 표시하고 예시 활동으로 �
   await expect(page.getByRole('button', { name: '이 활동으로 정하기', exact: true })).toHaveCount(
     0,
   );
-  await expect(page.getByRole('button', { name: '느루와 시작하기', exact: true })).toBeDisabled();
+  await expect(
+    page.getByRole('button', { name: '오늘의 미션 정하기', exact: true }),
+  ).toBeDisabled();
 });

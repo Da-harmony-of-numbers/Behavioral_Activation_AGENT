@@ -1,4 +1,3 @@
-import { persistence } from '../storage/persistence';
 import { usePersistentDraft } from '../state/usePersistentDraft';
 import { router } from 'expo-router';
 import { Text, View } from 'react-native';
@@ -22,23 +21,29 @@ import { space } from '../design';
 import { useSession } from '../state/SessionProvider';
 import { valueAreas } from '../state/preview';
 import { colors, ui } from '../theme';
+import { ValueOnboarding } from '../components/ValueOnboarding';
 export default function Onboarding() {
-  const { settings, state, updateSettings, intake, unavailable, mode, setDevice } = useSession();
+  const { mode, state } = useSession();
+  return mode === 'api' ? <ValueOnboarding key={state?.session_id} /> : <PetOnboarding />;
+}
+function PetOnboarding() {
+  const { settings, state, updateSettings, intake, unavailable, mode } = useSession();
   const { draft, update, clear, ready, error } = usePersistentDraft(
     state ? `onboarding:${mode}:${state.session_id}` : null,
     {
       step: 0,
       name: settings.pet_name,
       tone: settings.tone,
+      routine: '',
+      preference: '',
       values: ['health'] as Profile['values'],
       energy: null as number | null,
       minutes: 5,
       goal: '',
-      device: false,
       notify: settings.notification_enabled,
     },
   );
-  const { step, name, tone, values, energy, minutes, goal, device, notify } = draft;
+  const { step, name, tone, values, energy, minutes, goal, notify } = draft;
   const setStep = (step: number) => update({ step });
   const setName = (name: string) => update({ name });
   const setTone = (tone: typeof settings.tone) => update({ tone });
@@ -46,18 +51,8 @@ export default function Onboarding() {
   const setEnergy = (energy: number | null) => update({ energy });
   const setMinutes = (minutes: number) => update({ minutes });
   const setGoal = (goal: string) => update({ goal });
-  const setLocalDevice = (device: boolean) => update({ device });
   const setNotify = (notify: boolean) => update({ notify });
   const finish = async () => {
-    if (mode === 'api' && state) {
-      await persistence.write(`goals:${mode}:${state.session_id}`, {
-        values: values
-          .map((value) => valueAreas.find((v) => v.value === value)?.label ?? value)
-          .join(', '),
-        daily: goal,
-        minutes: String(minutes),
-      });
-    }
     const saved = await updateSettings({
       pet_name: name.trim() || '느루',
       tone,
@@ -66,20 +61,18 @@ export default function Onboarding() {
     });
     if (
       saved &&
-      (mode === 'api' ||
-        (await intake({
-          values,
-          energy,
-          available_minutes: minutes,
-          place: '집',
-          goal:
-            goal.trim() ||
-            `${valueAreas.find((v) => v.value === values[0])?.label}를 위한 작은 시간을 갖고 싶어요`,
-        })))
+      (await intake({
+        values,
+        energy,
+        available_minutes: minutes,
+        place: '집',
+        goal:
+          goal.trim() ||
+          `${valueAreas.find((v) => v.value === values[0])?.label}를 위한 작은 시간을 갖고 싶어요`,
+      }))
     ) {
-      await setDevice(mode === 'preview' && device);
       await clear();
-      router.navigate(mode === 'api' ? '/goals' : '/');
+      router.replace('/');
     }
   };
   return (
@@ -88,20 +81,26 @@ export default function Onboarding() {
       <StepIndicator step={step + 1} total={3} caption="나중에 설정에서 바꿀 수 있어요" />
       {step === 0 ? (
         <>
-          <Stage height={200} id="onboarding">
-            <ProgressMark size={150} />
-          </Stage>
-          <Text style={ui.title}>어떻게 불러주면 좋을까요?</Text>
-          <TextField label="친구의 이름" value={name} onChangeText={setName} maxLength={20} />
-          <RadioGroup
-            label="함께할 말투"
-            value={tone}
-            onChange={setTone}
-            options={[
-              { value: 'calm', label: '차분하게', description: '지금 편한 만큼만 함께해요.' },
-              { value: 'friendly', label: '다정하게', description: '작은 일부터 같이 해볼까요?' },
-            ]}
-          />
+          <>
+            <Stage height={200} id="onboarding">
+              <ProgressMark size={150} />
+            </Stage>
+            <Text style={ui.title}>어떻게 불러주면 좋을까요?</Text>
+            <TextField label="친구의 이름" value={name} onChangeText={setName} maxLength={20} />
+            <RadioGroup
+              label="함께할 말투"
+              value={tone}
+              onChange={setTone}
+              options={[
+                { value: 'calm', label: '차분하게', description: '지금 편한 만큼만 함께해요.' },
+                {
+                  value: 'friendly',
+                  label: '다정하게',
+                  description: '작은 일부터 같이 해볼까요?',
+                },
+              ]}
+            />
+          </>
         </>
       ) : step === 1 ? (
         <>
@@ -144,19 +143,8 @@ export default function Onboarding() {
         <>
           <Text style={ui.title}>내게 편한 방식으로 함께해요</Text>
           <Card>
-            <Text style={ui.subheading}>클리커</Text>
-            <Text style={ui.body}>
-              앱에서 활동을 정하고, 마친 뒤 클리커로 알려줘요. 앱의 완료 버튼도 함께 쓸 수 있어요.
-            </Text>
-            {mode === 'preview' ? (
-              <SwitchRow label="예시 클리커 연결" value={device} onValueChange={setLocalDevice} />
-            ) : (
-              <Text style={ui.caption}>기기 연결은 통합 단계에서 이어갈 수 있어요.</Text>
-            )}
-          </Card>
-          <Card>
             <SwitchRow
-              label="활동 알림 선호"
+              label="활동 알림 받기"
               description="알림을 받을지 직접 선택해요. 선호 시간은 설정에서 바꿀 수 있어요."
               value={notify}
               onValueChange={setNotify}

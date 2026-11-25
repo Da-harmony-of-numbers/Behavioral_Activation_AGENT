@@ -16,6 +16,7 @@ from .errors import DomainError
 from .goal_models import (
     GoalCalendarRequest,
     GoalCompletionRequest,
+    GoalExperienceRequest,
     GoalResumeRequest,
     SupportReturnRequest,
 )
@@ -23,8 +24,15 @@ from .goal_service import GoalService
 from .service import WorkflowService
 
 
-def create_app(settings: Settings | None = None):
+def create_app(settings: Settings | None = None, *, roles=None):
     settings = settings or Settings()
+
+    if roles is None and settings.habit_model:
+        from langchain_anthropic import ChatAnthropic
+
+        from goal_workflow.providers import LangChainRoles
+
+        roles = LangChainRoles(ChatAnthropic(model=settings.habit_model, max_retries=1, timeout=25))
 
     @asynccontextmanager
     async def lifespan(app):
@@ -33,7 +41,7 @@ def create_app(settings: Settings | None = None):
         async with AsyncSqliteSaver.from_conn_string(
             str(settings.data_dir / "goal-checkpoints.db")
         ) as saver:
-            app.state.goals = GoalService(settings.data_dir, app.state.service, saver)
+            app.state.goals = GoalService(settings.data_dir, app.state.service, saver, roles=roles)
             try:
                 yield
             finally:
@@ -125,6 +133,7 @@ def create_app(settings: Settings | None = None):
         ("start", "start", GoalRequest),
         ("resume", "resume", GoalResumeRequest),
         ("complete", "complete", GoalCompletionRequest),
+        ("experience", "experience", GoalExperienceRequest),
         ("calendar", "calendar", GoalCalendarRequest),
         ("support-return", "return", SupportReturnRequest),
     ]:

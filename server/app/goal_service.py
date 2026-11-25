@@ -10,7 +10,9 @@ import json
 from collections import defaultdict
 from datetime import UTC, datetime, timedelta
 
+from goal_workflow import world
 from goal_workflow.graph import GoalWorkflow
+from goal_workflow.habit_graph import build_habit_graph
 from goal_workflow.providers import DemoRoles
 from goal_workflow.store import Conflict, SQLiteStore, encode
 
@@ -63,8 +65,32 @@ class GoalService:
         self.workflow = GoalWorkflow(
             self.store, saver, roles or DemoRoles(), safety_check=safety_reason
         )
+        self.habits = GoalWorkflow(
+            self.store,
+            saver,
+            self.workflow.roles,
+            safety_check=safety_reason,
+            graph_factory=build_habit_graph,
+        )
         self.saver = saver
         self.locks = defaultdict(asyncio.Lock)
+
+    def runtime_for(self, payload):
+        if payload and payload.get("intent") in {
+            "HABIT",
+            "HABIT_SETUP",
+            "HABIT_CHAT",
+            "HABIT_REVIEW",
+        }:
+            return self.habits
+        return self.workflow
+
+    def thread_runtime(self, sid, thread):
+        self.store.own(sid, thread)
+        row = self.store.db.execute(
+            "SELECT input FROM threads WHERE id=? AND user=?", (thread, sid)
+        ).fetchone()
+        return self.runtime_for(json.loads(row[0]))
 
     async def state(self, sid):
         result = self.common.store.view(sid)
@@ -77,7 +103,7 @@ class GoalService:
             ).fetchone()
             request = json.loads(saved[0]) if saved else None
             try:
-                run = await self.workflow.view(sid, row[0])
+                run = await self.runtime_for(request).view(sid, row[0])
             except Conflict as exc:
                 if str(exc) != "WORKFLOW_EXPIRED":
                     raise
@@ -90,9 +116,21 @@ class GoalService:
         ]
         result["goal_workspace"] = {
             "run": run,
+            "habit": {k: habit[k] for k in ("id", "title", "minutes")}
+            if (habit := self.store.habit(sid))
+            else None,
             "request": request,
             "plans": plans,
+            "busy_windows": [
+                dict(r)
+                for r in self.store.db.execute(
+                    "SELECT start,end FROM events WHERE user=? AND active=1 AND plan IS NULL "
+                    "ORDER BY start",
+                    (sid,),
+                )
+            ],
             "rewards": self.store.history(sid),
+            "world": world.snapshot(self.store.db, sid),
             "completions": [
                 dict(r)
                 for r in self.store.db.execute(
@@ -100,7 +138,7 @@ class GoalService:
                 )
             ],
             "support_epoch": s["epoch"],
-            "provider": "demo",
+            "provider": "demo" if isinstance(self.workflow.roles, DemoRoles) else "model",
         }
         return result
 
@@ -165,8 +203,8 @@ class GoalService:
                 thread = hashlib.sha256(encode([sid, payload["request_id"]]).encode()).hexdigest()
                 self.store.claim(sid, thread, payload)
                 self._remember_thread(sid, thread)
-                view = await self.workflow.start(sid, payload)
-                if payload["intent"] == "CHAT" and view["status"] == "REPLIED":
+                view = await self.runtime_for(payload).start(sid, payload)
+                if payload["intent"] in {"CHAT", "HABIT_CHAT"} and view["status"] == "REPLIED":
                     with self.common.db.tx() as db:
                         for role, content in [
                             ("user", payload["message"]),
@@ -184,8 +222,8 @@ class GoalService:
                             )
             elif action == "resume":
                 thread = payload["thread_id"]
-                self.store.own(sid, thread)
-                view = await self.workflow.view(sid, thread)
+                workflow = self.thread_runtime(sid, thread)
+                view = await workflow.view(sid, thread)
                 current = view["interrupts"][0]["interrupt_id"] if view["interrupts"] else None
                 previous = prior["before_interrupt"] if prior else None
                 if previous and current != previous and view["status"] != "RUNNING":
@@ -198,7 +236,7 @@ class GoalService:
                             "UPDATE host_requests SET before_interrupt=? WHERE user=? AND id=?",
                             (payload["interrupt_id"], sid, rid),
                         )
-                    await self.workflow.resume(sid, thread, payload["decision"])
+                    await workflow.resume(sid, thread, payload["decision"])
                 self._remember_thread(sid, thread)
             elif action == "complete":
                 completed = self.store.complete(
@@ -211,8 +249,11 @@ class GoalService:
                 )
                 # Idempotent host effects are recoverable even if a response was lost after commit.
                 when = datetime.fromisoformat(payload["occurred_at"])
-                if completed["status"] == "COMPLETED" and when > datetime.now(UTC) - timedelta(
-                    minutes=5
+                plan = json.loads(self.store.plan(sid, payload["plan_id"])["body"])
+                if (
+                    not plan.get("habit_id")
+                    and completed["status"] == "COMPLETED"
+                    and when > datetime.now(UTC) - timedelta(minutes=5)
                 ):
                     with self.common.db.tx() as db:
                         self.common.store.effect(
@@ -222,10 +263,10 @@ class GoalService:
                             "COMPLETION_FEEDBACK",
                             {
                                 "pet": "recorded",
-                                "led": "yellow",
-                                "vibration": "short",
                             },
                         )
+            elif action == "experience":
+                self.store.experience(sid, payload)
             elif action == "calendar":
                 # User scope prevents one user's event ID from colliding with another's.
                 self.store.add_event(sid, sid + ":" + payload["event_id"], payload["window"])
@@ -251,6 +292,12 @@ class GoalService:
                 await self.saver.adelete_thread(thread)
             with self.store.tx() as db:
                 for table in [
+                    "world_practice_days",
+                    "world_origins",
+                    "habits",
+                    "mission_days",
+                    "step_experiences",
+                    "habit_reviews",
                     "events",
                     "drafts",
                     "receipts",

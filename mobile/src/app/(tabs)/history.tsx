@@ -9,12 +9,6 @@ import { space } from '../../design';
 import { useSession } from '../../state/SessionProvider';
 import { colors, ui } from '../../theme';
 const PAGE_SIZE = 6;
-const sourceLabel = (source: string) =>
-  source === 'simulator'
-    ? '가상 클리커에서 기록'
-    : source === 'clicker'
-      ? '클리커에서 기록'
-      : '앱에서 기록';
 export default function History() {
   const { state, experience } = useSession();
   const [page, setPage] = useState(1);
@@ -24,7 +18,7 @@ export default function History() {
   const items = history.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE);
   return (
     <Page title="기록장">
-      <Text style={ui.body}>내 속도로 쌓인 작은 경험들이에요.</Text>
+      <Text style={ui.body}>지금까지 해 본 활동을 모았어요.</Text>
       {state?.goal_workspace?.completions?.map((c) => {
         const step = state.goal_workspace?.plans
           ?.find((p) => p.id === c.plan)
@@ -45,7 +39,7 @@ export default function History() {
       {!history.length && !state?.goal_workspace?.completions?.length ? (
         <Card variant="filled" style={{ alignItems: 'center', paddingVertical: space.huge }}>
           <Icon name="leaf" size={36} color={colors.success} />
-          <Text style={ui.heading}>첫 경험을 기다리고 있어요</Text>
+          <Text style={ui.heading}>아직 기록한 활동이 없어요</Text>
           <Text style={[ui.body, { textAlign: 'center' }]}>
             작게 해본 일도, 쉬어간 날도 남길 수 있어요.
           </Text>
@@ -63,7 +57,7 @@ export default function History() {
                 <ListRow
                   key={h.event_id}
                   title={h.title}
-                  description={[dateLabel(h.created_at), sourceLabel(h.source), scores.join(', ')]
+                  description={[dateLabel(h.created_at), scores.join(', ')]
                     .filter(Boolean)
                     .join(' · ')}
                   meta={outcomes[h.outcome]}
