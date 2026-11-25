@@ -41,7 +41,7 @@ class WorkflowService:
         self.request_locks = defaultdict(asyncio.Lock)
 
     def enter_support(self, sid, reason):
-        """Shared deterministic support path for app and device events."""
+        """Shared deterministic support path for app inputs."""
         self.store.support(sid, reason)
 
     async def handle(self, sid, endpoint, payload):
@@ -337,7 +337,7 @@ class WorkflowService:
                         sid,
                         "complete:" + p["plan_id"],
                         "COMPLETION_FEEDBACK",
-                        {"pet": "gentle_nod", "led": "soft", "vibration": "short"},
+                        {"pet": "gentle_nod"},
                         p,
                     )
                 resolution = "RECORDED"
@@ -372,11 +372,11 @@ class WorkflowService:
             s = self.store.session(sid, db)
             result = []
             rows = db.execute(
-                "SELECT * FROM effects WHERE session_id=? AND status='PENDING' ORDER BY created_at",
+                "SELECT * FROM effects WHERE session_id=? AND status='PENDING' AND target IN ('app','notification') ORDER BY created_at",
                 (sid,),
             ).fetchall()
             for r in rows:
-                if r["kind"] not in {"DEVICE_OFF", "CANCEL_NOTIFICATIONS"} and (
+                if r["kind"] != "CANCEL_NOTIFICATIONS" and (
                     s["support_hold"] or r["epoch"] != s["epoch"]
                 ):
                     db.execute(
@@ -449,7 +449,8 @@ class WorkflowService:
                     raise DomainError("REQUEST_ID_REUSED", "같은 실행 확인 번호의 내용이 달라요.")
                 return json.loads(prior["result_json"])
             row = db.execute(
-                "SELECT * FROM effects WHERE session_id=? AND effect_id=?", (sid, effect_id)
+                "SELECT * FROM effects WHERE session_id=? AND effect_id=? AND target IN ('app','notification')",
+                (sid, effect_id),
             ).fetchone()
             if not row:
                 raise DomainError("EFFECT_NOT_FOUND", "출력 명령을 찾을 수 없어요.", 404)

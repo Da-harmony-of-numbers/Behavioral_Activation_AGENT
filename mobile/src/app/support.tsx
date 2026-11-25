@@ -28,7 +28,7 @@ export default function Support() {
             multiline
           />
           <Button
-            label="새 입력으로 돌아가기"
+            label="이 내용으로 다시 시작하기"
             disabled={!message.trim() || busy || helpBusy}
             onPress={() =>
               void returnFromSupport(message).then((ok) => {

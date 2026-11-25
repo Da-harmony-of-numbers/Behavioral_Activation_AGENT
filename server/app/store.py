@@ -169,18 +169,13 @@ class Store:
         s = self.session(sid, db)
         payload = payload or {}
         targets = {
-            "COMPLETION_FEEDBACK": ["app", "clicker"],
-            "DEVICE_OFF": ["clicker"],
             "SCHEDULE_NOTIFICATION": ["notification"],
             "CANCEL_NOTIFICATIONS": ["notification"],
         }.get(kind, ["app"])
         for target in targets:
-            part = payload
-            if kind == "COMPLETION_FEEDBACK":
-                part = {k: v for k, v in payload.items() if (k == "pet") == (target == "app")}
             expires = (
                 None
-                if kind in {"DEVICE_OFF", "CANCEL_NOTIFICATIONS"}
+                if kind == "CANCEL_NOTIFICATIONS"
                 else (datetime.now(UTC) + timedelta(minutes=5)).isoformat()
             )
             if kind == "SCHEDULE_NOTIFICATION":
@@ -193,7 +188,7 @@ class Store:
                     plan["plan_id"] if plan else None,
                     plan["plan_version"] if plan else None,
                     kind,
-                    dump(part),
+                    dump(payload),
                     s["epoch"],
                     now(),
                     target,
@@ -227,18 +222,11 @@ class Store:
                 (sid,),
             )
             db.execute(
-                "UPDATE effects SET status='HELD' WHERE session_id=? AND status='PENDING' AND kind NOT IN ('DEVICE_OFF','CANCEL_NOTIFICATIONS')",
+                "UPDATE effects SET status='HELD' WHERE session_id=? AND status='PENDING' AND kind != 'CANCEL_NOTIFICATIONS'",
                 (sid,),
             )
             self.cancel_notifications(
                 db, sid, f"support-cancel:{s['epoch'] if s['support_hold'] else s['epoch'] + 1}"
-            )
-            self.effect(
-                db,
-                sid,
-                f"support:{s['epoch'] if s['support_hold'] else s['epoch'] + 1}",
-                "DEVICE_OFF",
-                {"led": "off", "vibration": "off"},
             )
 
     def applied(self, sid, key, db):
@@ -426,10 +414,6 @@ class Store:
                 "SELECT COUNT(*) AS n FROM device_events WHERE session_id=? AND resolution='SKIP'",
                 (sid,),
             )["n"],
-            device_issues=self.db.rows(
-                "SELECT id,resolution,created_at FROM device_events WHERE session_id=? AND resolution NOT IN ('RECORDED','PET','SKIP')",
-                (sid,),
-            ),
             phq9_due=not assessments
             or datetime.fromisoformat(assessments[0]["created_at"])
             < datetime.now(UTC) - timedelta(days=7),

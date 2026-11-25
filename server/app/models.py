@@ -8,6 +8,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from goal_workflow.models import LifeArea, Task, Window
+
 from .goal_models import GoalWorkspace
 
 
@@ -87,19 +89,13 @@ class DecisionRequest(StrictModel):
     request_id: UUID = Field(...)
 
 
-class DeviceIssue(StrictModel):
-    created_at: str = Field(...)
-    id: str = Field(...)
-    resolution: str = Field(...)
-
-
 class EventRequest(StrictModel):
     event_id: UUID = Field(...)
     kind: Literal["complete", "pet", "skip", "help"] = Field(...)
     occurred_at: datetime | None = Field(None)
     plan_id: UUID | None = Field(None)
     plan_version: Annotated[int, Field(ge=1.0)] | None = Field(None)
-    source: Literal["app", "simulator", "clicker"] = Field("app")
+    source: Literal["app"] = Field("app")
 
 
 class ExperienceView(StrictModel):
@@ -108,7 +104,6 @@ class ExperienceView(StrictModel):
     checkins: list[CheckinView] = Field(default_factory=list)
     conversations: list[MessageView] = Field(default_factory=list)
     days_away: int = Field(0)
-    device_issues: list[DeviceIssue] = Field(default_factory=list)
     notifications: list[NotificationView] = Field(default_factory=list)
     phq9_due: bool = Field(True)
     resting: bool = Field(False)
@@ -125,7 +120,7 @@ class HistoryItem(StrictModel):
     outcome: Literal["COMPLETED", "PARTIAL", "NOT_COMPLETED", "PAUSED"] = Field(...)
     plan_id: str = Field(...)
     plan_version: int = Field(...)
-    source: Literal["app", "simulator", "clicker"] = Field(...)
+    source: str = Field(...)
     title: str = Field(...)
 
 
@@ -173,7 +168,28 @@ class PlanView(StrictModel):
     value: Literal["relationships", "health", "space", "enjoyment", "learning", "mind"] = Field(...)
 
 
+class ValueProfile(StrictModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+    display_name: str = Field(default="", max_length=12)
+    age: int | None = Field(default=None, ge=0, le=120)
+    gender: str = Field(default="", max_length=40)
+    routine: str = Field(default="", max_length=160)
+    preference: str = Field(default="", max_length=160)
+    availability: Window | None = None
+    first_task: Task | None = None
+    area: LifeArea
+    value: str = Field(default="", max_length=240)
+    status: Literal["AREA_ONLY", "VALUE_CONFIRMED"]
+
+    @model_validator(mode="after")
+    def check_value(self):
+        if bool(self.value) != (self.status == "VALUE_CONFIRMED"):
+            raise ValueError("Value must match onboarding status")
+        return self
+
+
 class Preferences(StrictModel):
+    value_profile: ValueProfile | None = Field(default=None, exclude_if=lambda v: v is None)
     haptics: bool = Field(True)
     notification_enabled: bool = Field(False)
     onboarding_complete: bool = Field(False)
@@ -264,7 +280,7 @@ class EffectAck(StrictModel):
 class EffectView(StrictModel):
     effect_id: str
     kind: str
-    target: Literal["app", "clicker", "notification"]
+    target: Literal["app", "notification"]
     payload: dict
     plan_id: str | None
     plan_version: int | None
@@ -333,7 +349,6 @@ for _name in [
     "CheckinRequest",
     "CheckinView",
     "DecisionRequest",
-    "DeviceIssue",
     "EventRequest",
     "ExperienceView",
     "HistoryItem",

@@ -1,4 +1,6 @@
+import { Children, createContext, useContext, type ReactNode } from 'react';
 import {
+  useWindowDimensions,
   ActivityIndicator,
   Pressable,
   StyleSheet,
@@ -71,6 +73,24 @@ function tone(variant: ButtonVariant, filled: boolean, pressed: boolean) {
       };
   }
 }
+const Grouped = createContext(false);
+
+export function ActionRow({ children, dark = false }: { children: ReactNode; dark?: boolean }) {
+  if (!Children.toArray(children).length) return null;
+  return (
+    <Grouped.Provider value>
+      <View
+        style={[
+          styles.actions,
+          dark && { backgroundColor: colors.surfaceDark, borderColor: colors.textOnDarkMuted },
+        ]}
+      >
+        {children}
+      </View>
+    </Grouped.Provider>
+  );
+}
+
 export function Button({
   label,
   onPress,
@@ -86,6 +106,8 @@ export function Button({
   accessibilityLabel,
   style,
 }: Props) {
+  const grouped = useContext(Grouped);
+  const { fontScale } = useWindowDimensions();
   const filled = variant === 'primary' || (!!selected && variant !== 'inverse');
   const blocked = !!disabled || !!loading;
   return (
@@ -108,6 +130,16 @@ export function Button({
             opacity: disabled ? 0.45 : 1,
           },
           inline && { alignSelf: 'flex-start' },
+          grouped && {
+            flexGrow: 1,
+            flexBasis: '46%',
+            minWidth: Math.min(210, 110 * fontScale),
+            maxWidth: '100%',
+            alignSelf: 'stretch',
+            paddingHorizontal: 10,
+            borderRadius: 14,
+            minHeight: 44,
+          },
           style,
         ];
       }}
@@ -121,8 +153,10 @@ export function Button({
               <ActivityIndicator size="small" color={t.fg} />
             ) : (
               <Text
-                numberOfLines={1}
-                style={[size === 'lg' ? type.buttonLarge : type.button, { color: t.fg }]}
+                style={[
+                  size === 'lg' ? type.buttonLarge : type.button,
+                  { color: t.fg, flexShrink: 1, textAlign: 'center' },
+                ]}
               >
                 {label}
               </Text>
@@ -184,6 +218,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: space.sm,
   },
-  content: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  actions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: space.sm,
+    borderRadius: 21,
+    padding: space.sm,
+    borderWidth: 1,
+    borderColor: colors.line,
+    backgroundColor: '#F6F5F3',
+  },
+  content: { maxWidth: '100%', flexDirection: 'row', alignItems: 'center', gap: space.sm },
   iconButton: { borderRadius: radius.circle, alignItems: 'center', justifyContent: 'center' },
 });

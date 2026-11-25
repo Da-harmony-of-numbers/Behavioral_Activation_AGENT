@@ -74,7 +74,7 @@ def completion(state, index=0, **kwargs):
         "version": plan["version"],
         "step_id": plan["steps"][index]["id"],
         "occurred_at": datetime.now(UTC).isoformat(),
-        "source": "simulator",
+        "source": "app",
         **kwargs,
     }
 
@@ -92,7 +92,8 @@ async def test_contract_approve_complete_rewards_and_common_ack(api):
     assert final["goal_workspace"]["rewards"][0]["earned"] == 100
     assert final["goal_workspace"]["rewards"][0]["completed"] == 1
     effects = (await client.get("/api/effects")).json()["effects"]
-    assert len(effects) == 4
+    assert len(effects) == 2
+    assert all(item["target"] == "app" for item in effects)
     ack = {"request_id": uid(), "status": "SUCCEEDED"}
     for _ in range(2):
         response = await client.post("/api/effects/" + effects[0]["effect_id"] + "/ack", json=ack)

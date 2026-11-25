@@ -361,7 +361,9 @@
               "update",
               "replan",
               "record",
-              "rest"
+              "rest",
+              "reschedule",
+              "shrink"
             ],
             "title": "Action",
             "type": "string"
@@ -476,30 +478,6 @@
           "request_id"
         ],
         "title": "DecisionRequest",
-        "type": "object"
-      },
-      "DeviceIssue": {
-        "additionalProperties": false,
-        "properties": {
-          "created_at": {
-            "title": "Created At",
-            "type": "string"
-          },
-          "id": {
-            "title": "Id",
-            "type": "string"
-          },
-          "resolution": {
-            "title": "Resolution",
-            "type": "string"
-          }
-        },
-        "required": [
-          "created_at",
-          "id",
-          "resolution"
-        ],
-        "title": "DeviceIssue",
         "type": "object"
       },
       "EffectAck": {
@@ -622,7 +600,6 @@
           "target": {
             "enum": [
               "app",
-              "clicker",
               "notification"
             ],
             "title": "Target",
@@ -725,12 +702,8 @@
             "title": "Plan Version"
           },
           "source": {
+            "const": "app",
             "default": "app",
-            "enum": [
-              "app",
-              "simulator",
-              "clicker"
-            ],
             "title": "Source",
             "type": "string"
           }
@@ -781,13 +754,6 @@
             "default": 0,
             "title": "Days Away",
             "type": "integer"
-          },
-          "device_issues": {
-            "items": {
-              "$ref": "#/components/schemas/DeviceIssue"
-            },
-            "title": "Device Issues",
-            "type": "array"
           },
           "notifications": {
             "items": {
@@ -942,12 +908,8 @@
             "type": "string"
           },
           "source": {
+            "const": "app",
             "default": "app",
-            "enum": [
-              "app",
-              "simulator",
-              "clicker"
-            ],
             "title": "Source",
             "type": "string"
           },
@@ -969,6 +931,99 @@
           "occurred_at"
         ],
         "title": "GoalCompletionRequest",
+        "type": "object"
+      },
+      "GoalExperienceRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "energy": {
+            "anyOf": [
+              {
+                "maximum": 5.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Energy"
+          },
+          "mastery": {
+            "anyOf": [
+              {
+                "maximum": 5.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mastery"
+          },
+          "mood": {
+            "anyOf": [
+              {
+                "maximum": 5.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mood"
+          },
+          "phase": {
+            "enum": [
+              "before",
+              "after"
+            ],
+            "title": "Phase",
+            "type": "string"
+          },
+          "plan_id": {
+            "title": "Plan Id",
+            "type": "string"
+          },
+          "pleasure": {
+            "anyOf": [
+              {
+                "maximum": 5.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pleasure"
+          },
+          "request_id": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Request Id",
+            "type": "string"
+          },
+          "step_id": {
+            "title": "Step Id",
+            "type": "string"
+          },
+          "version": {
+            "minimum": 1.0,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "request_id",
+          "plan_id",
+          "version",
+          "step_id",
+          "phase"
+        ],
+        "title": "GoalExperienceRequest",
         "type": "object"
       },
       "GoalInterrupt": {
@@ -1009,12 +1064,23 @@
           "kind": {
             "enum": [
               "topic_choice",
+              "first_action",
               "conditions",
               "plan_approval",
               "review"
             ],
             "title": "Kind",
             "type": "string"
+          },
+          "proposal": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PracticeAction"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "reason": {
             "anyOf": [
@@ -1039,6 +1105,27 @@
             ],
             "title": "Review"
           },
+          "scene": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scene"
+          },
+          "scene_facts": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SceneFacts"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "topics": {
             "items": {
               "$ref": "#/components/schemas/Topic"
@@ -1062,9 +1149,64 @@
             "title": "Calendar Revision",
             "type": "integer"
           },
+          "cue": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cue"
+          },
+          "focus_task_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Focus Task Id"
+          },
+          "habit_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Habit Id"
+          },
           "id": {
             "title": "Id",
             "type": "string"
+          },
+          "mission_day": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mission Day"
+          },
+          "rationale": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rationale"
           },
           "replaces_plan_id": {
             "anyOf": [
@@ -1156,6 +1298,32 @@
             "title": "Calendar Known",
             "type": "boolean"
           },
+          "energy": {
+            "anyOf": [
+              {
+                "enum": [
+                  "low",
+                  "regular"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Energy"
+          },
+          "focus_task_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Focus Task Id"
+          },
           "goals": {
             "items": {
               "$ref": "#/components/schemas/Goal"
@@ -1164,16 +1332,42 @@
             "title": "Goals",
             "type": "array"
           },
+          "habit_entry": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HabitEntry"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "intent": {
             "default": "PLAN",
             "enum": [
               "PLAN",
               "REVIEW",
               "CHAT",
-              "SUPPORT"
+              "SUPPORT",
+              "HABIT",
+              "HABIT_SETUP",
+              "HABIT_CHAT",
+              "HABIT_REVIEW"
             ],
             "title": "Intent",
             "type": "string"
+          },
+          "local_day": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Local Day"
           },
           "message": {
             "default": "",
@@ -1346,12 +1540,29 @@
       "GoalWorkspace": {
         "additionalProperties": false,
         "properties": {
+          "busy_windows": {
+            "items": {
+              "$ref": "#/components/schemas/Window"
+            },
+            "title": "Busy Windows",
+            "type": "array"
+          },
           "completions": {
             "items": {
               "$ref": "#/components/schemas/GoalCompletion"
             },
             "title": "Completions",
             "type": "array"
+          },
+          "habit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Topic"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "plans": {
             "items": {
@@ -1396,6 +1607,16 @@
             "default": 0,
             "title": "Support Epoch",
             "type": "integer"
+          },
+          "world": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlazaWorld"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "title": "GoalWorkspace",
@@ -1412,6 +1633,79 @@
           }
         },
         "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "HabitEntry": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "default": "",
+            "maxLength": 160,
+            "title": "Action",
+            "type": "string"
+          },
+          "area": {
+            "enum": [
+              "RELATIONSHIPS",
+              "EDUCATION_CAREER",
+              "RECREATION",
+              "MIND_BODY_SPIRIT",
+              "DAILY_RESPONSIBILITIES"
+            ],
+            "title": "Area",
+            "type": "string"
+          },
+          "cue": {
+            "default": "",
+            "maxLength": 160,
+            "title": "Cue",
+            "type": "string"
+          },
+          "goal": {
+            "default": "",
+            "maxLength": 160,
+            "title": "Goal",
+            "type": "string"
+          },
+          "mode": {
+            "enum": [
+              "suggest",
+              "direct"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "scene": {
+            "default": "",
+            "maxLength": 500,
+            "title": "Scene",
+            "type": "string"
+          },
+          "start_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start At"
+          },
+          "value": {
+            "maxLength": 240,
+            "minLength": 1,
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "area",
+          "value",
+          "mode"
+        ],
+        "title": "HabitEntry",
         "type": "object"
       },
       "HistoryItem": {
@@ -1459,11 +1753,6 @@
             "title": "Received At"
           },
           "source": {
-            "enum": [
-              "app",
-              "simulator",
-              "clicker"
-            ],
             "title": "Source",
             "type": "string"
           },
@@ -1733,6 +2022,100 @@
         "title": "PlanView",
         "type": "object"
       },
+      "PlazaWorld": {
+        "additionalProperties": false,
+        "properties": {
+          "cat_found_on": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cat Found On"
+          },
+          "change_id": {
+            "title": "Change Id",
+            "type": "string"
+          },
+          "legacy_stage": {
+            "title": "Legacy Stage",
+            "type": "integer"
+          },
+          "place": {
+            "const": "tram_plaza",
+            "title": "Place",
+            "type": "string"
+          },
+          "practice_days": {
+            "title": "Practice Days",
+            "type": "integer"
+          },
+          "stage": {
+            "enum": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "title": "Stage",
+            "type": "integer"
+          },
+          "voyage": {
+            "title": "Voyage",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "place",
+          "voyage",
+          "legacy_stage",
+          "practice_days",
+          "stage",
+          "cat_found_on",
+          "change_id"
+        ],
+        "title": "PlazaWorld",
+        "type": "object"
+      },
+      "PracticeAction": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Action",
+            "type": "string"
+          },
+          "cue": {
+            "default": "",
+            "maxLength": 160,
+            "title": "Cue",
+            "type": "string"
+          },
+          "goal": {
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Goal",
+            "type": "string"
+          },
+          "minutes": {
+            "default": 5,
+            "maximum": 60.0,
+            "minimum": 1.0,
+            "title": "Minutes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "goal",
+          "action"
+        ],
+        "title": "PracticeAction",
+        "type": "object"
+      },
       "Preferences": {
         "additionalProperties": false,
         "properties": {
@@ -1794,6 +2177,16 @@
             ],
             "title": "Tone",
             "type": "string"
+          },
+          "value_profile": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ValueProfile"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "title": "Preferences",
@@ -2062,6 +2455,28 @@
         "title": "ReviewResult",
         "type": "object"
       },
+      "SceneFacts": {
+        "additionalProperties": false,
+        "properties": {
+          "barrier": {
+            "default": "",
+            "title": "Barrier",
+            "type": "string"
+          },
+          "meaningful": {
+            "default": "",
+            "title": "Meaningful",
+            "type": "string"
+          },
+          "routine": {
+            "default": "",
+            "title": "Routine",
+            "type": "string"
+          }
+        },
+        "title": "SceneFacts",
+        "type": "object"
+      },
       "ScheduleRequest": {
         "additionalProperties": false,
         "properties": {
@@ -2099,8 +2514,15 @@
         "additionalProperties": false,
         "properties": {
           "end": {
-            "title": "End",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End"
           },
           "id": {
             "title": "Id",
@@ -2115,8 +2537,15 @@
             "type": "integer"
           },
           "start": {
-            "title": "Start",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start"
           },
           "task_id": {
             "title": "Task Id",
@@ -2481,6 +2910,99 @@
           "type"
         ],
         "title": "ValidationError",
+        "type": "object"
+      },
+      "ValueProfile": {
+        "additionalProperties": false,
+        "properties": {
+          "age": {
+            "anyOf": [
+              {
+                "maximum": 120.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Age"
+          },
+          "area": {
+            "enum": [
+              "RELATIONSHIPS",
+              "EDUCATION_CAREER",
+              "RECREATION",
+              "MIND_BODY_SPIRIT",
+              "DAILY_RESPONSIBILITIES"
+            ],
+            "title": "Area",
+            "type": "string"
+          },
+          "availability": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Window"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "display_name": {
+            "default": "",
+            "maxLength": 12,
+            "title": "Display Name",
+            "type": "string"
+          },
+          "first_task": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Task"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "gender": {
+            "default": "",
+            "maxLength": 40,
+            "title": "Gender",
+            "type": "string"
+          },
+          "preference": {
+            "default": "",
+            "maxLength": 160,
+            "title": "Preference",
+            "type": "string"
+          },
+          "routine": {
+            "default": "",
+            "maxLength": 160,
+            "title": "Routine",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "AREA_ONLY",
+              "VALUE_CONFIRMED"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "value": {
+            "default": "",
+            "maxLength": 240,
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "area",
+          "status"
+        ],
+        "title": "ValueProfile",
         "type": "object"
       },
       "VisitRequest": {
@@ -3259,6 +3781,62 @@
           }
         },
         "summary": "Goal Complete"
+      }
+    },
+    "/api/goals/experience": {
+      "post": {
+        "operationId": "goal_experience_api_goals_experience_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoalExperienceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Goal Experience"
       }
     },
     "/api/goals/resume": {

@@ -1,5 +1,33 @@
 # Goal workflow server
 
+## 습관 워크플로우
+
+앱의 오늘의 미션은 `HABIT` 요청으로 시작한다. 습관을 바꾸려면 `HABIT_SETUP`, 회고는 `HABIT_REVIEW`, 질문은 `HABIT_CHAT`을 사용한다. 이전 목표 계획 요청과 승인 대기 체크포인트는 저장된 최초 요청의 intent로 그래프를 선택해 재개한다.
+
+| 실행 단계 | 담당 및 처리 |
+| --- | --- |
+| SafetyGuardNode → StageRouterNode | 지원 요청을 우선 처리한다. 같은 날짜에 승인한 미션이 있으면 기존 계획을 반환한다. |
+| ScheduleContextNode → HabitSetupNode | 허용 시간과 가치를 확인한다. 첫날에는 사용자가 반복할 습관을 선택하고 이후에는 저장한 습관을 사용한다. |
+| DailyMissionNode | Habit Agent가 실천할 행동 하나와 이유를 반환한다. 과거 기록은 사용자·습관 범위의 읽기 도구 `get_habit_history`로 조회한다. 에너지가 낮으면 예상 시간을 최대 5분으로 제한한다. |
+| ScheduleProposalNode | 코드가 사용자 가용 시간과 등록된 일정으로 충돌 없는 시간 후보를 계산한다. Schedule Agent는 `find_available_slots`로 현재 후보를 조회하고 인덱스를 제안한다. |
+| UserConfirmationNode → PlanCommitNode | 승인·시간 변경·행동 축소·휴식을 기다린다. 시간 변경은 시간 제안으로, 축소는 행동 제안으로 돌아간다. 승인 때에는 초안 ID·버전, 일정 버전, 활성 습관과 날짜별 중복을 검증한다. |
+| ReviewAndAdjustNode | 완료 이력·자가평가·회고로 다음 행동을 논의한다. 기록, 휴식, 재계획 중 사용자가 선택한다. |
+
+계획 노드는 순차 실행하며 상태에서 바뀐 키만 반환한다. 체크포인터는 승인 대기를 복원하고, SQLite 업무 저장소는 습관·날짜별 미션·경험을 다음 요청까지 보관한다. 모델 호출 결과는 스레드·역할·입력별로 캐시한다. 시간과 행동 수정에는 기본 4회의 상한이 있다.
+
+앱에서 승인된 단계의 전후 점수는 선택 사항이다. `POST /api/goals/experience`는 계획 ID·버전·단계 ID와 `before` 또는 `after`를 받는다. 완료 전에는 기분·에너지, 완료 후에는 즐거움·성취감도 기록할 수 있다. 기분 변화는 양쪽 기분 점수가 있을 때 계산한다. 완료·보상은 기존 이벤트 ID와 단계 중복 검사를 사용한다.
+
+[Habit Agent](../docs/architecture/habit-agent-persona.md)와 [Schedule Agent](../docs/architecture/schedule-agent-persona.md)의 ‘시스템 프롬프트’가 실제 모델 지시문의 원본이다. 두 HTML 주석 사이의 본문을 수정한다. 소스 실행 시 서버를 재시작하고, 패키지 배포 시 다시 빌드해 배포한다. 새 모델 호출부터 반영되며, 재개한 요청은 이미 사용자에게 제시한 후보를 캐시에서 복원한다. 기본 데모 모드는 모델 호출 없이 정해진 예시를 반환한다.
+
+기본 실행은 API 키가 필요 없는 데모 제공자를 사용한다. 실제 모델로 실행하려면 서버 환경에 `ANTHROPIC_API_KEY`와 사용 가능한 모델 ID인 `BA_HABIT_MODEL`을 설정하고, server 디렉터리에서 아래 명령을 사용한다.
+
+```sh
+uv run --with langchain-anthropic uvicorn app.main:app --workers 1
+```
+
+자동 검사는 합성 데이터와 도구 호출 테스트 모델을 사용한다. 외부 캘린더에서 받은 일정은 기존 calendar API로 등록할 수 있다. 캘린더 공급자 로그인·동기화와 게임 진화 임곗값은 별도 기능이다. 현재 토폴로지는 [Graph API 내보내기](../diagrams/native/habit-workflow.mmd)에서 확인할 수 있다.
+
+
 FastAPI와 LangGraph를 같은 서버 패키지로 실행합니다.
 
 ```sh

@@ -44,15 +44,22 @@ export function Radio({
   label,
   description,
   selected,
+  symbol,
   onPress,
   disabled,
 }: {
   label: string;
   description?: string;
   selected: boolean;
+  symbol?: IconName;
   onPress: () => void;
   disabled?: boolean;
 }) {
+  const indicator = (
+    <View style={[styles.radio, selected && { borderColor: colors.primary }]}>
+      {selected && <View style={styles.radioDot} />}
+    </View>
+  );
   return (
     <Pressable
       accessibilityRole="radio"
@@ -60,15 +67,25 @@ export function Radio({
       accessibilityState={{ selected, checked: selected, disabled: !!disabled }}
       disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => [styles.row, { opacity: disabled ? 0.45 : pressed ? 0.7 : 1 }]}
+      style={({ pressed }) => [
+        styles.row,
+        symbol && styles.symbolRow,
+        symbol && selected && styles.chosen,
+        { opacity: disabled ? 0.45 : pressed ? 0.7 : 1 },
+      ]}
     >
-      <View style={[styles.radio, selected && { borderColor: colors.primary }]}>
-        {selected && <View style={styles.radioDot} />}
-      </View>
+      {symbol ? (
+        <View style={styles.symbol}>
+          <Icon name={symbol} size={26} color="#111111" />
+        </View>
+      ) : (
+        indicator
+      )}
       <View style={styles.text}>
-        <Text style={ui.body}>{label}</Text>
+        <Text style={symbol ? ui.bodyStrong : ui.body}>{label}</Text>
         {description && <Text style={ui.caption}>{description}</Text>}
       </View>
+      {symbol && indicator}
     </Pressable>
   );
 }
@@ -80,19 +97,24 @@ export function RadioGroup<T extends string>({
   disabled,
 }: {
   label?: string;
-  options: { value: T; label: string; description?: string }[];
+  options: { value: T; label: string; description?: string; symbol?: IconName }[];
   value: T | null | undefined;
   onChange: (value: T) => void;
   disabled?: boolean;
 }) {
   return (
-    <View accessibilityRole="radiogroup" accessibilityLabel={label} style={{ gap: 0 }}>
+    <View
+      accessibilityRole="radiogroup"
+      accessibilityLabel={label}
+      style={{ gap: options.some((o) => o.symbol) ? 12 : 0 }}
+    >
       {label && <Text style={[ui.label, { marginBottom: space.xs }]}>{label}</Text>}
       {options.map((o, i) => (
-        <View key={o.value} style={i > 0 && styles.divider}>
+        <View key={o.value} style={!o.symbol && i > 0 && styles.divider}>
           <Radio
             label={o.label}
             description={o.description}
+            symbol={o.symbol}
             selected={o.value === value}
             disabled={disabled}
             onPress={() => onChange(o.value)}
@@ -213,6 +235,25 @@ export function ChoiceChips<T extends string | number>({
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: touch.comfortable },
   text: { flex: 1, gap: 2 },
+  symbolRow: {
+    minHeight: 76,
+    paddingVertical: 13,
+    paddingHorizontal: 15,
+    gap: 14,
+    borderRadius: 18,
+    backgroundColor: colors.surface,
+    borderColor: colors.line,
+    borderWidth: 1,
+  },
+  symbol: {
+    height: 42,
+    width: 42,
+    borderRadius: 14,
+    backgroundColor: '#F2F1EE',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  chosen: { borderColor: colors.primary, backgroundColor: '#F9F8F5' },
   divider: { borderTopWidth: 1, borderTopColor: colors.line },
   box: {
     width: 22,

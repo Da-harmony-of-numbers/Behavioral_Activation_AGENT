@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Text } from 'react-native';
 import { useSession } from '../state/SessionProvider';
 import { ui } from '../theme';
-import { Button, Card, Rating } from './ui';
+import { ActionRow, Button, Card, Rating } from './ui';
 
 export function DailyCheckin() {
   const { experience, checkin, unavailable } = useSession();
@@ -16,14 +16,16 @@ export function DailyCheckin() {
   if (dismissed) return null;
   return (
     <Card>
-      <Text style={ui.subheading}>오늘은 어느 정도 힘이 있나요?</Text>
+      <Text style={ui.subheading}>오늘은 기운이 어느 정도인가요?</Text>
       <Rating label="오늘의 에너지" value={energy} onChange={setEnergy} />
-      <Button
-        label="오늘의 여건 남기기"
-        disabled={unavailable || energy === null}
-        onPress={() => void checkin(null, energy)}
-      />
-      <Button label="에너지 입력 건너뛰기" variant="ghost" onPress={() => setDismissed(true)} />
+      <ActionRow>
+        <Button
+          label="에너지 기록하기"
+          disabled={unavailable || energy === null}
+          onPress={() => void checkin(null, energy)}
+        />
+        <Button label="에너지 입력 건너뛰기" variant="ghost" onPress={() => setDismissed(true)} />
+      </ActionRow>
     </Card>
   );
 }

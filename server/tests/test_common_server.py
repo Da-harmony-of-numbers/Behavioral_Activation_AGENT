@@ -73,15 +73,13 @@ async def test_checkin_with_generation_does_not_partially_apply(harness):
     assert service.db.one("SELECT COUNT(*) AS n FROM checkins")["n"] == 0
 
 
-async def test_help_and_device_pet_remain_code_paths(harness):
+async def test_help_and_pet_remain_app_code_paths(harness):
     _, client, _ = harness
-    pet = await client.post(
-        "/api/events", json={"event_id": rid(), "kind": "pet", "source": "simulator"}
-    )
+    pet = await client.post("/api/events", json={"event_id": rid(), "kind": "pet", "source": "app"})
     assert pet.status_code == 200, pet.text
     assert pet.json()["growth"] == 0
     help_response = await client.post(
-        "/api/events", json={"event_id": rid(), "kind": "help", "source": "simulator"}
+        "/api/events", json={"event_id": rid(), "kind": "help", "source": "app"}
     )
     assert help_response.status_code == 200, help_response.text
     assert help_response.json()["support_hold"]
@@ -118,7 +116,7 @@ async def test_existing_approved_plan_completion_is_preserved(harness):
     reference = service.store.save_draft(context, service.store.context(sid), proposal)
     context.request_id = rid()
     service.store.confirm(context, service.store.context(sid), {**reference, "decision": "approve"})
-    event = {"event_id": rid(), "kind": "complete", "source": "simulator", **reference}
+    event = {"event_id": rid(), "kind": "complete", "source": "app", **reference}
     first = await client.post("/api/events", json=event)
     assert first.status_code == 200, first.text
     replay = await client.post("/api/events", json=event)

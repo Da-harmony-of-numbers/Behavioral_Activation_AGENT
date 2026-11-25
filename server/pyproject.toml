@@ -1,7 +1,7 @@
 [project]
 name = "ba-agent-server"
 version = "0.1.0"
-description = "Clicker companion API and deterministic shared services"
+description = "Activator habit and schedule API and deterministic shared services"
 requires-python = ">=3.12,<3.13"
 dependencies = [
   "fastapi>=0.115,<1",
@@ -19,6 +19,9 @@ dev = ["httpx>=0.28,<1", "pytest>=8,<10", "pytest-asyncio>=1,<2", "ruff>=0.12,<1
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
+
+[tool.hatch.build.hooks.custom]
+path = "hatch_build.py"
 
 [tool.hatch.build.targets.wheel]
 packages = ["app", "goal_workflow"]

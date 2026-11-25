@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
+import { Image, KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { space, useLayout } from '../design';
 import { useSession } from '../state/SessionProvider';
@@ -31,7 +31,6 @@ export function Page({
     helpBusy,
     scenario,
     mode,
-    device,
     pendingCount,
     rejectedCount,
     discardRejected,
@@ -41,14 +40,12 @@ export function Page({
     scenario === 'offline'
       ? '연결을 기다리고 있어요'
       : mode === 'preview'
-        ? device
-          ? '예시 클리커가 연결되어 있어요'
-          : '예시 모드로 앱과 함께하고 있어요'
-        : '앱으로 함께하고 있어요';
+        ? '예시 모드로 둘러보는 중이에요'
+        : '앱에서 기록 중이에요';
   return (
     <SafeAreaView
       edges={back ? ['top', 'bottom', 'left', 'right'] : ['top', 'left', 'right']}
-      style={{ flex: 1, backgroundColor: colors.background }}
+      style={{ flex: 1, backgroundColor: mode === 'api' ? '#F5F2E9' : colors.background }}
     >
       <KeyboardAvoidingView
         style={{ flex: 1 }}
@@ -64,18 +61,27 @@ export function Page({
           }}
         >
           <View style={{ width: '100%', maxWidth, alignSelf: 'center', gap: space.xl }}>
+            {mode === 'api' && (
+              <Image
+                accessibilityLabel="Activator"
+                accessible
+                source={require('../../assets/world/activator.png')}
+                resizeMode="contain"
+                style={{ width: 177, height: 32, marginTop: 6 }}
+              />
+            )}
             <TopBar
               brand={home}
               title={title ?? (home ? settings.pet_name : '한 걸음')}
               subtitle={home ? connection : undefined}
-              subtitleLabel="클리커 연결 설정"
+              subtitleLabel="설정 열기"
               onSubtitlePress={home ? () => router.navigate('/settings') : undefined}
               back={back}
               onBack={() => (router.canGoBack() ? router.back() : router.replace('/'))}
               actions={
                 <>
-                  {home && (
-                    <Tooltip label="느루가 지원 안내를 열어요" placement="bottom">
+                  {(home || (mode === 'api' && !back && !state?.support_hold)) && (
+                    <Tooltip label="지원 안내 열기" placement="bottom">
                       <Button
                         label="도움"
                         accessibilityLabel="도움이 필요해요"

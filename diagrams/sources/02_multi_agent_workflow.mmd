@@ -1,35 +1,38 @@
 flowchart TB
-subgraph Control["Code Orchestration"]
-    Router["요청 라우터"]
-    Graph["LangGraph StateGraph"]
-    Response["응답 확정"]
-end
-subgraph Preparation["병렬 준비"]
-    Director["Director Agent"]
-    Analysis["Analysis Agent"]
-    Merge["결과 병합"]
-end
-Planner["Act-Planner Agent"]
-Validator["일정 배치·검증"]
-Approval["계획 승인"]
-Commit["계획 확정·저장"]
-Counselor["Counselor Agent"]
-Router --> Graph
-Graph --> Director
-Graph --> Analysis
-Director --> Merge
-Analysis --> Merge
-Merge --> Planner
-Planner --> Validator
-Validator -. 통과 .-> Approval
-Approval -. 승인 .-> Commit
-Approval -. 수정 .-> Graph
-Commit --> Response
-Router -. 대화 .-> Counselor
-Counselor --> Response
-classDef code fill:#fff,stroke:#2584A0,color:#111;
-classDef agent fill:#fff,stroke:#8666BD,color:#111;
-classDef gate fill:#fff,stroke:#C78A1C,color:#111;
-class Router,Graph,Response,Merge,Validator,Commit code;
-class Director,Analysis,Planner,Counselor agent;
-class Approval gate;
+    Guard["안전 확인·요청 분류"]:::code
+    subgraph H["Habit Agent"]
+       Setup["습관 후보·사용자 선택"]:::gate
+       Mission["오늘 할 행동 하나"]:::agent
+       Review["회고·조정·질문"]:::agent
+       History["get_habit_history"]:::record
+       Mission -. 조회 .-> History
+       Review -. 조회 .-> History
+    end
+    subgraph S["Schedule Agent"]
+       Slots["find_available_slots"]:::record
+       Choose["실행 시간 후보 선택"]:::agent
+       Choose -. 조회 .-> Slots
+    end
+    Handoff["시간 후보 계산<br/>소요 시간·일정 충돌"]:::code
+    Approve["사용자 승인"]:::gate
+    Save["계획 확정·저장"]:::code
+    Support["외부 지원 · enter_support()"]:::support
+    Guard -->|첫 사용| Setup
+    Guard -->|기존 습관| Mission
+    Guard -->|회고·질문| Review
+    Guard -->|지원 요청| Support
+    Setup --> Mission
+    Mission --> Handoff
+    Handoff --> Choose
+    Choose --> Approve
+    Approve -->|승인| Save
+    Approve -->|시간만 변경| Handoff
+    Approve -->|행동 축소| Mission
+
+classDef code fill:#ffffff,stroke:#2584a0,color:#111111,stroke-width:2px
+classDef agent fill:#ffffff,stroke:#8666bd,color:#111111,stroke-width:2px
+classDef gate fill:#fff,stroke:#c78a1c,color:#111,stroke-width:2px
+classDef support fill:#fff,stroke:#bd5c70,color:#111,stroke-width:2px,stroke-dasharray:6 4
+classDef record fill:#fff,stroke:#73828a,color:#111,stroke-width:2px
+classDef future fill:#fff,stroke:#73828a,color:#111,stroke-width:2px,stroke-dasharray:6 4
+classDef terminal fill:#171717,stroke:#171717,color:#fff,stroke-width:2px

@@ -1,0 +1,40 @@
+flowchart TB
+    Entry(["START"]):::terminal
+    SafetyGuardNode["안전 확인<br/>SafetyGuardNode"]:::code
+    StageRouterNode["요청 분류<br/>StageRouterNode"]:::code
+    ScheduleContextNode["일정·여건 확인<br/>ScheduleContextNode"]:::gate
+    HabitSetupNode["습관 선택<br/>HabitSetupNode"]:::gate
+    DailyMissionNode["오늘의 행동 제안<br/>DailyMissionNode"]:::agent
+    ScheduleProposalNode["실행 시간 제안<br/>ScheduleProposalNode"]:::agent
+    UserConfirmationNode["사용자 승인<br/>UserConfirmationNode"]:::gate
+    PlanCommitNode["계획 확정·저장<br/>PlanCommitNode"]:::code
+    ReviewAndAdjustNode["회고·조정·질문<br/>ReviewAndAdjustNode"]:::agent
+    Support["외부 지원 · enter_support()"]:::support
+    Exit(["END"]):::terminal
+    Entry --> SafetyGuardNode
+    SafetyGuardNode -->|일반 입력| StageRouterNode
+    SafetyGuardNode -->|지원 경로| Support
+    Support --> Exit
+    StageRouterNode -->|계획 요청| ScheduleContextNode
+    StageRouterNode -->|회고·질문| ReviewAndAdjustNode
+    ReviewAndAdjustNode -->|다시 계획| ScheduleContextNode
+    ScheduleContextNode -->|첫 사용·습관 변경| HabitSetupNode
+    HabitSetupNode -->|선택| DailyMissionNode
+    ScheduleContextNode -->|기존 습관| DailyMissionNode
+    DailyMissionNode --> ScheduleProposalNode
+    ScheduleProposalNode -->|시간 후보 확보| UserConfirmationNode
+    UserConfirmationNode -->|승인| PlanCommitNode
+    UserConfirmationNode -->|시간 변경| ScheduleProposalNode
+    UserConfirmationNode -->|행동 축소| DailyMissionNode
+    PlanCommitNode -->|일정 변경| ScheduleProposalNode
+    UserConfirmationNode -->|휴식·취소| Exit
+    PlanCommitNode -->|저장| Exit
+    ReviewAndAdjustNode -->|기록·휴식·답변| Exit
+
+classDef code fill:#ffffff,stroke:#2584a0,color:#111111,stroke-width:2px
+classDef agent fill:#ffffff,stroke:#8666bd,color:#111111,stroke-width:2px
+classDef gate fill:#fff,stroke:#c78a1c,color:#111,stroke-width:2px
+classDef support fill:#fff,stroke:#bd5c70,color:#111,stroke-width:2px,stroke-dasharray:6 4
+classDef record fill:#fff,stroke:#73828a,color:#111,stroke-width:2px
+classDef future fill:#fff,stroke:#73828a,color:#111,stroke-width:2px,stroke-dasharray:6 4
+classDef terminal fill:#171717,stroke:#171717,color:#fff,stroke-width:2px

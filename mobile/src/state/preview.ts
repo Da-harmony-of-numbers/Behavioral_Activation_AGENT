@@ -23,6 +23,7 @@ export const valueAreas: { value: Profile['values'][number]; label: string; symb
   { value: 'mind', label: '마음', symbol: '☁' },
 ];
 export const defaults: Settings = {
+  value_profile: null,
   pet_name: '느루',
   tone: 'calm',
   reduced_motion: false,
@@ -40,7 +41,6 @@ export function experienceOf(state: SessionView | null): Experience {
     assessments: [],
     conversations: [],
     notifications: [],
-    device_issues: [],
     weekly: null,
     barrier_plan_id: null,
     resting: false,

@@ -2,7 +2,7 @@
 
 `server/` is the backend beside `mobile/`.
 
-- `goal_workflow/`: current 14-node goal/schedule graph and role providers.
+- `goal_workflow/`: 9-node habit graph, role providers, and the compatible 14-node goal/schedule graph.
 - `app/goal_service.py`: authenticated host adapter, durable request receipts and support lifecycle.
 - `app/main.py`: FastAPI routes and lifecycle, durable SQLite checkpointer.
 - `app/service.py`: retained deterministic event and effects/ACK services.

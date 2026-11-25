@@ -68,7 +68,7 @@ test('예시: 오류·오프라인·빈 기록·로딩·지원', async ({ page }
   await page.getByRole('button', { name: '예시 로딩 마치기', exact: true }).click();
   await scenario(page, '빈 기록');
   await expect(
-    page.getByText('첫 경험을 기다리고 있어요', { exact: true }).filter({ visible: true }),
+    page.getByText('아직 기록한 활동이 없어요', { exact: true }).filter({ visible: true }),
   ).toBeVisible();
   await scenario(page, '지원');
   await expect(page.getByTestId('support-card').filter({ visible: true })).toBeVisible();
@@ -85,7 +85,7 @@ test('예시: 대화·주간 기록·온보딩·모션 설정', async ({ page })
   await page.getByRole('tab', { name: '기록장', exact: true }).click();
   await page.getByRole('button', { name: '이번 주 일기장', exact: true }).click();
   await page.getByRole('button', { name: '지금 기분 3점', exact: true }).click();
-  await page.getByRole('button', { name: '오늘의 기분 저장', exact: true }).click();
+  await page.getByRole('button', { name: '기분과 에너지 저장', exact: true }).click();
   await expect(
     page.getByText('오늘의 여건을 남겼어요.', { exact: true }).filter({ visible: true }),
   ).toBeVisible();
@@ -93,7 +93,7 @@ test('예시: 대화·주간 기록·온보딩·모션 설정', async ({ page })
   await page.getByRole('button', { name: '설정', exact: true }).click();
   await page.getByRole('switch', { name: '움직임 줄이기', exact: true }).click();
   await expect(page.getByRole('switch', { name: '움직임 줄이기', exact: true })).toBeChecked();
-  await page.getByRole('button', { name: '나의 가치와 여건', exact: true }).click();
+  await page.getByRole('button', { name: '나에게 중요한 것', exact: true }).click();
   await expect(
     page.getByText('우리의 첫 만남', { exact: true }).filter({ visible: true }),
   ).toBeVisible();

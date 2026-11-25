@@ -38,7 +38,7 @@ function RecordEditor() {
         <Text style={ui.body}>남겨둔 경험을 편하게 고칠 수 있어요.</Text>
       </View>
       <View style={{ gap: space.sm }}>
-        <Text style={ui.label}>어느 만큼 해봤나요?</Text>
+        <Text style={ui.label}>어디까지 해봤나요?</Text>
         <ChoiceChips
           options={Object.entries(outcomes).map(([value, label]) => ({ value, label }))}
           value={outcome}
@@ -50,7 +50,7 @@ function RecordEditor() {
       <Rating label="중요도" value={importance} onChange={setImportance} />
       <Rating label="활동 뒤 기분" value={mood} onChange={setMood} />
       <TextField
-        label="기억하고 싶은 여건"
+        label="기억해 두고 싶은 점"
         placeholder="어떤 점이 편하거나 어려웠나요?"
         multiline
         maxLength={500}
