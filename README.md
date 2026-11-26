@@ -1,7 +1,7 @@
 <h1 align="center">Activator · 행동활성화 기반 습관·일정 앱</h1>
 
 <p align="center">
-  <img src="docs/architecture/activator-banner.png" width="100%" alt="전차 선로와 정류장, 상점 앞 고양이가 있는 첫 세계의 3D 광장 목업." />
+  <img src="docs/architecture/activator-banner.png" width="100%" alt="전차 선로와 정류장, 상점 앞 고양이가 있는 3D 광장 목업. 오른쪽 아래에 작은 Activator 로고가 있다." />
 </p>
 
 <p align="center">
