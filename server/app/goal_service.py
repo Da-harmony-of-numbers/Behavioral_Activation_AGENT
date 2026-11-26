@@ -267,6 +267,10 @@ class GoalService:
                         )
             elif action == "experience":
                 self.store.experience(sid, payload)
+            elif action == "depart":
+                with self.store.tx() as db:
+                    if not world.depart(db, sid, payload["local_day"]):
+                        raise Conflict("DEPARTURE_LOCKED")
             elif action == "calendar":
                 # User scope prevents one user's event ID from colliding with another's.
                 self.store.add_event(sid, sid + ":" + payload["event_id"], payload["window"])
@@ -292,6 +296,7 @@ class GoalService:
                 await self.saver.adelete_thread(thread)
             with self.store.tx() as db:
                 for table in [
+                    "world_departures",
                     "world_practice_days",
                     "world_origins",
                     "habits",

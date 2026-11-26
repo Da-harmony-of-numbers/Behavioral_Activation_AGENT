@@ -16,6 +16,7 @@ from .errors import DomainError
 from .goal_models import (
     GoalCalendarRequest,
     GoalCompletionRequest,
+    GoalDepartureRequest,
     GoalExperienceRequest,
     GoalResumeRequest,
     SupportReturnRequest,
@@ -135,6 +136,7 @@ def create_app(settings: Settings | None = None, *, roles=None):
         ("complete", "complete", GoalCompletionRequest),
         ("experience", "experience", GoalExperienceRequest),
         ("calendar", "calendar", GoalCalendarRequest),
+        ("depart", "depart", GoalDepartureRequest),
         ("support-return", "return", SupportReturnRequest),
     ]:
         goal_endpoint(path, action, model)

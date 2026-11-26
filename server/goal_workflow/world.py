@@ -9,6 +9,10 @@ def initialize(db):
         xp_stage INTEGER NOT NULL)""")
     db.execute("""CREATE TABLE IF NOT EXISTS world_practice_days(
         sequence INTEGER PRIMARY KEY, user TEXT NOT NULL, day TEXT NOT NULL, UNIQUE(user, day))""")
+    # The first confirmed departure wins. Later worlds continue from this record.
+    db.execute("""CREATE TABLE IF NOT EXISTS world_departures(
+        user TEXT PRIMARY KEY, place TEXT NOT NULL, departed_on TEXT NOT NULL,
+        practice_days INTEGER NOT NULL)""")
     legacy = db.execute(
         "SELECT id FROM users WHERE id NOT IN (SELECT user FROM world_origins)"
     ).fetchall()
@@ -44,6 +48,18 @@ def record_practice_day(db, user, draft, completed):
             )
 
 
+def depart(db, user, day):
+    """Record the plaza departure once. Returns False while the route is still closed."""
+    town = snapshot(db, user)
+    if town["stage"] < 3:
+        return False
+    db.execute(
+        "INSERT OR IGNORE INTO world_departures VALUES(?,?,?,?)",
+        (user, town["place"], day, town["practice_days"]),
+    )
+    return True
+
+
 def snapshot(db, user):
     # Same snapshot for state fetch, completion receipt replay and application restart.
     row = db.execute(
@@ -56,6 +72,9 @@ def snapshot(db, user):
         "SELECT day FROM world_practice_days WHERE user=? ORDER BY sequence LIMIT 1", (user,)
     ).fetchone()
     stage = min(3, days)
+    departed = db.execute(
+        "SELECT departed_on FROM world_departures WHERE user=?", (user,)
+    ).fetchone()
     return {
         "place": "tram_plaza",
         "voyage": row["voyage"] if row else 1,
@@ -63,5 +82,7 @@ def snapshot(db, user):
         "practice_days": days,
         "stage": stage,
         "cat_found_on": first[0] if first else None,
-        "change_id": f"plaza-v1-{stage}",
+        "departed_on": departed[0] if departed else None,
+        # Departure keeps stage 3 and adds its own change, so the app plays only the farewell.
+        "change_id": f"plaza-v1-{stage}" + ("-departed" if departed else ""),
     }

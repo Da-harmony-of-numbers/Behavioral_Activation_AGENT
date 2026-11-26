@@ -216,8 +216,9 @@ box(stop, 4.85, 1.79, 1.45, 1.75, 0.16, 0.95, '#66877e');
 box(stop, 4.85, 1.59, 1.55, 0.64, 0.27, 0.12, bins.trim);
 box('StopGlow', 4.85, 1.6, 1.63, 0.49, 0.15, 0.05, bins.amber);
 tree('NewTree', -3, 0.62, 0.76);
-box('Marker', 5.95, 0.68, -0.12, 0.13, 1.3, 0.14, bins.wood);
-box('Marker', 5.95, 1.24, -0.12, 0.67, 0.31, 0.13, '#d49d67');
+// Beside the stop at the plaza's front edge, so the pine tree never hides the sign.
+box('Marker', 6.2, 0.68, 1.6, 0.13, 1.3, 0.14, bins.wood);
+box('Marker', 6.2, 1.24, 1.6, 0.67, 0.31, 0.13, '#d49d67');
 // Moving groups use local coordinates; named roots keep picking and motion independent.
 const tram = 'Tram';
 box(tram, 0, 0.29, 0, 2.06, 0.32, 0.79, '#a1584d');
