@@ -208,6 +208,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/goals/depart": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Goal Depart */
+        post: operations["goal_depart_api_goals_depart_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/goals/experience": {
         parameters: {
             query?: never;
@@ -843,6 +860,16 @@ export interface components {
             /** Version */
             version: number;
         };
+        /** GoalDepartureRequest */
+        GoalDepartureRequest: {
+            /**
+             * Local Day
+             * Format: date
+             */
+            local_day: string;
+            /** Request Id */
+            request_id: string;
+        };
         /** GoalExperienceRequest */
         GoalExperienceRequest: {
             /** Energy */
@@ -1205,6 +1232,8 @@ export interface components {
             cat_found_on: string | null;
             /** Change Id */
             change_id: string;
+            /** Departed On */
+            departed_on?: string | null;
             /** Legacy Stage */
             legacy_stage: number;
             /**
@@ -2057,6 +2086,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["GoalCompletionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    goal_depart_api_goals_depart_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoalDepartureRequest"];
             };
         };
         responses: {

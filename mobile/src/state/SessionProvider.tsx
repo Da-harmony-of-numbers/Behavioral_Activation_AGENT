@@ -12,6 +12,7 @@ import { api, API_URL, type EventKind, type Profile, type Schema } from '../api/
 import { readSession, saveSession } from '../api/sessionStorage';
 import { persistence } from '../storage/persistence';
 import { usePersistentDraft } from './usePersistentDraft';
+import { localDay } from './lifeAreas';
 import { SessionEngine } from './sessionEngine';
 import {
   createPreview,
@@ -126,6 +127,7 @@ function useSessionController() {
     goalCalendar: (body: Schema['GoalCalendarRequest']) => run('/api/goals/calendar', body),
     goalResume: (body: Schema['GoalResumeRequest']) => run('/api/goals/resume', body),
     goalExperience: (body: Schema['GoalExperienceRequest']) => run('/api/goals/experience', body),
+    goalDepart: () => run('/api/goals/depart', { request_id: uid(), local_day: localDay() }),
     goalComplete: (plan: Schema['GoalPlan'], step_id: string) =>
       run('/api/goals/complete', {
         event_id: uid(),

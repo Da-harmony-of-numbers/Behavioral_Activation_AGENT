@@ -12,7 +12,7 @@ import {
 import { AccessibilityInfo, AppState, Image, StyleSheet, Text, View } from 'react-native';
 import PlazaTouch from './PlazaTouch';
 import { Button } from '../components/ui';
-import type { World, Destination, Pick } from './types';
+import type { World, Destination, Motion, Pick } from './types';
 
 const Canvas = lazy(() => import('./PlazaCanvas'));
 class SceneBoundary extends Component<
@@ -52,7 +52,7 @@ export function PlazaPanel({
   const [osReduced, setOsReduced] = useState<boolean | null>(null);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
-  const [animation, setAnimation] = useState<World['stage']>(0);
+  const [animation, setAnimation] = useState<Motion>(0);
   const lastPlayed = useRef('');
   const picker = useRef<Pick | null>(null);
   const [staticView, setStaticView] = useState(false);
@@ -100,7 +100,7 @@ export function PlazaPanel({
     if (show && !ready) return;
     const frame = requestAnimationFrame(() => {
       lastPlayed.current = world.change_id;
-      if (motion && ready) setAnimation(world.stage);
+      if (motion && ready) setAnimation(world.departed_on ? 4 : world.stage);
       acknowledge(world.change_id);
     });
     return () => cancelAnimationFrame(frame);
@@ -131,6 +131,7 @@ export function PlazaPanel({
                 <Canvas
                   stage={stage}
                   animation={motion ? animation : 0}
+                  departed={!!world?.departed_on}
                   picker={picker}
                   onReady={loaded}
                   onFailure={failure}
@@ -149,7 +150,10 @@ export function PlazaPanel({
           }}
         />
         <View pointerEvents="none" style={styles.tag}>
-          <Text style={styles.eyebrow}>세계 {String(world?.voyage ?? 1).padStart(2, '0')}</Text>
+          <Text style={styles.eyebrow}>
+            세계 {String(world?.voyage ?? 1).padStart(2, '0')}
+            {world?.departed_on ? ' · 출발 준비 중' : ''}
+          </Text>
           <Text style={styles.name}>불빛이 연결된 도시</Text>
         </View>
         <View pointerEvents="none" style={styles.day}>
@@ -161,6 +165,9 @@ export function PlazaPanel({
         <Button inline variant="ghost" label="전체 일정 보기" onPress={() => onPick('stop')} />
         {stage >= 1 && (
           <Button inline variant="ghost" label="고양이 보기" onPress={() => onPick('cat')} />
+        )}
+        {stage >= 3 && (
+          <Button inline variant="ghost" label="다음 여정 표지" onPress={() => onPick('marker')} />
         )}
         {!failed && (
           <Button

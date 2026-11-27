@@ -63,3 +63,54 @@ def test_plaza_days_atomic_replay_backfill_and_isolation(tmp_path):
     store = SQLiteStore(path)
     assert town() == restored
     store.close()
+
+
+async def test_plaza_departure_is_locked_then_recorded_once(tmp_path):
+    import httpx
+
+    from app.config import Settings
+    from app.main import create_app
+
+    app = create_app(Settings(data_dir=tmp_path))
+    async with (
+        app.router.lifespan_context(app),
+        httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client,
+    ):
+        creds = (await client.post("/api/sessions")).json()
+        client.headers["Authorization"] = "Bearer " + creds["access_token"]
+        sid = (await client.get("/api/state")).json()["session_id"]
+
+        def depart(request_id, day):
+            return client.post(
+                "/api/goals/depart", json={"request_id": request_id, "local_day": day}
+            )
+
+        locked = await depart("early", "2026-11-26")
+        assert locked.status_code == 409
+        assert locked.json()["error"]["code"] == "DEPARTURE_LOCKED"
+
+        store = app.state.goals.store
+        with store.tx() as db:
+            for day in ["2026-11-20", "2026-11-22", "2026-11-25"]:
+                db.execute("INSERT INTO world_practice_days(user,day) VALUES(?,?)", (sid, day))
+        opened = (await client.get("/api/state")).json()["goal_workspace"]["world"]
+        assert opened["stage"] == 3 and opened["departed_on"] is None
+
+        first = await depart("go", "2026-11-26")
+        assert first.status_code == 200, first.text
+        town = first.json()["goal_workspace"]["world"]
+        assert town["departed_on"] == "2026-11-26"
+        # Departure is a separate change, so the app plays its farewell once and not the tree growth.
+        assert town["stage"] == 3
+        assert town["change_id"] == opened["change_id"] + "-departed"
+
+        replay = await depart("go", "2026-11-26")
+        assert replay.json()["operation"]["replayed"] is True
+        later = await depart("again", "2026-11-30")
+        assert later.json()["goal_workspace"]["world"]["departed_on"] == "2026-11-26"
+
+        assert (await client.delete("/api/session")).status_code == 204
+        left = store.db.execute(
+            "SELECT COUNT(*) FROM world_departures WHERE user=?", (sid,)
+        ).fetchone()[0]
+        assert left == 0

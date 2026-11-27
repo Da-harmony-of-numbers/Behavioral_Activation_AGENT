@@ -933,6 +933,28 @@
         "title": "GoalCompletionRequest",
         "type": "object"
       },
+      "GoalDepartureRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "local_day": {
+            "format": "date",
+            "title": "Local Day",
+            "type": "string"
+          },
+          "request_id": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Request Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "request_id",
+          "local_day"
+        ],
+        "title": "GoalDepartureRequest",
+        "type": "object"
+      },
       "GoalExperienceRequest": {
         "additionalProperties": false,
         "properties": {
@@ -2039,6 +2061,17 @@
           "change_id": {
             "title": "Change Id",
             "type": "string"
+          },
+          "departed_on": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Departed On"
           },
           "legacy_stage": {
             "title": "Legacy Stage",
@@ -3781,6 +3814,62 @@
           }
         },
         "summary": "Goal Complete"
+      }
+    },
+    "/api/goals/depart": {
+      "post": {
+        "operationId": "goal_depart_api_goals_depart_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoalDepartureRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Goal Depart"
       }
     },
     "/api/goals/experience": {
