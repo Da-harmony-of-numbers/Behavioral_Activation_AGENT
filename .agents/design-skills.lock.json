@@ -1,0 +1,72 @@
+[
+  {
+    "name": "frontend-design",
+    "upstream": "anthropics/skills",
+    "revision": "e4bb5d960d87126ff3b3a8af1a104b7db67560ba",
+    "path": "skills/frontend-design",
+    "sha256": "d91970639e9f5c37682ac7ab60094d35f1c7c1f38d731bd56396563aee10c1d3"
+  },
+  {
+    "name": "create-design-md",
+    "upstream": "ibelick/ui-skills",
+    "revision": "49289efa4ce27c3c174f9c90731c6ce4013830eb",
+    "path": "skills/create-design-md",
+    "sha256": "adba4fa94a9ca0291811ac26405e8fe15c1a6375743a80971c6f895bb837eeed"
+  },
+  {
+    "name": "baseline-ui",
+    "upstream": "ibelick/ui-skills",
+    "revision": "49289efa4ce27c3c174f9c90731c6ce4013830eb",
+    "path": "skills/baseline-ui",
+    "sha256": "fea3322f36d58fdafafce2aef56e4556dd2ac7b20876b7dff7d8be7f25fa597f"
+  },
+  {
+    "name": "fixing-accessibility",
+    "upstream": "ibelick/ui-skills",
+    "revision": "49289efa4ce27c3c174f9c90731c6ce4013830eb",
+    "path": "skills/fixing-accessibility",
+    "sha256": "549261e8a53b53a1a20c0ddbf736821e5fc0876ad82eee76e0efab8e9ee9dadf"
+  },
+  {
+    "name": "fixing-motion-performance",
+    "upstream": "ibelick/ui-skills",
+    "revision": "49289efa4ce27c3c174f9c90731c6ce4013830eb",
+    "path": "skills/fixing-motion-performance",
+    "sha256": "0a2d654902bc04263ce68c8c02967ef03f17b482e855360a5463211d99d7baa9"
+  },
+  {
+    "name": "impeccable",
+    "upstream": "pbakaus/impeccable",
+    "revision": "2fc5e1459efbbf06d92c7306517c286bf12490cf",
+    "path": ".agents/skills/impeccable",
+    "sha256": "0189a38e7190e66a938aa987b69709f27742d027fac11c940ffa8fe943fbc557"
+  },
+  {
+    "name": "emil-design-eng",
+    "upstream": "emilkowalski/skills",
+    "revision": "64eb3deb9a5fbfa041faf783e0bc3fd635872e9c",
+    "path": "skills/emil-design-eng",
+    "sha256": "cdbfe467e6c9a4940c3a19e795cecf1ba659378d7412e06c245c6ae49da47da6"
+  },
+  {
+    "name": "animate-expo",
+    "upstream": "emilkowalski/skills",
+    "revision": "64eb3deb9a5fbfa041faf783e0bc3fd635872e9c",
+    "path": "skills/animate-expo",
+    "sha256": "67e5d2ebe23b3edf52ce9d399532f2ead2bd7eff127919dd1c3bbe489b04dd4d"
+  },
+  {
+    "name": "review-animations",
+    "upstream": "emilkowalski/skills",
+    "revision": "64eb3deb9a5fbfa041faf783e0bc3fd635872e9c",
+    "path": "skills/review-animations",
+    "sha256": "9ceb5072ce5d5e51b07efa60817c66d06fc6492b7900b44dff5ff0f8f7bcf188"
+  },
+  {
+    "name": "web-design-guidelines",
+    "upstream": "vercel-labs/agent-skills",
+    "revision": "5a37a6329fbad3666c3207392a6a7c0110e92efb",
+    "path": "skills/web-design-guidelines",
+    "sha256": "360b1240acfffa95e76373db9f837a1f28aba8f6d4c361e3d588be0eaefaa070"
+  }
+]
