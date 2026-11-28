@@ -278,7 +278,9 @@ export function FirstActionCard({
   const facts = waiting.scene_facts;
   return (
     <Card>
-      <Text style={ui.heading}>첫 과업 확인</Text>
+      <Text accessibilityRole="header" style={ui.heading}>
+        첫 과업 확인
+      </Text>
       {facts &&
         (
           [
@@ -347,7 +349,7 @@ export function FirstActionCard({
           )}
         </>
       )}
-      <Text style={ui.caption}>예상 {draft.minutes}분</Text>
+      <Text style={ui.body}>걸리는 시간 · 약 {draft.minutes}분</Text>
       <ActionRow>
         <Button
           label="이 행동으로 계획 보기"

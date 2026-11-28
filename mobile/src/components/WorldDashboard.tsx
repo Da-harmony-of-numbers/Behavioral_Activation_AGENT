@@ -210,6 +210,9 @@ export function WorldDashboard({ growth = false }: { growth?: boolean }) {
           완료 기록 전송 중 · 저장되면 세계에 반영돼요.
         </Text>
       )}
+      {growth && visibleEarth && (
+        <EarthReview key={visibleEarth.number} earth={visibleEarth} growth />
+      )}
       {(growth || !visibleEarth) && (
         <View style={ui.between}>
           <View style={{ flex: 1 }}>
@@ -319,7 +322,11 @@ export function WorldDashboard({ growth = false }: { growth?: boolean }) {
       ) : profile?.status === 'AREA_ONLY' || returning || dayRest ? null : (
         <Card style={styles.dock} padding={20}>
           <Text style={ui.label}>
-            {finishedAction ? '오늘 실천한 행동' : waiting ? '승인 전' : '오늘의 행동'}
+            {finishedAction
+              ? '오늘 실천한 행동'
+              : waiting?.kind === 'plan_approval'
+                ? '승인 전'
+                : '오늘의 행동'}
           </Text>
           <Text accessibilityRole="header" style={ui.heading}>
             {actionHeading}
@@ -380,7 +387,9 @@ export function WorldDashboard({ growth = false }: { growth?: boolean }) {
           )}
         </View>
       )}
-      {earth && !legacy && <EarthReview key={earth.number} earth={earth} growth={growth} />}
+      {!growth && visibleEarth && (
+        <EarthReview key={visibleEarth.number} earth={visibleEarth} growth={false} />
+      )}
       {workspace && !earth && (
         <Button
           label="원시 지구 여정 시작"

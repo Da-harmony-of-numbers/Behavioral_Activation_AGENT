@@ -58,7 +58,7 @@ test('API: 실제 그래프 승인 대기 복원 → 단계 완료 → 보상과
   });
   await page.getByRole('tab', { name: '기록장', exact: true }).click();
   await expect(
-    page.getByText('읽고 요약하기', { exact: true }).filter({ visible: true }),
+    page.getByTestId('history-completion').getByText('읽고 요약하기', { exact: true }),
   ).toBeVisible();
   await page.getByRole('tab', { name: '세계', exact: true }).click();
   await expect(page.getByText('물이 고인 해안', { exact: true })).toBeVisible();
@@ -282,4 +282,65 @@ test('첫날 입력한 루틴과 마감 과업을 제안에 전달하고, 고른
   await expect(
     page.getByText('설계 발표 준비', { exact: true }).filter({ visible: true }),
   ).toBeVisible();
+});
+test('세계에서 작은 화면·확대·정지 장면으로 오늘의 행동과 일정에 접근한다', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await connect(page);
+  await propose(page);
+  await page.goto('/');
+  const action = page.getByRole('button', { name: '계획 확인하기', exact: true });
+  for (const width of [360, 390, 430]) {
+    await page.setViewportSize({ width, height: 844 });
+    await expect(action).toBeInViewport({ ratio: 1 });
+    const [box, tab] = await Promise.all([
+      action.boundingBox(),
+      page.getByRole('tablist').boundingBox(),
+    ]);
+    expect(box!.y + box!.height).toBeLessThanOrEqual(tab!.y);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      width,
+    );
+  }
+  await expect(page.getByTestId('earth-rendered')).toHaveCount(0);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addStyleTag({ content: 'html {zoom: 2;}' });
+  await action.scrollIntoViewIfNeeded();
+  await expect(action).toBeInViewport();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await page.getByRole('button', { name: '전체 일정 보기', exact: true }).click();
+  const trigger = page.getByRole('button', { name: '바쁜 시간 등록', exact: true });
+  await trigger.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('button', { name: '일정에 반영', exact: true })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(trigger).toBeFocused();
+});
+
+test('WebGL을 사용할 수 없어도 지구의 정지 장면에서 행동을 선택한다', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.addInitScript(() => {
+    const getContext = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (
+      this: HTMLCanvasElement,
+      type: string,
+      ...args: unknown[]
+    ) {
+      if (type.includes('webgl')) {
+        document.documentElement.dataset.webglAttempt = 'yes';
+        return null;
+      }
+      return Reflect.apply(getContext, this, [type, ...args]);
+    } as typeof getContext;
+  });
+  await connect(page);
+  await page.goto('/');
+  const action = page.getByRole('button', { name: '첫 행동 정하기', exact: true });
+  await expect(page.getByText('식어 가는 해안', { exact: true })).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('data-webgl-attempt', 'yes');
+  await expect(page.getByRole('button', { name: '정지 화면', exact: true })).toHaveCount(0, {
+    timeout: 20000,
+  });
+  await expect(page.getByTestId('earth-rendered')).toHaveCount(0);
+  await action.click();
+  await expect(page.getByRole('button', { name: '내가 직접 정하기' })).toBeVisible();
 });

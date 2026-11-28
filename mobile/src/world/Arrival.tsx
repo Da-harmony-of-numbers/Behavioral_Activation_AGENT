@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Image, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, Animated, Image, Platform, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { Button } from '../components/ui';
 const orbit = require('../../assets/world/earth/orbit.jpg');
@@ -36,11 +36,13 @@ export function Arrival({ world, reduced }: { world: number; reduced: boolean })
     const frame = requestAnimationFrame(() => {
       setFlying(true);
       progress.setValue(0);
-      Animated.timing(progress, { toValue: 1, duration: 2000, useNativeDriver: false }).start(
-        ({ finished }) => {
-          if (finished) setFlying(false);
-        },
-      );
+      Animated.timing(progress, {
+        toValue: 1,
+        duration: 2000,
+        useNativeDriver: Platform.OS !== 'web',
+      }).start(({ finished }) => {
+        if (finished) setFlying(false);
+      });
     });
     return () => {
       cancelAnimationFrame(frame);
