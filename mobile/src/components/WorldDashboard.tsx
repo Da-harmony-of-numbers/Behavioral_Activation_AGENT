@@ -6,6 +6,7 @@ import type { Schema } from '../api/client';
 import * as Crypto from 'expo-crypto';
 import { usePersistentDraft } from '../state/usePersistentDraft';
 import { useSession } from '../state/SessionProvider';
+import { palette, space } from '../design';
 import { ui } from '../theme';
 import { Page } from './Page';
 import { Arrival } from '../world/Arrival';
@@ -114,7 +115,7 @@ export function WorldDashboard({ growth = false }: { growth?: boolean }) {
       </Page>
     );
   return (
-    <Page title={growth ? '세계의 성장' : '나의 세계'}>
+    <Page title={growth ? '세계의 성장' : '나의 세계'} brandHeader={!growth}>
       {earth && !legacy && <Arrival world={earth.number} reduced={settings.reduced_motion} />}
       {growth && !exploring ? (
         <Button
@@ -130,12 +131,17 @@ export function WorldDashboard({ growth = false }: { growth?: boolean }) {
           reduceMotion={settings.reduced_motion}
           seen={seenWorldChange}
           acknowledge={acknowledge}
+          actionInDock={!growth && !!visibleEarth}
           onPick={pick}
         />
       )}
       <Sheet
         title={
-          { cat: visibleEarth ? '해안의 탐사 동료' : '광장의 고양이', marker: '다음 여정 표지', house: '오늘의 행동' }[open ?? 'house']
+          {
+            cat: visibleEarth ? '해안의 탐사 동료' : '광장의 고양이',
+            marker: '다음 여정 표지',
+            house: '오늘의 행동',
+          }[open ?? 'house']
         }
         visible={!!open && !state?.support_hold}
         onClose={() => setOpen(null)}
@@ -204,13 +210,15 @@ export function WorldDashboard({ growth = false }: { growth?: boolean }) {
           완료 기록 전송 중 · 저장되면 세계에 반영돼요.
         </Text>
       )}
-      <View style={ui.between}>
-        <View style={{ flex: 1 }}>
-          <Text style={ui.caption}>나의 습관</Text>
-          <Text style={ui.subheading}>{workspace?.habit?.title ?? '첫 습관을 기다리는 중'}</Text>
+      {(growth || !visibleEarth) && (
+        <View style={ui.between}>
+          <View style={{ flex: 1 }}>
+            <Text style={ui.caption}>나의 습관</Text>
+            <Text style={ui.subheading}>{workspace?.habit?.title ?? '첫 습관을 기다리는 중'}</Text>
+          </View>
+          {(!earth || growth) && <Text style={ui.heading}>{points} XP</Text>}
         </View>
-        {(!earth || growth) && <Text style={ui.heading}>{points} XP</Text>}
-      </View>
+      )}
       {!growth && returning && !dayRest && (
         <Card>
           <Text style={ui.heading}>지난 실천에서 이어갈까요?</Text>
@@ -276,9 +284,11 @@ export function WorldDashboard({ growth = false }: { growth?: boolean }) {
             <Card>
               <Text style={ui.heading}>광장의 변화</Text>
               <Text style={ui.body}>
-                {world?.departed_on ? `출발을 정한 날 · ${world.departed_on}` : stage === 3
-                  ? '광장의 세 가지 변화를 모두 만났어요. 다음 여정 표지에서 출발할 수 있어요.'
-                  : `다음 실천일에 만날 변화 · ${discoveries[stage]}`}
+                {world?.departed_on
+                  ? `출발을 정한 날 · ${world.departed_on}`
+                  : stage === 3
+                    ? '광장의 세 가지 변화를 모두 만났어요. 다음 여정 표지에서 출발할 수 있어요.'
+                    : `다음 실천일에 만날 변화 · ${discoveries[stage]}`}
               </Text>
               <View style={styles.track}>
                 <View style={[styles.fill, { width: `${(stage / 3) * 100}%` }]} />
@@ -307,33 +317,64 @@ export function WorldDashboard({ growth = false }: { growth?: boolean }) {
           </Card>
         </>
       ) : profile?.status === 'AREA_ONLY' || returning || dayRest ? null : (
-        <Card style={styles.dock}>
-          <Tag label={finishedAction ? '오늘 실천한 행동' : '오늘의 미션'} tone="outline" />
-          <Text style={ui.title}>{actionHeading}</Text>
-          <Text style={ui.body}>
-            {next && !waiting
-              ? `${next.step.start ? new Date(next.step.start).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : next.cue || '편한 때'} · ${next.step.minutes}분`
-              : finishedAction
-                ? '오늘의 기록에 남겼어요.'
-                : workspace?.habit?.title
-                  ? '오늘의 여건에 맞춰 한 걸음씩 이어가요.'
-                  : '중요하게 여기는 일에서 작은 행동 하나를 골라요.'}
+        <Card style={styles.dock} padding={20}>
+          <Text style={ui.label}>{finishedAction ? '오늘 실천한 행동' : '오늘의 행동'}</Text>
+          <Text accessibilityRole="header" style={ui.heading}>
+            {actionHeading}
           </Text>
+          {!!next && !waiting ? (
+            <Text style={ui.body}>
+              {next.step.start
+                ? new Date(next.step.start).toLocaleTimeString([], {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  })
+                : next.cue || '편한 때'}{' '}
+              · {next.step.minutes}분
+            </Text>
+          ) : (
+            !!workspace?.habit?.title &&
+            workspace.habit.title !== actionHeading && (
+              <Text style={ui.caption}>{workspace.habit.title}</Text>
+            )
+          )}
           <Button
             label={
               waiting
-                ? '이어서 선택하기'
+                ? '계획 확인하기'
                 : finishedAction
-                  ? '오늘의 실천 기록 보기'
+                  ? '기록 보기'
                   : next
-                    ? '오늘 일정 보기'
-                    : '오늘의 미션 정하기'
+                    ? '실천 기록하기'
+                    : '첫 행동 정하기'
             }
             onPress={finishedAction ? () => router.navigate('/history') : goToday}
-            disabled={!state}
+            disabled={!state || !!completionPending}
             icon="arrow"
           />
         </Card>
+      )}
+      {!growth && visibleEarth && (
+        <View style={ui.row}>
+          <Button
+            label="전체 일정 보기"
+            variant="ghost"
+            size="sm"
+            inline
+            icon="agenda"
+            iconLeading
+            onPress={() => pick('stop')}
+          />
+          {visibleEarth.number === 1 && !!visibleEarth.companion_day && (
+            <Button
+              inline
+              size="sm"
+              variant="ghost"
+              label="탐사 동료 보기"
+              onPress={() => pick('cat')}
+            />
+          )}
+        </View>
       )}
       {earth && !legacy && <EarthReview key={earth.number} earth={earth} growth={growth} />}
       {workspace && !earth && (
@@ -355,7 +396,7 @@ export function WorldDashboard({ growth = false }: { growth?: boolean }) {
   );
 }
 const styles = StyleSheet.create({
-  dock: { backgroundColor: '#FDFBF5', borderColor: '#DADCCE' },
+  dock: { backgroundColor: palette.paper, borderColor: '#DADCCE', gap: space.md },
   track: { height: 8, backgroundColor: '#DBDFD4', borderRadius: 4, overflow: 'hidden' },
   fill: { height: 8, backgroundColor: '#55694F' },
 });

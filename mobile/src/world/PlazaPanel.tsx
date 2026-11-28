@@ -37,6 +37,7 @@ export function PlazaPanel({
   earth,
   active,
   reduceMotion,
+  actionInDock = false,
   seen,
   acknowledge,
   onPick,
@@ -45,6 +46,7 @@ export function PlazaPanel({
   earth?: Earth | null;
   active: boolean;
   reduceMotion: boolean;
+  actionInDock?: boolean;
   seen: string | null;
   acknowledge: (id: string) => void;
   onPick: (name: Destination) => void;
@@ -215,40 +217,50 @@ export function PlazaPanel({
           </Text>
           <Text style={styles.name}>{art?.name ?? '불빛이 연결된 도시'}</Text>
         </View>
+        {!failed && (!earth || (!reduceMotion && osReduced === false)) && (
+          <View style={styles.sceneControl}>
+            <Button
+              inline
+              size="sm"
+              variant="inverse"
+              label={staticView ? '3D 보기' : '정지 화면'}
+              onPress={() => setStaticView((v) => !v)}
+            />
+          </View>
+        )}
         <View pointerEvents="none" style={styles.day}>
           <Text style={styles.count}>
             실천 {earth?.practice_days ?? world?.practice_days ?? 0}일
           </Text>
         </View>
       </View>
-      <View style={styles.controls}>
-        <Button
-          inline
-          variant="ghost"
-          label={earth ? '오늘의 행동' : '광장의 집'}
-          onPress={() => onPick('house')}
-        />
-        <Button inline variant="ghost" label="전체 일정 보기" onPress={() => onPick('stop')} />
-        {(earth ? !!earth.companion_day && earth.number === 1 : stage >= 1) && (
+      {!actionInDock && (
+        <View style={styles.controls}>
           <Button
             inline
             variant="ghost"
-            label={earth ? '탐사 동료 보기' : '고양이 보기'}
-            onPress={() => onPick('cat')}
+            label={earth ? '오늘의 행동' : '광장의 집'}
+            onPress={() => onPick('house')}
           />
-        )}
-        {!earth && stage >= 3 && (
-          <Button inline variant="ghost" label="다음 여정 표지" onPress={() => onPick('marker')} />
-        )}
-        {!failed && (!earth || (!reduceMotion && osReduced === false)) && (
-          <Button
-            inline
-            variant="ghost"
-            label={staticView ? '3D 보기' : '정지 화면'}
-            onPress={() => setStaticView((v) => !v)}
-          />
-        )}
-      </View>
+          <Button inline variant="ghost" label="전체 일정 보기" onPress={() => onPick('stop')} />
+          {(earth ? !!earth.companion_day && earth.number === 1 : stage >= 1) && (
+            <Button
+              inline
+              variant="ghost"
+              label={earth ? '탐사 동료 보기' : '고양이 보기'}
+              onPress={() => onPick('cat')}
+            />
+          )}
+          {!earth && stage >= 3 && (
+            <Button
+              inline
+              variant="ghost"
+              label="다음 여정 표지"
+              onPress={() => onPick('marker')}
+            />
+          )}
+        </View>
+      )}
     </View>
   );
 }
@@ -282,5 +294,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 9,
   },
   count: { fontSize: 13, color: '#31493c' },
+  sceneControl: { position: 'absolute', left: 12, bottom: 8 },
   controls: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap' },
 });
