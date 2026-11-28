@@ -24,7 +24,7 @@ export default function History() {
           ?.find((p) => p.id === c.plan)
           ?.steps.find((s) => s.id === c.step);
         return (
-          <Card key={c.plan + c.step}>
+          <Card key={c.plan + c.step} testID="history-completion">
             <Text style={ui.subheading}>{step?.title ?? '완료한 단계'}</Text>
             <Text style={ui.body}>완료 · {new Date(c.occurred_at).toLocaleString()}</Text>
           </Card>

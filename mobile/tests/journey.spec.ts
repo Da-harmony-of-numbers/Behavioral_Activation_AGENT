@@ -58,7 +58,7 @@ test('API: 실제 그래프 승인 대기 복원 → 단계 완료 → 보상과
   });
   await page.getByRole('tab', { name: '기록장', exact: true }).click();
   await expect(
-    page.getByText('읽고 요약하기', { exact: true }).filter({ visible: true }),
+    page.getByTestId('history-completion').getByText('읽고 요약하기', { exact: true }),
   ).toBeVisible();
   await page.getByRole('tab', { name: '세계', exact: true }).click();
   await page.getByRole('button', { name: '고양이 보기', exact: true }).click();
