@@ -414,6 +414,7 @@ export function NextPractice({
   const [minutes, setMinutes] = useState(current.minutes);
   const [timing, setTiming] = useState(() => initialTiming(plan.cue ?? '', current.start));
   const [editing, setEditing] = useState(false);
+  const [smaller, setSmaller] = useState(false);
   const {
     draft: readiness,
     update: setReadiness,
@@ -443,12 +444,20 @@ export function NextPractice({
             decide('replan', { next_day: day, start_at: startAt(day, previousTiming) })
           }
         />
-        <Button label="행동 바꾸기" variant="secondary" onPress={() => setEditing(true)} />
+        <Button
+          label="행동 바꾸기"
+          variant="secondary"
+          onPress={() => {
+            setEditing(true);
+            setSmaller(false);
+          }}
+        />
         <Button
           label="더 작게 해보기"
           variant="ghost"
           onPress={() => {
             setEditing(true);
+            setSmaller(true);
             setMinutes(Math.max(1, Math.floor(current.minutes / 2)));
           }}
         />
@@ -468,6 +477,7 @@ export function NextPractice({
             onPress={() =>
               decide('replan', {
                 next_day: day,
+                smaller,
                 action: action.trim(),
                 cue: timing.cue.trim(),
                 start_at: startAt(day, timing),

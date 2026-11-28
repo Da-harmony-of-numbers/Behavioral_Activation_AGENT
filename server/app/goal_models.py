@@ -89,6 +89,8 @@ class GoalPlan(Model):
     replaces_plan_id: str | None = None
     retired_at: str | None = None
     focus_task_id: str | None = None
+    value_practice: bool | None = None
+    repeat_of: str | None = None
     habit_id: str | None = None
     mission_day: str | None = None
     rationale: str | None = None
@@ -141,7 +143,51 @@ class PlazaWorld(Model):
     change_id: str
 
 
+class EarthWeek(Model):
+    start: str
+    done: int
+    agreed: int
+
+
+class CarryAction(Model):
+    plan_id: str
+    title: str
+
+
+class EarthArchive(Model):
+    number: int
+    stage: int
+    practice_days: int
+
+
+class EarthWorld(Model):
+    number: int
+    stage: int = Field(ge=0, le=5)
+    practice_days: int
+    repeat_days: int
+    companion_day: str | None
+    journey_day: int
+    week: EarthWeek
+    week_end: str
+    last_week: EarthWeek | None
+    qualifying_week: EarthWeek | None
+    choices: list[CarryAction]
+    linked_tasks: list[str]
+    legacy_available: bool
+    carried_title: str | None
+    archives: list[EarthArchive]
+
+
+class EarthRequest(Model):
+    request_id: str = Field(min_length=1, max_length=100)
+    action: Literal["begin", "depart", "link"]
+    task_id: str | None = None
+    world: int = Field(ge=0)
+    plan_id: str | None = None
+
+
 class GoalWorkspace(Model):
+    earth: EarthWorld | None = None
     world: PlazaWorld | None = None
     habit: Topic | None = None
     run: GoalRun | None = None

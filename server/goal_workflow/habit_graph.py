@@ -30,6 +30,7 @@ class HabitState(TypedDict, total=False):
     habit: dict
     mission: dict
     practice: dict
+    repeat_of: str | None
     exact_start: str | None
     draft: dict
     version: int
@@ -397,6 +398,9 @@ def save_draft(ctx, state, task, selected, revision):
             "replaces_plan_id": None,
             "habit_id": h["id"],
             "mission_day": state["day"],
+            "value_practice": bool(h.get("profile", {}).get("values"))
+            and not r.get("focus_task_id"),
+            "repeat_of": state.get("repeat_of"),
             "focus_task_id": r.get("focus_task_id"),
             "calendar_revision": revision,
             "rationale": m["rationale"],
@@ -516,6 +520,9 @@ async def review(state, runtime: Runtime[Context]):
         return {
             "route": "mission",
             "day": day.isoformat(),
+            "repeat_of": source["id"]
+            if (practice.action == previous["title"] or d.changes.get("smaller") is True)
+            else None,
             "exact_start": start,
             "practice": practice.model_dump(),
             "request": {

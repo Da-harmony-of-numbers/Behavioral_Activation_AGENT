@@ -14,6 +14,7 @@ from .config import Settings
 from .db import Database
 from .errors import DomainError
 from .goal_models import (
+    EarthRequest,
     GoalCalendarRequest,
     GoalCompletionRequest,
     GoalDepartureRequest,
@@ -84,7 +85,9 @@ def create_app(settings: Settings | None = None, *, roles=None):
 
     @app.post("/api/sessions", status_code=201, response_model=m.SessionCreated)
     async def create(request: Request):
-        return request.app.state.service.store.create_session()
+        created = request.app.state.service.store.create_session()
+        request.app.state.goals.begin_earth(created["session_id"])
+        return created
 
     @app.get("/api/state", response_model=m.SessionView)
     async def state(request: Request, sid: Session):
@@ -135,6 +138,7 @@ def create_app(settings: Settings | None = None, *, roles=None):
         ("resume", "resume", GoalResumeRequest),
         ("complete", "complete", GoalCompletionRequest),
         ("experience", "experience", GoalExperienceRequest),
+        ("world", "world", EarthRequest),
         ("calendar", "calendar", GoalCalendarRequest),
         ("depart", "depart", GoalDepartureRequest),
         ("support-return", "return", SupportReturnRequest),

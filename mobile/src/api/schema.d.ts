@@ -293,6 +293,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/goals/world": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Goal World */
+        post: operations["goal_world_api_goals_world_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/intake": {
         parameters: {
             query?: never;
@@ -570,6 +587,13 @@ export interface components {
             /** Total */
             total: number;
         };
+        /** CarryAction */
+        CarryAction: {
+            /** Plan Id */
+            plan_id: string;
+            /** Title */
+            title: string;
+        };
         /** ChatRequest */
         ChatRequest: {
             /** Message */
@@ -683,6 +707,70 @@ export interface components {
              * Format: uuid
              */
             request_id: string;
+        };
+        /** EarthArchive */
+        EarthArchive: {
+            /** Number */
+            number: number;
+            /** Practice Days */
+            practice_days: number;
+            /** Stage */
+            stage: number;
+        };
+        /** EarthRequest */
+        EarthRequest: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "begin" | "depart" | "link";
+            /** Plan Id */
+            plan_id?: string | null;
+            /** Request Id */
+            request_id: string;
+            /** Task Id */
+            task_id?: string | null;
+            /** World */
+            world: number;
+        };
+        /** EarthWeek */
+        EarthWeek: {
+            /** Agreed */
+            agreed: number;
+            /** Done */
+            done: number;
+            /** Start */
+            start: string;
+        };
+        /** EarthWorld */
+        EarthWorld: {
+            /** Archives */
+            archives: components["schemas"]["EarthArchive"][];
+            /** Carried Title */
+            carried_title: string | null;
+            /** Choices */
+            choices: components["schemas"]["CarryAction"][];
+            /** Companion Day */
+            companion_day: string | null;
+            /** Journey Day */
+            journey_day: number;
+            last_week: components["schemas"]["EarthWeek"] | null;
+            /** Legacy Available */
+            legacy_available: boolean;
+            /** Linked Tasks */
+            linked_tasks: string[];
+            /** Number */
+            number: number;
+            /** Practice Days */
+            practice_days: number;
+            qualifying_week: components["schemas"]["EarthWeek"] | null;
+            /** Repeat Days */
+            repeat_days: number;
+            /** Stage */
+            stage: number;
+            week: components["schemas"]["EarthWeek"];
+            /** Week End */
+            week_end: string;
         };
         /** EffectAck */
         EffectAck: {
@@ -937,6 +1025,8 @@ export interface components {
             mission_day?: string | null;
             /** Rationale */
             rationale?: string | null;
+            /** Repeat Of */
+            repeat_of?: string | null;
             /** Replaces Plan Id */
             replaces_plan_id?: string | null;
             /** Retired At */
@@ -945,6 +1035,8 @@ export interface components {
             steps: components["schemas"]["ScheduledStep"][];
             /** Tasks */
             tasks: components["schemas"]["Task"][];
+            /** Value Practice */
+            value_practice?: boolean | null;
             /** Version */
             version: number;
         };
@@ -1042,6 +1134,7 @@ export interface components {
             busy_windows?: components["schemas"]["Window"][];
             /** Completions */
             completions?: components["schemas"]["GoalCompletion"][];
+            earth?: components["schemas"]["EarthWorld"] | null;
             habit?: components["schemas"]["Topic"] | null;
             /** Plans */
             plans?: components["schemas"]["GoalPlan"][];
@@ -2261,6 +2354,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["SupportReturnRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    goal_world_api_goals_world_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EarthRequest"];
             };
         };
         responses: {

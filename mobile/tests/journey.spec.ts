@@ -61,11 +61,14 @@ test('API: 실제 그래프 승인 대기 복원 → 단계 완료 → 보상과
     page.getByText('읽고 요약하기', { exact: true }).filter({ visible: true }),
   ).toBeVisible();
   await page.getByRole('tab', { name: '세계', exact: true }).click();
-  await page.getByRole('button', { name: '고양이 보기', exact: true }).click();
-  await expect(page.getByText(/에 처음 만났어요/)).toBeVisible();
+  await expect(page.getByText('물이 고인 해안', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: '탐사 동료 보기' })).toHaveCount(0);
   await page.reload();
   await expect(page.getByText('실천 1일', { exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: '고양이 보기', exact: true })).toBeVisible();
+  await expect(page.getByText('오늘 실천한 행동', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: '오늘의 실천 기록 보기' })).toBeVisible();
+  await expect(page.getByText('계획한 1회 중 1회 실천', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: '다음 세계 살펴보기' })).toHaveCount(0);
 });
 
 test('API: 완료 응답 유실 후 같은 이벤트·시각으로 재전송', async ({ page }) => {

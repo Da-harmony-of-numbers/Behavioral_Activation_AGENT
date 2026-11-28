@@ -8,7 +8,7 @@ import threading
 from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
 
-from . import world
+from . import earth, world
 from .models import Window
 
 
@@ -53,6 +53,7 @@ class SQLiteStore:
 
         with self.tx() as db:
             world.initialize(db)
+            earth.initialize(db)
 
     @contextmanager
     def tx(self):
@@ -340,6 +341,7 @@ class SQLiteStore:
                 "UPDATE drafts SET status='CONFIRMED',approved_at=? WHERE id=?",
                 (timestamp, draft["id"]),
             )
+            earth.register(db, user, draft, timestamp)
             if scheduled or replaced:
                 db.execute("UPDATE users SET revision=revision+1 WHERE id=?", (user,))
         return draft
@@ -416,6 +418,7 @@ class SQLiteStore:
                     )
                 }
                 world.record_practice_day(db, user, draft, completed)
+                earth.complete(db, user, draft, completed)
                 all_done = all(s["id"] in completed for s in related)
                 points = min(100 - earned, step["points"] + (20 if all_done else 0))
                 if all_done:

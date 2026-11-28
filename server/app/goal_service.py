@@ -10,7 +10,7 @@ import json
 from collections import defaultdict
 from datetime import UTC, datetime, timedelta
 
-from goal_workflow import world
+from goal_workflow import earth, world
 from goal_workflow.graph import GoalWorkflow
 from goal_workflow.habit_graph import build_habit_graph
 from goal_workflow.providers import DemoRoles
@@ -75,6 +75,11 @@ class GoalService:
         self.saver = saver
         self.locks = defaultdict(asyncio.Lock)
 
+    def begin_earth(self, sid):
+        zone = self.common.store.context(sid)["settings"]["timezone"]
+        with self.store.tx() as db:
+            earth.begin(db, sid, zone)
+
     def runtime_for(self, payload):
         if payload and payload.get("intent") in {
             "HABIT",
@@ -131,6 +136,7 @@ class GoalService:
             ],
             "rewards": self.store.history(sid),
             "world": world.snapshot(self.store.db, sid),
+            "earth": earth.snapshot(self.store.db, sid),
             "completions": [
                 dict(r)
                 for r in self.store.db.execute(
@@ -265,6 +271,35 @@ class GoalService:
                                 "pet": "recorded",
                             },
                         )
+            elif action == "world":
+                if payload["action"] == "begin":
+                    self.begin_earth(sid)
+                elif payload["action"] == "link":
+                    profile = self.common.store.context(sid)["settings"].get("value_profile") or {}
+                    with self.store.tx() as db:
+                        if not earth.link_task(
+                            db,
+                            sid,
+                            payload["world"],
+                            payload.get("plan_id"),
+                            payload.get("task_id"),
+                            profile.get("value")
+                            if profile.get("status") == "VALUE_CONFIRMED"
+                            else None,
+                        ):
+                            raise Conflict("WORLD_TASK_UNAVAILABLE")
+                        db.execute(
+                            "UPDATE host_requests SET response=? WHERE user=? AND id=?",
+                            (encode({"done": True}), sid, rid),
+                        )
+                else:
+                    with self.store.tx() as db:
+                        if not earth.depart(db, sid, payload["world"], payload.get("plan_id")):
+                            raise Conflict("WORLD_DEPARTURE_UNAVAILABLE")
+                        db.execute(
+                            "UPDATE host_requests SET response=? WHERE user=? AND id=?",
+                            (encode({"done": True}), sid, rid),
+                        )
             elif action == "experience":
                 self.store.experience(sid, payload)
             elif action == "depart":
@@ -297,6 +332,8 @@ class GoalService:
             with self.store.tx() as db:
                 for table in [
                     "world_departures",
+                    "earth_opportunities",
+                    "earth_voyages",
                     "world_practice_days",
                     "world_origins",
                     "habits",
