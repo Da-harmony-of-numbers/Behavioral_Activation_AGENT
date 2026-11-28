@@ -140,10 +140,22 @@ test('일정과 세계: 바쁜 시간 복원 → 과업 분할 → 단계 보상
   await expect(page.getByText('여기까지 하면 오늘의 실천을 마쳐요.')).toBeVisible();
   await expect(page.getByText('첫 슬라이드에 제목이 보여요.')).toBeVisible();
   await expect(page.getByRole('button', { name: /이 단계만 더 작게/ })).toHaveCount(2);
+  const approved = page.waitForResponse(
+    (r) =>
+      r.url().endsWith('/api/goals/resume') &&
+      r.ok() &&
+      r.request().postDataJSON().decision.action === 'approve',
+  );
   await page.getByRole('button', { name: '이 계획으로 정하기' }).click();
+  const { steps } = (await (await approved).json()).goal_workspace.plans[0];
+  const crossesMidnight = await page.evaluate(
+    ([first, second]) => new Date(first).toDateString() !== new Date(second).toDateString(),
+    [steps[0].start, steps[1].start] as [string, string],
+  );
   await page
     .getByRole('button', { name: '첫 슬라이드에 발표 제목 한 줄 쓰기 완료', exact: true })
     .click();
+  if (crossesMidnight) await page.getByRole('button', { name: '다음 날', exact: true }).click();
   await page
     .getByRole('button', { name: '다음 슬라이드에 발표할 요점 세 줄 적기 완료', exact: true })
     .click();
@@ -355,6 +367,7 @@ test('WebGL을 사용할 수 없어도 지구의 정지 장면에서 행동을 �
     } as typeof getContext;
   });
   await connect(page);
+  await expect(page.getByRole('button', { name: '내가 직접 정하기', exact: true })).toBeVisible();
   await page.goto('/');
   const action = page.getByRole('button', { name: '첫 행동 정하기', exact: true });
   await expect(page.getByText('식어 가는 해안', { exact: true })).toBeVisible();
