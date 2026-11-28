@@ -66,7 +66,7 @@ test('API: 실제 그래프 승인 대기 복원 → 단계 완료 → 보상과
   await page.reload();
   await expect(page.getByText('실천 1일', { exact: true })).toBeVisible();
   await expect(page.getByText('오늘 실천한 행동', { exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: '오늘의 실천 기록 보기' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '기록 보기', exact: true })).toBeVisible();
   await expect(page.getByText('계획한 1회 중 1회 실천', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: '다음 세계 살펴보기' })).toHaveCount(0);
 });
@@ -131,7 +131,7 @@ test('일정과 세계: 바쁜 시간 복원 → 과업 분할 → 단계 보상
   await expect(page.getByText('지금까지 완료한 단계 2개')).toBeVisible();
   await expect(page.getByText('100 XP', { exact: true })).toBeVisible();
   await page.getByRole('tab', { name: '세계', exact: true }).click();
-  await expect(page.getByText('오늘의 실천을 마쳤어요')).toBeVisible();
+  await expect(page.getByText('오늘 실천한 행동', { exact: true })).toBeVisible();
 });
 
 test('가치 보류 뒤 복귀 · 장면 추천 · 같은 목표로 다음 실천', async ({ page }) => {

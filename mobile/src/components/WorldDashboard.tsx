@@ -95,7 +95,7 @@ export function WorldDashboard({ growth = false }: { growth?: boolean }) {
           ?.steps.find((s) => s.id === latestReport.step)?.title
       : undefined;
   const actionHeading = waiting
-    ? prompts[waiting.kind]
+    ? (waiting.draft?.steps[0]?.title ?? waiting.proposal?.action ?? prompts[waiting.kind])
     : (next?.step.title ?? finishedAction ?? '오늘, 무엇부터 해볼까요?');
   const collection = [
     ...new Set(rewards.flatMap((r) => (r.cosmetic ? [artifacts[r.cosmetic] ?? r.cosmetic] : []))),
@@ -318,7 +318,9 @@ export function WorldDashboard({ growth = false }: { growth?: boolean }) {
         </>
       ) : profile?.status === 'AREA_ONLY' || returning || dayRest ? null : (
         <Card style={styles.dock} padding={20}>
-          <Text style={ui.label}>{finishedAction ? '오늘 실천한 행동' : '오늘의 행동'}</Text>
+          <Text style={ui.label}>
+            {finishedAction ? '오늘 실천한 행동' : waiting ? '승인 전' : '오늘의 행동'}
+          </Text>
           <Text accessibilityRole="header" style={ui.heading}>
             {actionHeading}
           </Text>
@@ -346,7 +348,9 @@ export function WorldDashboard({ growth = false }: { growth?: boolean }) {
                   ? '기록 보기'
                   : next
                     ? '실천 기록하기'
-                    : '첫 행동 정하기'
+                    : workspace?.habit
+                      ? '다음 행동 정하기'
+                      : '첫 행동 정하기'
             }
             onPress={finishedAction ? () => router.navigate('/history') : goToday}
             disabled={!state || !!completionPending}

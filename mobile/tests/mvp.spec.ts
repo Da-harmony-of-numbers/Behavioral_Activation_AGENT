@@ -222,7 +222,5 @@ test('MVP: API 연결 오류는 재시도로 표시하고 예시 활동으로 �
   await expect(page.getByRole('button', { name: '이 활동으로 정하기', exact: true })).toHaveCount(
     0,
   );
-  await expect(
-    page.getByRole('button', { name: '오늘의 미션 정하기', exact: true }),
-  ).toBeDisabled();
+  await expect(page.getByRole('button', { name: '첫 행동 정하기', exact: true })).toBeDisabled();
 });
