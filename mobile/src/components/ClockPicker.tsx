@@ -21,7 +21,7 @@ export function ClockPicker({
   const [hour, minute] = value.split(':');
   return (
     <View>
-      <Text style={ui.label}>{label}</Text>{' '}
+      <Text style={ui.label}>{label}</Text>
       <View style={ui.row}>
         <View style={{ flex: 1 }}>
           <Select

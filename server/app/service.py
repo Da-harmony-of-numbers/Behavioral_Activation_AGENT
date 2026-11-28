@@ -42,7 +42,15 @@ class WorkflowService:
 
     def enter_support(self, sid, reason):
         """Shared deterministic support path for app inputs."""
+        from .safety import CLINICAL_SUPPORT, CURRENT_DANGER
+
         self.store.support(sid, reason)
+        if reason in CLINICAL_SUPPORT:
+            with self.db.tx() as db:
+                db.execute(
+                    "UPDATE sessions SET context_revision=context_revision+1, support_reason=CASE WHEN support_reason=? THEN support_reason ELSE ? END WHERE session_id=?",
+                    (CURRENT_DANGER, reason, sid),
+                )
 
     async def handle(self, sid, endpoint, payload):
         rid = str(payload.get("request_id") or payload.get("event_id"))

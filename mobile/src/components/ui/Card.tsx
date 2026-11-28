@@ -276,7 +276,9 @@ export function SectionTitle({
   return (
     <View style={styles.section}>
       <View style={ui.between}>
-        <Text style={ui.subheading}>{title}</Text>
+        <Text accessibilityRole="header" style={[ui.subheading, { flexShrink: 1 }]}>
+          {title}
+        </Text>
         {action && (
           <Pressable
             accessibilityRole="button"

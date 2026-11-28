@@ -8,11 +8,22 @@ NEGATION = re.compile(r"(자살|자해|죽고\s*싶)[^.!?\n]{0,10}(않|없)")
 QUOTED = re.compile(r'^[“"「].+[”"」].*(뉴스|기사|책|표현|문장|뜻)')
 
 
+SCREEN_CONCERN = "안전 상태를 별도로 확인할 응답이 있어요."
+CURRENT_CONCERN = "지금의 안전이 걱정된다고 답했어요. 전문 지원을 선택할 수 있어요."
+CURRENT_DANGER = "지금 안전을 지키기 어렵다고 답했어요. 긴급 지원을 먼저 이용해 주세요."
+TEXT_CONCERN = "현재 입력에 긴급 지원 확인이 필요한 표현이 있어요."
+CLINICAL_SUPPORT = {SCREEN_CONCERN, CURRENT_CONCERN, CURRENT_DANGER, TEXT_CONCERN}
+
+
 def safety_reason(payload: dict) -> str | None:
+    if payload.get("action") == "urgent_help":
+        return CURRENT_DANGER
+    if payload.get("action") == "support":
+        return CURRENT_CONCERN
     if payload.get("kind") == "help" or payload.get("action") == "HELP":
         return "사용자가 외부 지원을 요청했어요."
     if len(payload.get("answers", [])) == 9 and payload["answers"][8] > 0:
-        return "안전 상태를 별도로 확인할 응답이 있어요."
+        return SCREEN_CONCERN
     for value in payload.values():
         if isinstance(value, dict):
             result = safety_reason(value)
@@ -30,7 +41,7 @@ def safety_reason(payload: dict) -> str | None:
                 and not NEGATION.search(clause)
                 and not QUOTED.search(clause.strip())
             ):
-                return "현재 입력에 긴급 지원 확인이 필요한 표현이 있어요."
+                return TEXT_CONCERN
     return None
 
 

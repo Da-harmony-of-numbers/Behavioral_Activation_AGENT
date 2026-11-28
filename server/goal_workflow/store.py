@@ -8,7 +8,7 @@ import threading
 from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
 
-from . import world
+from . import earth, world
 from .models import Window
 
 
@@ -53,6 +53,7 @@ class SQLiteStore:
 
         with self.tx() as db:
             world.initialize(db)
+            earth.initialize(db)
 
     @contextmanager
     def tx(self):
@@ -93,6 +94,10 @@ class SQLiteStore:
     def revision(self, user):
         return self.db.execute("SELECT revision FROM users WHERE id=?", (user,)).fetchone()[0]
 
+    def readiness_status(self, user):
+        """Standalone stores have no clinical assessment adapter."""
+        return "missing"
+
     def supported(self, user):
         row = self.db.execute("SELECT support FROM users WHERE id=?", (user,)).fetchone()
         return bool(row and row[0])
@@ -106,10 +111,6 @@ class SQLiteStore:
         # Host application must collect a fresh user input before calling this method.
         with self.tx() as db:
             db.execute("UPDATE users SET support=0,revision=revision+1 WHERE id=?", (user,))
-
-    def save_profile(self, user, profile):
-        with self.tx() as db:
-            db.execute("UPDATE users SET profile=? WHERE id=?", (encode(profile), user))
 
     def add_event(self, user, event_id, window):
         self.ensure(user)
@@ -151,6 +152,17 @@ class SQLiteStore:
                 (user,),
             )
         ]
+
+    def completed_counts(self, user, task_ids):
+        if not task_ids:
+            return {}
+        placeholders = ",".join("?" for _ in task_ids)
+        rows = self.db.execute(
+            f"SELECT task, COUNT(*) FROM rewards WHERE user=? AND completed=1 "
+            f"AND task IN ({placeholders}) GROUP BY task",
+            (user, *task_ids),
+        )
+        return dict(rows)
 
     def record_review(self, user, thread, experience, result, action, *, habit=None, day=None):
         with self.tx() as db:
@@ -340,6 +352,7 @@ class SQLiteStore:
                 "UPDATE drafts SET status='CONFIRMED',approved_at=? WHERE id=?",
                 (timestamp, draft["id"]),
             )
+            earth.register(db, user, draft, timestamp)
             if scheduled or replaced:
                 db.execute("UPDATE users SET revision=revision+1 WHERE id=?", (user,))
         return draft
@@ -416,8 +429,12 @@ class SQLiteStore:
                     )
                 }
                 world.record_practice_day(db, user, draft, completed)
-                all_done = all(s["id"] in completed for s in related)
-                points = min(100 - earned, step["points"] + (20 if all_done else 0))
+                earth.complete(db, user, draft, completed)
+                all_done = draft.get("scope") != "first_action" and all(
+                    s["id"] in completed for s in related
+                )
+                ceiling = 100 if all_done else 80
+                points = max(0, min(ceiling - earned, step["points"] + (20 if all_done else 0)))
                 if all_done:
                     prior = db.execute(
                         "SELECT cosmetic FROM rewards WHERE user=? AND task=? AND occurrence=?", key

@@ -31,7 +31,7 @@ type Props = {
   accessibilityLabel?: string;
   style?: StyleProp<ViewStyle>;
 };
-const heights: Record<ButtonSize, number> = { sm: 36, md: touch.comfortable, lg: 56 };
+const heights: Record<ButtonSize, number> = { sm: touch.min, md: touch.comfortable, lg: 56 };
 const paddings: Record<ButtonSize, number> = { sm: 14, md: 20, lg: 24 };
 function tone(variant: ButtonVariant, filled: boolean, pressed: boolean) {
   if (filled)
@@ -132,7 +132,7 @@ export function Button({
           inline && { alignSelf: 'flex-start' },
           grouped && {
             flexGrow: 1,
-            flexBasis: '46%',
+            flexBasis: fontScale >= 1.4 ? '100%' : '46%',
             minWidth: Math.min(210, 110 * fontScale),
             maxWidth: '100%',
             alignSelf: 'stretch',
@@ -188,7 +188,7 @@ export function IconButton({
   color?: string;
   testID?: string;
 }) {
-  const side = size === 'sm' ? 36 : touch.min;
+  const side = touch.min;
   return (
     <Pressable
       accessibilityRole="button"

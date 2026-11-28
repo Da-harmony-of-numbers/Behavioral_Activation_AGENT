@@ -5,51 +5,14 @@ config:
 ---
 graph TD;
 	__start__([<p>__start__</p>]):::first
-	SafetyGuardNode(SafetyGuardNode)
-	StageRouterNode(StageRouterNode)
-	ValuesAndGoalsNode(ValuesAndGoalsNode)
-	ScheduleContextNode(ScheduleContextNode)
-	TopicProposalNode(TopicProposalNode)
-	TopicConfirmationNode(TopicConfirmationNode)
-	ActivityPlannerNode(ActivityPlannerNode)
-	ScheduleValidationNode(ScheduleValidationNode)
-	ConstraintClarificationNode(ConstraintClarificationNode)
-	UserConfirmationNode(UserConfirmationNode)
-	ExecutionSupportNode(ExecutionSupportNode)
-	ReviewAndAdjustNode(ReviewAndAdjustNode)
-	ConversationNode(ConversationNode)
-	ResponseNode(ResponseNode)
+	ReadContext(ReadContext)
+	StepBuilderAgent(StepBuilderAgent)
+	ValidateAllocation(ValidateAllocation)
 	__end__([<p>__end__</p>]):::last
-	ActivityPlannerNode -. &nbsp;finish&nbsp; .-> ResponseNode;
-	ActivityPlannerNode -. &nbsp;validate&nbsp; .-> ScheduleValidationNode;
-	ConstraintClarificationNode -. &nbsp;finish&nbsp; .-> ResponseNode;
-	ConstraintClarificationNode -. &nbsp;prepare&nbsp; .-> ValuesAndGoalsNode;
-	ConversationNode --> ResponseNode;
-	ExecutionSupportNode -. &nbsp;clarify&nbsp; .-> ConstraintClarificationNode;
-	ExecutionSupportNode -. &nbsp;finish&nbsp; .-> ResponseNode;
-	ReviewAndAdjustNode -. &nbsp;finish&nbsp; .-> ResponseNode;
-	ReviewAndAdjustNode -. &nbsp;prepare&nbsp; .-> ValuesAndGoalsNode;
-	SafetyGuardNode -. &nbsp;continue&nbsp; .-> StageRouterNode;
-	SafetyGuardNode -. &nbsp;end&nbsp; .-> __end__;
-	ScheduleContextNode -. &nbsp;plan&nbsp; .-> ActivityPlannerNode;
-	ScheduleContextNode -. &nbsp;clarify&nbsp; .-> ConstraintClarificationNode;
-	ScheduleContextNode -. &nbsp;topic&nbsp; .-> TopicProposalNode;
-	ScheduleValidationNode -. &nbsp;clarify&nbsp; .-> ConstraintClarificationNode;
-	ScheduleValidationNode -. &nbsp;confirm&nbsp; .-> UserConfirmationNode;
-	StageRouterNode -. &nbsp;chat&nbsp; .-> ConversationNode;
-	StageRouterNode -. &nbsp;review&nbsp; .-> ReviewAndAdjustNode;
-	StageRouterNode -. &nbsp;plan&nbsp; .-> ValuesAndGoalsNode;
-	TopicConfirmationNode -. &nbsp;plan&nbsp; .-> ActivityPlannerNode;
-	TopicConfirmationNode -. &nbsp;finish&nbsp; .-> ResponseNode;
-	TopicProposalNode --> TopicConfirmationNode;
-	UserConfirmationNode -. &nbsp;plan&nbsp; .-> ActivityPlannerNode;
-	UserConfirmationNode -. &nbsp;commit&nbsp; .-> ExecutionSupportNode;
-	UserConfirmationNode -. &nbsp;finish&nbsp; .-> ResponseNode;
-	ValuesAndGoalsNode -. &nbsp;clarify&nbsp; .-> ConstraintClarificationNode;
-	ValuesAndGoalsNode -. &nbsp;finish&nbsp; .-> ResponseNode;
-	ValuesAndGoalsNode -. &nbsp;schedule&nbsp; .-> ScheduleContextNode;
-	__start__ --> SafetyGuardNode;
-	ResponseNode --> __end__;
+	ReadContext --> StepBuilderAgent;
+	StepBuilderAgent --> ValidateAllocation;
+	__start__ --> ReadContext;
+	ValidateAllocation --> __end__;
 	classDef default fill:#f2f0ff,line-height:1.2
 	classDef first fill-opacity:0
 	classDef last fill:#bfb6fc

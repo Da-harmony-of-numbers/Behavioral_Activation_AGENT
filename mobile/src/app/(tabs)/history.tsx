@@ -12,24 +12,44 @@ const PAGE_SIZE = 6;
 export default function History() {
   const { state, experience } = useSession();
   const [page, setPage] = useState(1);
+  const workspace = state?.goal_workspace;
+  const reports = [...(workspace?.completions ?? [])].sort(
+    (a, b) => Date.parse(b.occurred_at) - Date.parse(a.occurred_at),
+  );
   const history = state?.history ?? [];
   const pageCount = Math.max(1, Math.ceil(history.length / PAGE_SIZE));
   const current = Math.min(page, pageCount);
   const items = history.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE);
   return (
     <Page title="기록장">
-      <Text style={ui.body}>지금까지 해 본 활동을 모았어요.</Text>
-      {state?.goal_workspace?.completions?.map((c) => {
-        const step = state.goal_workspace?.plans
-          ?.find((p) => p.id === c.plan)
-          ?.steps.find((s) => s.id === c.step);
-        return (
-          <Card key={c.plan + c.step}>
-            <Text style={ui.subheading}>{step?.title ?? '완료한 단계'}</Text>
-            <Text style={ui.body}>완료 · {new Date(c.occurred_at).toLocaleString()}</Text>
-          </Card>
-        );
-      })}
+      {reports.length > 0 && (
+        <View>
+          <SectionTitle title="실천한 행동" />
+          {reports.map((c) => {
+            const step = workspace?.plans
+              ?.find((p) => p.id === c.plan)
+              ?.steps.find((s) => s.id === c.step);
+            return (
+              <ListRow
+                key={c.plan + c.step}
+                testID="history-completion"
+                leading="check"
+                title={step?.title ?? '완료한 단계'}
+                description={
+                  dateLabel(c.occurred_at) +
+                  ' · ' +
+                  new Date(c.occurred_at).toLocaleTimeString('ko-KR', {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  })
+                }
+                meta="완료"
+                trailing="none"
+              />
+            );
+          })}
+        </View>
+      )}
       <ListRow
         title="이번 주 일기장"
         description="활동과 기분을 함께 돌아봐요"

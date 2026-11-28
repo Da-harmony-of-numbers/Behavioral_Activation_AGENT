@@ -35,9 +35,14 @@ def initialize(db):
             record_practice_day(db, user, json.loads(body), set(json.loads(done)))
 
 
+def practice_steps(steps):
+    """For earlier approved plans, retain the completion rule shown at approval."""
+    return {s["id"] for s in steps if s.get("is_mva")} or {s["id"] for s in steps}
+
+
 def record_practice_day(db, user, draft, completed):
     if draft.get("habit_id") and draft.get("mission_day") and draft["steps"]:
-        if all(step["id"] in completed for step in draft["steps"]):
+        if practice_steps(draft["steps"]) <= completed:
             db.execute(
                 "INSERT OR IGNORE INTO world_practice_days(user,day) VALUES(?,?)",
                 (user, draft["mission_day"]),

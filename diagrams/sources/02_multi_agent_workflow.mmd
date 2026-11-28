@@ -1,33 +1,28 @@
 flowchart TB
-    Guard["안전 확인·요청 분류"]:::code
-    subgraph H["Habit Agent"]
-       Setup["습관 후보·사용자 선택"]:::gate
-       Mission["오늘 할 행동 하나"]:::agent
-       Review["회고·조정·질문"]:::agent
-       History["get_habit_history"]:::record
-       Mission -. 조회 .-> History
-       Review -. 조회 .-> History
-    end
-    subgraph S["Schedule Agent"]
-       Slots["find_available_slots"]:::record
-       Choose["실행 시간 후보 선택"]:::agent
-       Choose -. 조회 .-> Slots
-    end
-    Handoff["시간 후보 계산<br/>소요 시간·일정 충돌"]:::code
-    Approve["사용자 승인"]:::gate
-    Save["계획 확정·저장"]:::code
-    Support["외부 지원 · enter_support()"]:::support
-    Guard -->|첫 사용| Setup
-    Guard -->|기존 습관| Mission
-    Guard -->|회고·질문| Review
-    Guard -->|지원 요청| Support
-    Setup --> Mission
-    Mission --> Handoff
-    Handoff --> Choose
-    Choose --> Approve
-    Approve -->|승인| Save
-    Approve -->|시간만 변경| Handoff
-    Approve -->|행동 축소| Mission
+    Ready["안전 확인과 사용자 상태"]:::code
+    Help["외부 지원"]:::support
+    Route["요청 분류"]:::code
+    Habit["Habit Agent: 오늘의 행동"]:::agent
+    Schedule["Schedule Agent: 실천할 시간"]:::agent
+    History["습관 실천 이력"]:::record
+    Context["ReadContext: 계획 자료 조회"]:::code
+    Plan["Step Builder Agent: 행동과 완료 기준 제안"]:::agent
+    Check["ValidateAllocation: 일정 배치와 검증"]:::code
+    Conditions["시간과 과업 다시 선택"]:::gate
+    Draft["부모 그래프: 초안 저장"]:::code
+    Confirm["사용자 승인"]:::gate
+    Save["부모 그래프: 계획 확정"]:::code
+
+    Ready --> Route
+    Ready -.-> Help
+    Route -->|오늘의 행동| Habit --> Schedule --> Confirm
+    History -.-> Habit
+    Route -->|전체 계획| Context
+    Confirm -->|할 일 나누기 또는 특정 단계 축소| Context
+    Context --> Plan --> Check
+    Check -->|배치 가능| Draft --> Confirm
+    Check -->|조건 보완| Conditions -->|수정| Context
+    Confirm -->|승인| Save
 
 classDef code fill:#ffffff,stroke:#2584a0,color:#111111,stroke-width:2px
 classDef agent fill:#ffffff,stroke:#8666bd,color:#111111,stroke-width:2px

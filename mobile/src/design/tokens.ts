@@ -4,6 +4,8 @@
 // 원색 팔레트. 화면에서는 아래의 의미 토큰(light/dark)만 사용합니다.
 export const palette = {
   white: '#FFFFFF',
+  canvas: '#F5F2E9',
+  paper: '#FDFBF5',
   black: '#111111',
   gray50: '#F7F8FA',
   gray100: '#EFF0F4', // lunit.io 표면 회색

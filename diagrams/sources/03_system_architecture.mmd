@@ -1,43 +1,25 @@
 flowchart TB
-    subgraph A["Expo 앱"]
-      Profile["프로필·가치·성향·루틴<br/>월·주·일 목표"]:::code
-      Mission["오늘의 미션<br/>가용 시간·승인·회고"]:::gate
-      TaskUI["다단계 계획 화면 확장<br/>중요도·마감 입력"]:::future
-      Queue["입력 큐<br/>SQLite / IndexedDB"]:::record
-      Profile --> Mission
-      Mission --> Queue
-      TaskUI -.-> Queue
-    end
-    API["FastAPI · GoalService"]:::code
-    subgraph G["워크플로우 · LangGraph"]
-      Habit["오늘의 미션 · HABIT<br/>9개 노드 · 두 에이전트"]:::code
-      Plan["PLAN · 14개 노드<br/>과업 분할·토픽 선택"]:::code
-      Order["가용 시간·일정 충돌 검사"]:::code
-      CP["승인 대기·복원<br/>goal-checkpoints.db"]:::record
-      Habit --> CP
-      Plan --> CP
-      Habit --> Order
-      Plan -->|general 중요도 / rush 마감| Order
-    end
-    Calendar["휴대폰 캘린더<br/>Expo Calendar"]:::future
-    CalAPI["일정 등록 API"]:::code
-    Session["세션·지원<br/>app.db"]:::record
-    Domain["계획·실행·보상 기록<br/>goals.db"]:::record
-    Reward["단계 완료·보상 확정<br/>3단계 예시 13 → 26 → 61점<br/>완수 시 수집품 3종 중 1개"]:::code
-    Score["앱 · 완료 기록·누적 점수"]:::code
-    World["우주선 성장·행성 이동<br/>SVG / Animated"]:::future
-    Queue --> API
-    API -->|하루 미션| Habit
-    API -->|다단계 과업| Plan
-    API --> Session
-    API -->|완료 보고| Reward
-    Calendar -.-> CalAPI
-    CalAPI --> Domain
-    Domain -->|점유 시간| Order
-    Order -->|사용자 승인 후 저장| Domain
-    Reward --> Domain
-    Reward -->|저장 결과| Score
-    Score -.-> World
+Onboarding["앱: 프로필과 가치 입력"]:::gate
+    Screen["우울 증상 응답과 현재 안전 확인"]:::gate
+    Api["FastAPI: 인증과 요청 재전송 처리"]:::code
+    Safe["지원 안내"]:::code
+    Main["LangGraph: Main Workflow"]:::code
+    Detail["PLAN: Step Builder Agent와 일정 검증"]:::code
+    Confirm["단일 승인 화면"]:::gate
+    Checkpoint["SQLite: 그래프 체크포인트"]:::record
+    Clinical["app.db: 세션과 선별 기록"]:::record
+    Store["goals.db: 승인 계획과 완료"]:::record
+    World["세계 이동 가능 여부와 다음 실천"]:::code
+    Stay["머물기 또는 이동 선택"]:::gate
+    Onboarding --> Screen --> Api
+    Api --> Clinical
+    Api -.-> Safe
+    Api --> Main
+    Main -->|전체 계획 요청| Detail -->|검증된 초안| Confirm
+    Main -->|하루 행동| Confirm
+    Main -.-> Checkpoint
+    Confirm -->|승인| Store
+    Api -->|단계 완료| Store --> World --> Stay
 
 classDef code fill:#ffffff,stroke:#2584a0,color:#111111,stroke-width:2px
 classDef agent fill:#ffffff,stroke:#8666bd,color:#111111,stroke-width:2px

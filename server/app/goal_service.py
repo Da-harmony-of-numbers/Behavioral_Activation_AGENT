@@ -10,13 +10,12 @@ import json
 from collections import defaultdict
 from datetime import UTC, datetime, timedelta
 
-from goal_workflow import world
+from goal_workflow import earth, world
 from goal_workflow.graph import GoalWorkflow
-from goal_workflow.habit_graph import build_habit_graph
 from goal_workflow.providers import DemoRoles
 from goal_workflow.store import Conflict, SQLiteStore, encode
 
-from .safety import safety_reason
+from .safety import CLINICAL_SUPPORT, safety_reason
 
 
 class HostedGoalStore(SQLiteStore):
@@ -30,30 +29,99 @@ class HostedGoalStore(SQLiteStore):
         CREATE TABLE IF NOT EXISTS host_views(user TEXT PRIMARY KEY, thread TEXT);
         """)
 
+        self._migrate_thread_epochs()
+        self.db.execute(
+            "CREATE TABLE IF NOT EXISTS support_reviews(user TEXT, epoch INTEGER, context_revision INTEGER, assessment TEXT, returned INTEGER NOT NULL DEFAULT 0, reference TEXT NOT NULL, PRIMARY KEY(user,epoch))"
+        )
+        self.db.execute(
+            "CREATE TABLE IF NOT EXISTS readiness_acks(user TEXT PRIMARY KEY, assessment TEXT NOT NULL)"
+        )
+
+    def _migrate_thread_epochs(self):
+        # goals.db has its own schema version. Expire incompatible checkpoints once,
+        # retaining confirmed plans, activity records and valid Main Workflow threads.
+        with self.tx() as db:
+            if db.execute("PRAGMA user_version").fetchone()[0] >= 1:
+                return
+            columns = {r["name"] for r in db.execute("PRAGMA table_info(host_threads)")}
+            version_filter = "revision < 2 AND " if "revision" in columns else ""
+            db.execute(
+                "UPDATE host_threads SET epoch=-1 WHERE "
+                + version_filter
+                + """EXISTS (
+                    SELECT 1 FROM threads t WHERE t.id=host_threads.thread AND t.user=host_threads.user
+                    AND COALESCE(json_extract(t.input,'$.intent'),'') NOT IN
+                        ('HABIT','HABIT_SETUP','HABIT_CHAT','HABIT_REVIEW')
+                )"""
+            )
+            if "revision" in columns:
+                db.execute("ALTER TABLE host_threads DROP COLUMN revision")
+            db.execute("PRAGMA user_version=1")
+
+    def latest_screen(self, user):
+        return self.common.db.one(
+            "SELECT id,total,item9 FROM assessments WHERE session_id=? ORDER BY created_at DESC,rowid DESC LIMIT 1",
+            (user,),
+        )
+
+    def readiness_status(self, user):
+        screen = self.latest_screen(user)
+        if screen is None:
+            return "missing"
+        if (
+            screen["item9"] > 0
+            and not self.db.execute(
+                "SELECT 1 FROM support_reviews WHERE user=? AND assessment=? AND returned=1",
+                (user, screen["id"]),
+            ).fetchone()
+        ):
+            return "concern"
+        ack = self.db.execute(
+            "SELECT assessment FROM readiness_acks WHERE user=?", (user,)
+        ).fetchone()
+        if ack and ack[0] == screen["id"]:
+            return "ready_light" if screen["total"] >= 20 else "ready"
+        return "high" if screen["total"] >= 20 else "check"
+
+    def confirm_readiness(self, user, status):
+        screen = self.latest_screen(user)
+        if not screen or self.readiness_status(user) != status:
+            return False
+        with self.tx() as db:
+            db.execute("INSERT OR REPLACE INTO readiness_acks VALUES(?,?)", (user, screen["id"]))
+        return True
+
     def supported(self, user):
         return bool(self.common.store.session(user)["support_hold"])
 
-    def enter_support(self, user):
-        self.common.enter_support(user, "goal_input")
+    def enter_support(self, user, reason="goal_input"):
+        self.common.enter_support(user, reason)
         super().enter_support(user)
 
     def claim(self, user, thread, request):
         fresh = super().claim(user, thread, request)
         epoch = self.common.store.session(user)["epoch"]
         with self.tx() as db:
-            db.execute("INSERT OR IGNORE INTO host_threads VALUES(?,?,?)", (thread, user, epoch))
+            db.execute(
+                "INSERT OR IGNORE INTO host_threads(thread,user,epoch) VALUES(?,?,?)",
+                (thread, user, epoch),
+            )
         self.own(user, thread)
         return fresh
 
     def own(self, user, thread):
         super().own(user, thread)
         row = self.db.execute("SELECT epoch FROM host_threads WHERE thread=?", (thread,)).fetchone()
-        if not row or (
-            row[0] != self.common.store.session(user)["epoch"] and not self.supported(user)
+        if (
+            not row
+            or row[0] < 0
+            or (row[0] != self.common.store.session(user)["epoch"] and not self.supported(user))
         ):
             raise Conflict("WORKFLOW_EXPIRED")
 
     def commit(self, user, thread, draft):
+        if self.supported(user):
+            raise Conflict("SUPPORT_HOLD")
         self.own(user, thread)
         return super().commit(user, thread, draft)
 
@@ -62,35 +130,16 @@ class GoalService:
     def __init__(self, directory, common, saver, roles=None):
         self.common = common
         self.store = HostedGoalStore(directory / "goals.db", common)
-        self.workflow = GoalWorkflow(
+        self.main_workflow = GoalWorkflow(
             self.store, saver, roles or DemoRoles(), safety_check=safety_reason
-        )
-        self.habits = GoalWorkflow(
-            self.store,
-            saver,
-            self.workflow.roles,
-            safety_check=safety_reason,
-            graph_factory=build_habit_graph,
         )
         self.saver = saver
         self.locks = defaultdict(asyncio.Lock)
 
-    def runtime_for(self, payload):
-        if payload and payload.get("intent") in {
-            "HABIT",
-            "HABIT_SETUP",
-            "HABIT_CHAT",
-            "HABIT_REVIEW",
-        }:
-            return self.habits
-        return self.workflow
-
-    def thread_runtime(self, sid, thread):
-        self.store.own(sid, thread)
-        row = self.store.db.execute(
-            "SELECT input FROM threads WHERE id=? AND user=?", (thread, sid)
-        ).fetchone()
-        return self.runtime_for(json.loads(row[0]))
+    def begin_earth(self, sid):
+        zone = self.common.store.context(sid)["settings"]["timezone"]
+        with self.store.tx() as db:
+            earth.begin(db, sid, zone)
 
     async def state(self, sid):
         result = self.common.store.view(sid)
@@ -98,12 +147,12 @@ class GoalService:
         row = self.store.db.execute("SELECT thread FROM host_views WHERE user=?", (sid,)).fetchone()
         run, request = None, None
         if row:
-            saved = self.store.db.execute(
-                "SELECT input FROM threads WHERE id=?", (row[0],)
-            ).fetchone()
-            request = json.loads(saved[0]) if saved else None
             try:
-                run = await self.runtime_for(request).view(sid, row[0])
+                run = await self.main_workflow.view(sid, row[0])
+                saved = self.store.db.execute(
+                    "SELECT input FROM threads WHERE id=? AND user=?", (row[0], sid)
+                ).fetchone()
+                request = json.loads(saved[0]) if saved else None
             except Conflict as exc:
                 if str(exc) != "WORKFLOW_EXPIRED":
                     raise
@@ -114,8 +163,31 @@ class GoalService:
                 (sid,),
             )
         ]
+        completions = [
+            dict(r)
+            for r in self.store.db.execute(
+                "SELECT plan,step,occurred_at FROM completions WHERE user=? ORDER BY occurred_at DESC",
+                (sid,),
+            )
+        ]
+        next_step = None
+        if completions and not s["support_hold"]:
+            last_plan = completions[0]["plan"]
+            plan = next((p for p in plans if p["id"] == last_plan and not p["retired_at"]), None)
+            finished = {r["step"] for r in completions if r["plan"] == last_plan}
+            if plan:
+                next_step = next(
+                    (
+                        {"plan_id": last_plan, "step": step}
+                        for step in plan["steps"]
+                        if step["id"] not in finished
+                    ),
+                    None,
+                )
         result["goal_workspace"] = {
             "run": run,
+            "readiness_complete": self.store.readiness_status(sid) in {"ready", "ready_light"},
+            "next_step": next_step,
             "habit": {k: habit[k] for k in ("id", "title", "minutes")}
             if (habit := self.store.habit(sid))
             else None,
@@ -131,14 +203,10 @@ class GoalService:
             ],
             "rewards": self.store.history(sid),
             "world": world.snapshot(self.store.db, sid),
-            "completions": [
-                dict(r)
-                for r in self.store.db.execute(
-                    "SELECT plan,step,occurred_at FROM completions WHERE user=?", (sid,)
-                )
-            ],
+            "earth": earth.snapshot(self.store.db, sid),
+            "completions": completions,
             "support_epoch": s["epoch"],
-            "provider": "demo" if isinstance(self.workflow.roles, DemoRoles) else "model",
+            "provider": "demo" if isinstance(self.main_workflow.roles, DemoRoles) else "model",
         }
         return result
 
@@ -183,10 +251,23 @@ class GoalService:
                     )
             reason = safety_reason(payload)
             if reason or (action == "start" and payload["intent"] == "SUPPORT"):
-                self.store.enter_support(sid)
+                self.store.enter_support(sid, reason or "goal_input")
             elif action == "return":
                 if payload["support_epoch"] != s["epoch"]:
                     raise Conflict("STALE_SUPPORT_STATE")
+                if s["support_hold"] and s["support_reason"] in CLINICAL_SUPPORT:
+                    review = self.store.db.execute(
+                        "SELECT 1 FROM support_reviews WHERE user=? AND epoch=? AND context_revision=?",
+                        (sid, s["epoch"], s["context_revision"]),
+                    ).fetchone()
+                    if not review:
+                        raise Conflict("FOLLOW_UP_REQUIRED")
+                    with self.store.tx() as db:
+                        db.execute("DELETE FROM readiness_acks WHERE user=?", (sid,))
+                        db.execute(
+                            "UPDATE support_reviews SET returned=1 WHERE user=? AND epoch=?",
+                            (sid, s["epoch"]),
+                        )
                 # Support epoch invalidates pre-support runs. A return always starts fresh.
                 with self.common.db.tx() as db:
                     db.execute(
@@ -203,7 +284,7 @@ class GoalService:
                 thread = hashlib.sha256(encode([sid, payload["request_id"]]).encode()).hexdigest()
                 self.store.claim(sid, thread, payload)
                 self._remember_thread(sid, thread)
-                view = await self.runtime_for(payload).start(sid, payload)
+                view = await self.main_workflow.start(sid, payload)
                 if payload["intent"] in {"CHAT", "HABIT_CHAT"} and view["status"] == "REPLIED":
                     with self.common.db.tx() as db:
                         for role, content in [
@@ -222,8 +303,7 @@ class GoalService:
                             )
             elif action == "resume":
                 thread = payload["thread_id"]
-                workflow = self.thread_runtime(sid, thread)
-                view = await workflow.view(sid, thread)
+                view = await self.main_workflow.view(sid, thread)
                 current = view["interrupts"][0]["interrupt_id"] if view["interrupts"] else None
                 previous = prior["before_interrupt"] if prior else None
                 if previous and current != previous and view["status"] != "RUNNING":
@@ -236,7 +316,12 @@ class GoalService:
                             "UPDATE host_requests SET before_interrupt=? WHERE user=? AND id=?",
                             (payload["interrupt_id"], sid, rid),
                         )
-                    await workflow.resume(sid, thread, payload["decision"])
+                    if (
+                        current
+                        and payload["decision"]["action"] not in view["interrupts"][0]["actions"]
+                    ):
+                        raise Conflict("INVALID_DECISION")
+                    await self.main_workflow.resume(sid, thread, payload["decision"])
                 self._remember_thread(sid, thread)
             elif action == "complete":
                 completed = self.store.complete(
@@ -265,6 +350,35 @@ class GoalService:
                                 "pet": "recorded",
                             },
                         )
+            elif action == "world":
+                if payload["action"] == "begin":
+                    self.begin_earth(sid)
+                elif payload["action"] == "link":
+                    profile = self.common.store.context(sid)["settings"].get("value_profile") or {}
+                    with self.store.tx() as db:
+                        if not earth.link_task(
+                            db,
+                            sid,
+                            payload["world"],
+                            payload.get("plan_id"),
+                            payload.get("task_id"),
+                            profile.get("value")
+                            if profile.get("status") == "VALUE_CONFIRMED"
+                            else None,
+                        ):
+                            raise Conflict("WORLD_TASK_UNAVAILABLE")
+                        db.execute(
+                            "UPDATE host_requests SET response=? WHERE user=? AND id=?",
+                            (encode({"done": True}), sid, rid),
+                        )
+                else:
+                    with self.store.tx() as db:
+                        if not earth.depart(db, sid, payload["world"], payload.get("plan_id")):
+                            raise Conflict("WORLD_DEPARTURE_UNAVAILABLE")
+                        db.execute(
+                            "UPDATE host_requests SET response=? WHERE user=? AND id=?",
+                            (encode({"done": True}), sid, rid),
+                        )
             elif action == "experience":
                 self.store.experience(sid, payload)
             elif action == "calendar":
@@ -292,6 +406,8 @@ class GoalService:
                 await self.saver.adelete_thread(thread)
             with self.store.tx() as db:
                 for table in [
+                    "earth_opportunities",
+                    "earth_voyages",
                     "world_practice_days",
                     "world_origins",
                     "habits",
@@ -307,6 +423,8 @@ class GoalService:
                     "host_threads",
                     "host_requests",
                     "host_views",
+                    "readiness_acks",
+                    "support_reviews",
                 ]:
                     db.execute(f"DELETE FROM {table} WHERE user=?", (sid,))
                 db.execute("DELETE FROM threads WHERE user=?", (sid,))

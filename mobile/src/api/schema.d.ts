@@ -276,6 +276,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/goals/world": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Goal World */
+        post: operations["goal_world_api_goals_world_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/intake": {
         parameters: {
             query?: never;
@@ -553,6 +570,13 @@ export interface components {
             /** Total */
             total: number;
         };
+        /** CarryAction */
+        CarryAction: {
+            /** Plan Id */
+            plan_id: string;
+            /** Title */
+            title: string;
+        };
         /** ChatRequest */
         ChatRequest: {
             /** Message */
@@ -622,7 +646,7 @@ export interface components {
              * Action
              * @enum {string}
              */
-            action: "approve" | "revise" | "cancel" | "select" | "defer" | "update" | "replan" | "record" | "rest" | "reschedule" | "shrink";
+            action: "approve" | "revise" | "cancel" | "select" | "defer" | "update" | "replan" | "record" | "rest" | "reschedule" | "shrink" | "detail" | "first_step" | "minimum" | "shrink_step" | "continue_safe" | "support" | "urgent_help";
             /** Changes */
             changes?: {
                 [key: string]: unknown;
@@ -666,6 +690,78 @@ export interface components {
              * Format: uuid
              */
             request_id: string;
+        };
+        /** EarthArchive */
+        EarthArchive: {
+            /** Number */
+            number: number;
+            /** Practice Days */
+            practice_days: number;
+            /** Stage */
+            stage: number;
+        };
+        /** EarthRequest */
+        EarthRequest: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "begin" | "depart" | "link";
+            /** Plan Id */
+            plan_id?: string | null;
+            /** Request Id */
+            request_id: string;
+            /** Task Id */
+            task_id?: string | null;
+            /** World */
+            world: number;
+        };
+        /** EarthWeek */
+        EarthWeek: {
+            /** Agreed */
+            agreed: number;
+            /** Done */
+            done: number;
+            /** Start */
+            start: string;
+        };
+        /** EarthWorld */
+        EarthWorld: {
+            /** Archives */
+            archives: components["schemas"]["EarthArchive"][];
+            /** Carried Title */
+            carried_title: string | null;
+            /** Choices */
+            choices: components["schemas"]["CarryAction"][];
+            /** Companion Day */
+            companion_day: string | null;
+            /** Completed Tasks */
+            completed_tasks: number;
+            /** Departure Ready */
+            departure_ready: boolean;
+            /** Journey Day */
+            journey_day: number;
+            last_week: components["schemas"]["EarthWeek"] | null;
+            /** Legacy Available */
+            legacy_available: boolean;
+            /** Linked Tasks */
+            linked_tasks: string[];
+            /** Number */
+            number: number;
+            /** Policy Version */
+            policy_version: number;
+            /** Practice Days */
+            practice_days: number;
+            qualifying_week: components["schemas"]["EarthWeek"] | null;
+            /** Repeat Days */
+            repeat_days: number;
+            /** Required Tasks */
+            required_tasks: number | null;
+            /** Stage */
+            stage: number;
+            week: components["schemas"]["EarthWeek"];
+            /** Week End */
+            week_end: string;
         };
         /** EffectAck */
         EffectAck: {
@@ -910,14 +1006,20 @@ export interface components {
             mission_day?: string | null;
             /** Rationale */
             rationale?: string | null;
+            /** Repeat Of */
+            repeat_of?: string | null;
             /** Replaces Plan Id */
             replaces_plan_id?: string | null;
             /** Retired At */
             retired_at?: string | null;
+            /** Scope */
+            scope?: ("full" | "first_action") | null;
             /** Steps */
             steps: components["schemas"]["ScheduledStep"][];
             /** Tasks */
             tasks: components["schemas"]["Task"][];
+            /** Value Practice */
+            value_practice?: boolean | null;
             /** Version */
             version: number;
         };
@@ -946,10 +1048,10 @@ export interface components {
             habit_entry?: components["schemas"]["HabitEntry"] | null;
             /**
              * Intent
-             * @default PLAN
+             * @default HABIT
              * @enum {string}
              */
-            intent: "PLAN" | "REVIEW" | "CHAT" | "SUPPORT" | "HABIT" | "HABIT_SETUP" | "HABIT_CHAT" | "HABIT_REVIEW";
+            intent: "PLAN" | "REVIEW" | "CHAT" | "SUPPORT" | "HABIT" | "HABIT_CHECK" | "HABIT_SETUP" | "HABIT_CHAT" | "HABIT_REVIEW";
             /** Local Day */
             local_day?: string | null;
             /**
@@ -1015,7 +1117,9 @@ export interface components {
             busy_windows?: components["schemas"]["Window"][];
             /** Completions */
             completions?: components["schemas"]["GoalCompletion"][];
+            earth?: components["schemas"]["EarthWorld"] | null;
             habit?: components["schemas"]["Topic"] | null;
+            next_step?: components["schemas"]["NextStep"] | null;
             /** Plans */
             plans?: components["schemas"]["GoalPlan"][];
             /**
@@ -1023,6 +1127,8 @@ export interface components {
              * @default demo
              */
             provider: string;
+            /** Readiness Complete */
+            readiness_complete?: boolean | null;
             request?: components["schemas"]["GoalRequest"] | null;
             /** Rewards */
             rewards?: components["schemas"]["GoalReward"][];
@@ -1121,6 +1227,12 @@ export interface components {
             id: string;
             /** Role */
             role: string;
+        };
+        /** NextStep */
+        NextStep: {
+            /** Plan Id */
+            plan_id: string;
+            step: components["schemas"]["ScheduledStep"];
         };
         /** NotificationAck */
         NotificationAck: {
@@ -1439,10 +1551,16 @@ export interface components {
         };
         /** ScheduledStep */
         ScheduledStep: {
+            /** Completion Criteria */
+            completion_criteria?: string | null;
             /** End */
             end: string | null;
+            /** Friction Score */
+            friction_score?: number | null;
             /** Id */
             id: string;
+            /** Is Mva */
+            is_mva?: boolean | null;
             /** Minutes */
             minutes: number;
             /** Points */
@@ -2197,6 +2315,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["SupportReturnRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    goal_world_api_goals_world_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EarthRequest"];
             };
         };
         responses: {

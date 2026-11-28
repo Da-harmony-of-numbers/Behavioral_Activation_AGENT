@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import date, datetime
 from itertools import pairwise
-from typing import Any, Literal, TypedDict
+from typing import Any, Literal
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -101,8 +101,16 @@ class GoalProfile(Model):
 class GoalRequest(Model):
     request_id: str = Field(min_length=1, max_length=100)
     intent: Literal[
-        "PLAN", "REVIEW", "CHAT", "SUPPORT", "HABIT", "HABIT_SETUP", "HABIT_CHAT", "HABIT_REVIEW"
-    ] = "PLAN"
+        "PLAN",
+        "REVIEW",
+        "CHAT",
+        "SUPPORT",
+        "HABIT",
+        "HABIT_CHECK",
+        "HABIT_SETUP",
+        "HABIT_CHAT",
+        "HABIT_REVIEW",
+    ] = "HABIT"
     message: str = Field(default="", max_length=2000)
     profile: GoalProfile = Field(default_factory=GoalProfile)
     goals: list[Goal] = Field(default_factory=list, max_length=30)
@@ -178,6 +186,31 @@ class Proposal(Model):
     steps: list[Step] = Field(min_length=1, max_length=40)
 
 
+class ActionStep(Step):
+    model_config = ConfigDict(str_strip_whitespace=True)
+    completion_criteria: str = Field(min_length=1, max_length=240)
+    friction_score: int = Field(ge=1, le=5)
+
+
+class StepBuilderOutput(Model):
+    steps: list[ActionStep] = Field(min_length=1, max_length=40)
+
+
+class StepBuilderInput(Model):
+    values: list[str]
+    goals: list[Goal]
+    tasks: list[Task]
+    windows: list[Window]
+    mode: Literal["general", "rush"]
+    energy: Literal["low", "regular"] | None
+    scope: Literal["full", "first_action"]
+    trigger_mode: Literal["initial", "downscale"]
+    first_minutes_limit: int = Field(ge=1, le=5)
+    completed_occurrences: dict[str, int]
+    source_step: ActionStep | None = None
+    barrier_note: str | None = Field(default=None, max_length=500)
+
+
 class Decision(Model):
     action: Literal[
         "approve",
@@ -191,23 +224,15 @@ class Decision(Model):
         "rest",
         "reschedule",
         "shrink",
+        "detail",
+        "first_step",
+        "minimum",
+        "shrink_step",
+        "continue_safe",
+        "support",
+        "urgent_help",
     ]
     draft_id: str | None = None
     version: int | None = Field(default=None, ge=1)
     topic_id: str | None = None
     changes: dict[str, Any] = Field(default_factory=dict)
-
-
-class WorkflowState(TypedDict, total=False):
-    request: dict[str, Any]
-    route: str
-    ready: bool
-    issue: str | None
-    topics: list[dict[str, Any]]
-    draft: dict[str, Any]
-    calendar_revision: int
-    version: int
-    rounds: int
-    decision: dict[str, Any] | None
-    result: dict[str, Any]
-    role_results: dict[str, Any]

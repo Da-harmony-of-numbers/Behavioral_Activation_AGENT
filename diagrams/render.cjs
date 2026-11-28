@@ -1,4 +1,4 @@
-// Render the four explanatory sources and three unmodified Graph API exports offline.
+// Render the explanatory figures and Graph API exports offline.
 const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
@@ -7,14 +7,28 @@ const { chromium } = require('playwright');
 
 const root = __dirname;
 const figures = [
-  ['01_node_workflow', 'Node Workflow', ['code', 'agent', 'gate', 'support']],
-  ['01_node_workflow_bilingual', 'Node Workflow', ['code', 'agent', 'gate', 'support']],
-  ['02_multi_agent_workflow', 'Multi-Agent Workflow', ['code', 'agent', 'gate', 'record', 'support']],
-  ['03_system_architecture', 'System Architecture', ['code', 'gate', 'record', 'future']],
-  ['habit-workflow', 'LangGraph / Daily mission', [], true],
-  ['workflow', 'LangGraph / Task planning', [], true],
-  ['preparation', 'LangGraph / Task planning preparation', [], true],
+  ['01_node_workflow', 'Main Workflow', ['code', 'agent', 'gate', 'support']],
+  ['01_node_workflow_bilingual', 'Main Workflow', ['code', 'agent', 'gate', 'support']],
+  ['02_multi_agent_workflow', 'Main Workflow / Agent Roles', ['code', 'agent', 'gate', 'record', 'support']],
+  ['03_system_architecture', 'System Architecture', ['code', 'gate', 'record']],
+  ['user-workflows', '사용자 여정', ['code', 'agent', 'gate', 'support']],
+  ['workflow', 'LangGraph / Optional PLAN subgraph', [], true],
+  ['main-workflow', 'LangGraph / Main Workflow', [], true],
 ];
+const swissSources = {
+  fig_3_1_main_node_graph: 'native/main-workflow',
+  fig_3_2_plan_node_graph: 'native/workflow',
+  fig_3_3_plan_context: 'sources/plan-context',
+  fig_3_4_main_multi_agent_xray: 'sources/02_multi_agent_workflow',
+  fig_3_5_plan_planner: 'sources/plan-roles',
+  fig_4_1_six_layer_architecture: 'swiss/sources/fig_4_1_six_layer_architecture',
+};
+for (const [name, source] of Object.entries(swissSources)) {
+  const code = fs.readFileSync(path.join(root, source + '.mmd'), 'utf8')
+    .replace(/^classDef .+$/gm, '').replace(/:::\w+/g, '').replaceAll('&nbsp;', ' ').replace(/<\/?p>/g, '');
+  fs.writeFileSync(path.join(root, 'swiss/sources', name + '.mmd'), code.trimEnd() + '\n');
+  figures.push([name, '', [], false, true]);
+}
 const keys = {
   code: ['#2584a0', '코드 처리'], agent: ['#8666bd', '에이전트'],
   gate: ['#c78a1c', '사용자 입력·승인'], support: ['#bd5c70', '지원 처리'],
@@ -23,7 +37,7 @@ const keys = {
 const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
 const write = (f, data) => fs.writeFileSync(path.join(root, f), data);
 const mermaidFile = process.env.MERMAID_JS || require.resolve('mermaid/dist/mermaid.min.js');
-const sources = figures.map(([name, , , native]) => read((native ? 'native/' : 'sources/') + name + '.mmd'));
+const sources = figures.map(([name, , , native, swiss]) => read((swiss ? 'swiss/sources/' : native ? 'native/' : 'sources/') + name + '.mmd'));
 
 function subsetFont(tmp) {
   const file = process.env.D2CODING_TTC || path.join(os.homedir(), 'Library/Fonts/D2Coding-Ver1.3.2-20180524.ttc');
@@ -50,8 +64,8 @@ async function render() {
       await Promise.all([document.fonts.load('18px BAFigure'), document.fonts.load('bold 28px BAFigure')]);
     });
     const reports = [];
-    for (const [i, [name, title, legend, native]] of figures.entries()) {
-      const result = await page.evaluate(async ({code, title, legend, native, keys, fonts, i}) => {
+    for (const [i, [name, title, legend, native, swiss]] of figures.entries()) {
+      const result = await page.evaluate(async ({code, title, legend, native, keys, fonts, i, swiss}) => {
         const host = document.querySelector('main');
         host.replaceChildren();
         mermaid.initialize({
@@ -59,6 +73,9 @@ async function render() {
           flowchart:{htmlLabels:false, useMaxWidth:false, nodeSpacing:40, rankSpacing:48, padding:14, diagramPadding:18, wrappingWidth:330, subGraphTitleMargin:{top:8,bottom:16}, curve:'basis'},
           themeVariables:{fontFamily:'BAFigure', fontSize:'18px', background:'#fff', primaryColor:'#fff', primaryTextColor:'#111', primaryBorderColor:'#2584a0', lineColor:'#53666f', edgeLabelBackground:'#fff', clusterBkg:'#fafbfc', clusterBorder:'#d3dce1', tertiaryColor:'#fafbfc'}
         });
+        if (swiss) mermaid.initialize({startOnLoad:false, htmlLabels:false, theme:'base',
+          themeVariables:{fontFamily:'Helvetica Neue,Apple SD Gothic Neo,sans-serif',fontSize:'16px',primaryColor:'#fff',primaryBorderColor:'#222',primaryTextColor:'#111',lineColor:'#444',clusterBkg:'#f3f3f3',clusterBorder:'#777',edgeLabelBackground:'#fff'},
+          flowchart:{htmlLabels:false,useMaxWidth:false,curve:'linear',nodeSpacing:35,rankSpacing:45,diagramPadding:20}});
         // Graph API adds HTML spacing and paragraph wrappers for HTML labels.
         const visualSource = native ? code.replaceAll('&nbsp;', ' ').replace(/<\/?p>/g, '') : code;
         host.innerHTML = (await mermaid.render('graph'+i, visualSource)).svg;
@@ -67,13 +84,13 @@ async function render() {
         const gw = Math.ceil(original.width), gh = Math.ceil(original.height);
         const items = native ? [['solid','고정 전이'], ['dashed','조건부 전이']] : legend.map(k => [k,keys[k][1]]);
         const width = Math.max(680, gw+64, 64+items.reduce((n, a) => n+60+18*a[1].length,0));
-        const top = 112;
+        const top = swiss ? 20 : 112;
         graph.style.maxWidth = 'none';
         graph.setAttribute('x', (width-gw)/2);
         graph.setAttribute('y', top);
         graph.setAttribute('width',gw);
         graph.setAttribute('height',gh);
-        graph.querySelectorAll('style').forEach(st => {
+        if (!swiss) graph.querySelectorAll('style').forEach(st => {
           st.textContent += ' #graph'+i+' text,#graph'+i+' tspan{font-family:BAFigure,D2Coding,monospace}';
         });
         const ns = 'http://www.w3.org/2000/svg';
@@ -87,7 +104,7 @@ async function render() {
         const outer = element('svg',{width,height,viewBox:'0 0 '+width+' '+height,role:'img','aria-labelledby':'figure-title'});
         outer.append(element('title',{id:'figure-title'},title),element('style',{},fonts),element('rect',{width,height,fill:'white'}));
         const label = (x,y,size,content,bold=false) => element('text',{x,y,'font-family':'BAFigure,D2Coding,monospace','font-size':size,'font-weight':bold?'700':'400',fill:'#111'},content);
-        outer.append(label(32,43,30,title,true));
+        if (!swiss) outer.append(label(32,43,30,title,true));
         let left = 32;
         for (const [key, text] of items) {
           if (native) outer.append(element('path',{d:'M'+left+' 78h25',fill:'none',stroke:'#53666f','stroke-width':2,'stroke-dasharray':key==='dashed'?'4 4':'none'}));
@@ -95,7 +112,8 @@ async function render() {
           outer.append(label(left+33,84,17,text));
           left += 60+18*text.length;
         }
-        outer.append(element('line',{x1:32,y1:102,x2:width-32,y2:102,stroke:'#d3dce1'}), graph);
+        if (!swiss) outer.append(element('line',{x1:32,y1:102,x2:width-32,y2:102,stroke:'#d3dce1'}));
+        outer.append(graph);
         host.replaceChildren(outer);
         const nodes = [...graph.querySelectorAll('g.node')];
         const box = (n) => n.getBoundingClientRect();
@@ -116,9 +134,9 @@ async function render() {
         const edgeIds = [...graph.querySelectorAll('path.flowchart-link')].map(p => p.getAttribute('data-id') || p.id);
         const edges = new Set(edgeIds.map(id => id.replace(/-cyclic-special-(1|mid|2)$/, '-self-loop'))).size;
         return {svg:new XMLSerializer().serializeToString(outer),width,height,nodes:nodes.length,edges,overflow,overlaps};
-      },{code:sources[i],title,legend,native:!!native,keys,fonts,i});
-      const svgPath = (native?'native/':'svg/')+name+'.svg';
-      const pngPath = (native?'native/':'png/')+name+'.png';
+      },{code:sources[i],title,legend,native:!!native,keys,fonts,i,swiss:!!swiss});
+      const svgPath = (swiss?'swiss/svg/':native?'native/':'svg/')+name+'.svg';
+      const pngPath = (swiss?'swiss/png/':native?'native/':'png/')+name+'.png';
       const {svg,...checks} = result;
       if (checks.overflow.length || checks.overlaps.length) throw Error(name+' '+JSON.stringify(checks));
       if (native) {

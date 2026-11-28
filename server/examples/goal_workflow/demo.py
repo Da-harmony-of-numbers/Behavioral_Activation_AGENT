@@ -1,28 +1,48 @@
-"""Run without an API key; use a temporary directory so each run is reproducible."""
+"""Run the PLAN branch of the hosted Main Workflow with a synthetic session."""
 
-import asyncio
-import json
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from uuid import uuid4
 
-from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
+from fastapi.testclient import TestClient
 
-from goal_workflow import DemoRoles, GoalWorkflow, SQLiteStore
+from app.config import Settings
+from app.main import create_app
 
 
-async def main():
+def main():
     start = datetime.now(UTC) + timedelta(hours=1)
-    with TemporaryDirectory(prefix="ba-goal-demo-") as folder:
-        store = SQLiteStore(Path(folder) / "app.db")
-        async with AsyncSqliteSaver.from_conn_string(str(Path(folder) / "checkpoints.db")) as cp:
-            # Synthetic demo input only. The host supplies its real input safety policy.
-            workflow = GoalWorkflow(store, cp, DemoRoles(), safety_check=lambda _: False)
-            waiting = await workflow.start(
-                "demo-user",
+    with TemporaryDirectory(prefix="ba-plan-demo-") as folder:
+        app = create_app(Settings(data_dir=Path(folder), habit_model=None))
+        with TestClient(app) as client:
+
+            def post(path, payload, id_field="request_id"):
+                response = client.post(path, json={id_field: str(uuid4()), **payload})
+                response.raise_for_status()
+                return response.json()
+
+            def decide(state, action, **fields):
+                run = state["goal_workspace"]["run"]
+                prompt = run["interrupts"][0]
+                return post(
+                    "/api/goals/resume",
+                    {
+                        "thread_id": run["thread_id"],
+                        "interrupt_id": prompt["interrupt_id"],
+                        "decision": {"action": action, **fields},
+                    },
+                )
+
+            session = client.post("/api/sessions")
+            session.raise_for_status()
+            client.headers["Authorization"] = "Bearer " + session.json()["access_token"]
+            post("/api/assessments", {"answers": [0] * 9})
+            state = post(
+                "/api/goals/start",
                 {
-                    "request_id": "demo-plan",
-                    "profile": {"values": ["배움"], "routines": ["저녁에 책 읽기"]},
+                    "intent": "PLAN",
+                    "profile": {"values": ["배움"]},
                     "tasks": [{"id": "read", "title": "발표 자료 읽고 요약하기", "minutes": 30}],
                     "windows": [
                         {
@@ -32,32 +52,24 @@ async def main():
                     ],
                 },
             )
-            draft = waiting["interrupts"][0]["draft"]
-            print("1. 계획 제안:", waiting["status"])
-            # This explicit decision stands in for the demo user's approval button.
-            confirmed = await workflow.resume(
-                "demo-user",
-                waiting["thread_id"],
-                {
-                    "action": "approve",
-                    "draft_id": draft["id"],
-                    "version": draft["version"],
-                },
-            )
-            print("2. 사용자 승인:", confirmed["status"])
-            for i, step in enumerate(draft["steps"]):
-                result = store.complete(
-                    "demo-user",
-                    f"demo-complete-{i}",
-                    draft["id"],
-                    draft["version"],
-                    step["id"],
-                    datetime.now(UTC).isoformat(),
+            state = decide(state, "continue_safe")
+            draft = state["goal_workspace"]["run"]["interrupts"][0]["draft"]
+            print("계획 제안", [step["title"] for step in draft["steps"]])
+            state = decide(state, "approve", draft_id=draft["id"], version=draft["version"])
+            print("사용자 승인", state["goal_workspace"]["run"]["status"])
+            for step in draft["steps"]:
+                state = post(
+                    "/api/goals/complete",
+                    {
+                        "plan_id": draft["id"],
+                        "version": draft["version"],
+                        "step_id": step["id"],
+                        "occurred_at": datetime.now(UTC).isoformat(),
+                    },
+                    id_field="event_id",
                 )
-                print("3. 완료 보고:", json.dumps(result, ensure_ascii=False))
-            print("4. 누적 결과:", json.dumps(store.history("demo-user"), ensure_ascii=False))
-        store.close()
+            print("완료 기록", len(state["goal_workspace"]["completions"]))
 
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    main()

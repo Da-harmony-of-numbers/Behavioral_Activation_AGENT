@@ -1,4 +1,3 @@
-import asyncio
 import copy
 from datetime import UTC, datetime, timedelta
 
@@ -8,14 +7,28 @@ from pydantic import ValidationError
 
 from goal_workflow import DemoRoles, GoalWorkflow, SQLiteStore
 from goal_workflow.graph import allocate
-from goal_workflow.models import GoalRequest, Proposal
+from goal_workflow.models import GoalRequest, Proposal, Step, StepBuilderOutput
 from goal_workflow.store import Conflict
+
+
+def allocation_input(built):
+    return Proposal(
+        steps=[Step(**{k: getattr(s, k) for k in Step.model_fields}) for s in built.steps]
+    )
+
+
+class ScreenedStore(SQLiteStore):
+    """These planning tests start after the hosted readiness check."""
+
+    def readiness_status(self, user):
+        return "ready"
 
 
 def request(**changes):
     start = datetime.now(UTC).replace(microsecond=0) + timedelta(hours=2)
     return {
         "request_id": "r1",
+        "intent": "PLAN",
         "profile": {"values": ["배움"], "routines": ["저녁 산책"]},
         "goals": [
             {"id": "m", "title": "발표 준비", "period": "monthly"},
@@ -30,7 +43,7 @@ def request(**changes):
 
 @pytest.fixture
 async def env(tmp_path):
-    store = SQLiteStore(tmp_path / "app.db")
+    store = ScreenedStore(tmp_path / "app.db")
     async with AsyncSqliteSaver.from_conn_string(str(tmp_path / "checkpoints.db")) as cp:
         flow = GoalWorkflow(
             store, cp, DemoRoles(), safety_check=lambda x: x.get("message") == "SUPPORT_TEST"
@@ -89,7 +102,7 @@ async def test_topic_selection_is_separate_from_approval(env):
 @pytest.mark.parametrize(
     "field,value,kind",
     [
-        ("calendar_known", False, "CALENDAR_UNKNOWN"),
+        ("calendar_known", False, "AVAILABILITY_REQUIRED"),
         ("windows", [], "AVAILABILITY_REQUIRED"),
         ("profile", {}, "PROFILE_REQUIRED"),
     ],
@@ -144,12 +157,12 @@ async def test_approval_restores_after_service_restart(env):
 
 async def test_reopen_checkpoint_and_business_files(tmp_path):
     req = request()
-    store = SQLiteStore(tmp_path / "app.db")
+    store = ScreenedStore(tmp_path / "app.db")
     async with AsyncSqliteSaver.from_conn_string(str(tmp_path / "checkpoints.db")) as cp:
         flow = GoalWorkflow(store, cp, DemoRoles(), safety_check=lambda _: False)
         waiting = await flow.start("u", req)
     store.close()
-    store = SQLiteStore(tmp_path / "app.db")
+    store = ScreenedStore(tmp_path / "app.db")
     async with AsyncSqliteSaver.from_conn_string(str(tmp_path / "checkpoints.db")) as cp:
         flow = GoalWorkflow(store, cp, DemoRoles(), safety_check=lambda _: False)
         assert await flow.start("u", req) == waiting
@@ -193,39 +206,6 @@ async def test_cancel_never_commits(env):
         "status"
     ] == "CANCELLED"
     assert store.db.execute("SELECT COUNT(*) FROM events").fetchone()[0] == 0
-
-
-async def test_review_and_chat(env):
-    store, flow, _ = env
-    view = await flow.start("u", request(intent="REVIEW", message="시간이 부족했어요"))
-    assert view["interrupts"][0]["kind"] == "review"
-    view = await flow.resume("u", view["thread_id"], {"action": "record"})
-    assert view["status"] == "REVIEWED"
-    assert store.db.execute("SELECT COUNT(*) FROM reviews").fetchone()[0] == 1
-    assert (await flow.start("u", request(request_id="chat", intent="CHAT")))["status"] == "REPLIED"
-
-
-async def test_parallel_preparation_joins_before_planning(env):
-    store, _, cp = env
-
-    class BarrierRoles(DemoRoles):
-        def __init__(self):
-            self.roles = set()
-            self.both = asyncio.Event()
-
-        async def generate(self, role, task, data, schema):
-            if task in {"goals", "history"}:
-                self.roles.add(role)
-                if len(self.roles) == 2:
-                    self.both.set()
-                await asyncio.wait_for(self.both.wait(), 1)
-            if task == "plan":
-                assert self.both.is_set()
-                assert {"director", "analysis"} <= data.keys()
-            return await super().generate(role, task, data, schema)
-
-    flow = GoalWorkflow(store, cp, BarrierRoles(), safety_check=lambda _: False)
-    assert (await flow.start("u", request()))["status"] == "WAITING"
 
 
 async def test_out_of_order_completion_rejected(env):
@@ -273,8 +253,9 @@ async def test_mode_and_calendar_blocking():
         )
     ).model_dump(mode="json")
     proposal = await DemoRoles().generate(
-        "Act-Planner Agent", "plan", {"tasks": req["tasks"]}, Proposal
+        "Step Builder Agent", "plan", {"tasks": req["tasks"]}, StepBuilderOutput
     )
+    proposal = allocation_input(proposal)
     assert allocate(req, proposal, [])[0]["task_id"] == "important"
     assert allocate({**req, "mode": "rush"}, proposal, [])[0]["task_id"] == "urgent"
 
@@ -300,9 +281,9 @@ def test_invalid_hierarchy_dependency_and_timezone(patch):
 async def test_proposal_cannot_change_task_scope():
     req = GoalRequest.model_validate(request()).model_dump(mode="json")
     proposal = await DemoRoles().generate(
-        "Act-Planner Agent", "plan", {"tasks": req["tasks"]}, Proposal
+        "Step Builder Agent", "plan", {"tasks": req["tasks"]}, StepBuilderOutput
     )
-    bad = copy.deepcopy(proposal)
+    bad = copy.deepcopy(allocation_input(proposal))
     bad.steps[0].minutes = 1
     with pytest.raises(Conflict, match="TASK_DURATION_CHANGED"):
         allocate(req, bad, [])

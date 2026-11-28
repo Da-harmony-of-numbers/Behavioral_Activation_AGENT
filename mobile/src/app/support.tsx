@@ -12,6 +12,7 @@ export default function Support() {
   const [message, setMessage] = useState('');
   return (
     <Page title="지원" back={!state?.support_hold}>
+      {!!state?.support_reason && <Text style={ui.body}>{state.support_reason}</Text>}
       <SupportCard />
       <Card>
         <Text style={ui.subheading}>믿을 수 있는 사람과 함께</Text>

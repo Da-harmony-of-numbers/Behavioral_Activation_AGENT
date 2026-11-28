@@ -27,6 +27,15 @@ def plan_request(**patch):
     }
 
 
+async def finish_onboarding(client):
+    recorded = await client.post("/api/assessments", json={"request_id": uid(), "answers": [0] * 9})
+    assert recorded.status_code == 200
+    check = await post(client, "start", plan_request())
+    assert check["goal_workspace"]["run"]["interrupts"][0]["reason"] == "CURRENT_SAFETY"
+    consent = await post(client, "resume", decision(check, "continue_safe"))
+    await post(client, "resume", decision(consent, "cancel"))
+
+
 @pytest.fixture
 async def api(tmp_path):
     app = create_app(Settings(data_dir=tmp_path))
@@ -36,6 +45,7 @@ async def api(tmp_path):
     ):
         creds = (await client.post("/api/sessions")).json()
         client.headers["Authorization"] = "Bearer " + creds["access_token"]
+        await finish_onboarding(client)
         yield app, client, creds
 
 
@@ -84,6 +94,10 @@ async def test_contract_approve_complete_rewards_and_common_ack(api):
     state = await confirmed(client)
     event = completion(state)
     first = await post(client, "complete", event)
+    assert (
+        first["goal_workspace"]["next_step"]["step"]["id"]
+        == state["goal_workspace"]["plans"][0]["steps"][1]["id"]
+    )
     again = await post(client, "complete", event)
     assert again["operation"]["replayed"]
     assert len(again["goal_workspace"]["completions"]) == 1
@@ -150,7 +164,8 @@ async def test_calendar_change_requires_new_confirmation(api):
         },
     )
     state = await post(client, "resume", decision(state))
-    assert state["goal_workspace"]["run"]["interrupts"][0]["reason"] == "CALENDAR_CHANGED"
+    prompt = state["goal_workspace"]["run"]["interrupts"][0]
+    assert prompt["reason"] == "CALENDAR_CHANGED" and "일정이 바뀌" in prompt["guidance"]
     assert not state["goal_workspace"]["plans"]
 
 
@@ -203,6 +218,7 @@ async def test_restart_restores_approval_and_request_receipts(tmp_path):
     ):
         credentials = (await client.post("/api/sessions")).json()
         client.headers["Authorization"] = "Bearer " + credentials["access_token"]
+        await finish_onboarding(client)
         waiting = await post(client, "start", plan_request())
     app2 = create_app(Settings(data_dir=tmp_path))
     async with (

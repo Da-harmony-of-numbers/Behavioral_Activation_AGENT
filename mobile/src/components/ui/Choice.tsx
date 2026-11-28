@@ -185,7 +185,7 @@ export function Chip({
       onPress={onPress}
       style={({ pressed }) => [
         styles.chip,
-        grow && { flex: 1 },
+        grow && { flexGrow: 1, flexBasis: 'auto' },
         selected
           ? { backgroundColor: colors.primary, borderColor: colors.primary }
           : pressed && { backgroundColor: colors.surfaceMuted },
@@ -194,7 +194,9 @@ export function Chip({
     >
       {icon && <Icon name={icon} size={16} color={selected ? colors.onPrimary : colors.text} />}
       {children}
-      <Text style={[type.button, { color: selected ? colors.onPrimary : colors.text }]}>
+      <Text
+        style={[type.button, { color: selected ? colors.onPrimary : colors.text, flexShrink: 1 }]}
+      >
         {label}
       </Text>
     </Pressable>
@@ -216,7 +218,7 @@ export function ChoiceChips<T extends string | number>({
   grow?: boolean;
 }) {
   return (
-    <View style={[ui.row, grow && { flexWrap: 'nowrap' }]}>
+    <View style={ui.row}>
       {options.map((o) => (
         <Chip
           key={String(o.value)}
@@ -280,7 +282,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: space.sm,
-    minHeight: 40,
+    minHeight: touch.min,
+    maxWidth: '100%',
     paddingHorizontal: space.lg,
     paddingVertical: space.sm,
     borderRadius: radius.pill,

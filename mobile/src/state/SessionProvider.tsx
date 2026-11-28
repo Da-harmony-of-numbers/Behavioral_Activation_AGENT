@@ -41,14 +41,16 @@ function useSessionController() {
   const snapshot = useSyncExternalStore(engine.subscribe, engine.getSnapshot, engine.getSnapshot);
   const { state, ready, busy, pendingCount, storageError } = snapshot;
   const world = state?.goal_workspace?.world;
+  const earth = state?.goal_workspace?.earth;
+  const change = earth ? 'earth-' + earth.number + '-' + earth.stage : world?.change_id;
   const observed = usePersistentDraft(world && state ? 'world-seen:' + state.session_id : null, {
     change: '',
   });
   const { update: updateSeen } = observed;
   useEffect(() => {
     // First connection establishes a baseline. Restoring an older account opens on its saved pose.
-    if (world && observed.ready && !observed.draft.change) updateSeen({ change: world.change_id });
-  }, [world, observed.ready, observed.draft.change, updateSeen]);
+    if (change && observed.ready && !observed.draft.change) updateSeen({ change });
+  }, [change, observed.ready, observed.draft.change, updateSeen]);
   const experience = experienceOf(state);
   const settings = experience.settings;
   const [difficultyRequested, setDifficultyRequested] = useState(false);
@@ -123,6 +125,8 @@ function useSessionController() {
     unavailable,
     engine,
     goalStart: (body: Schema['GoalRequest']) => run('/api/goals/start', body),
+    worldDecision: (body: Omit<Schema['EarthRequest'], 'request_id'>) =>
+      run('/api/goals/world', { ...body, request_id: uid() }),
     goalCalendar: (body: Schema['GoalCalendarRequest']) => run('/api/goals/calendar', body),
     goalResume: (body: Schema['GoalResumeRequest']) => run('/api/goals/resume', body),
     goalExperience: (body: Schema['GoalExperienceRequest']) => run('/api/goals/experience', body),
