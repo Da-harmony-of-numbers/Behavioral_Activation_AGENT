@@ -1,22 +1,56 @@
 # Goal workflow server workspace
 
-`server/` is the backend beside `mobile/`.
+`server/` is the backend beside `mobile/`. All server code is in the `app/` package, with one folder per domain.
 
-- `goal_workflow/`: 9-node habit graph, role providers, and the compatible 14-node goal/schedule graph.
-- `app/goal_service.py`: authenticated host adapter, durable request receipts and support lifecycle.
-- `app/main.py`: FastAPI routes and lifecycle, durable SQLite checkpointer.
-- `app/service.py`: retained deterministic event and effects/ACK services.
-- `app/store.py`, `app/db.py`: retained common business data and migrations.
-- `app/safety.py`: shared input policy; support handling is server code.
+```
+app/
+  main.py            FastAPI app, lifespan, error handlers, routers
+  container.py       composition root: wires databases -> repositories -> services
+  core/
+    config, errors, helpers (IDs, clock, stored JSON formats), schemas, dependencies
+    database/        app.db + migrations; goals.db connection, schema and upgrades
+    idempotency/     request pipelines: app_requests (app.db), goal_requests (goals.db)
+  domains/
+    session/         create, authenticate, preferences; lifecycle.py creates and deletes sessions
+    support/         safety.py (input policy), support hold; recovery.py returns from support
+    wellbeing/       check-ins, PHQ-9, readiness
+    activity/        retained plans and records; retired endpoints (WORKFLOW_UNAVAILABLE)
+    notification/    effects + ACK, schedules; outbox.py saves output commands
+    planning/        drafts, approval, habits, mission days, calendar
+    practice/        step completion, rewards, experiences, reviews
+    world/           plaza.py and earth.py rules; begin, link, depart
+    workflow/        start and resume, threads; ports.py and adapter.py connect the graph
+      engine/        LangGraph code: Main Workflow, its optional PLAN subgraph, role providers
+    workspace/       read model for GET /api/state and /api/export
+```
+
+## Layer rules
+
+`tests/test_architecture.py` checks the import and SQL rules.
+
+- **Controller:** HTTP only. It passes one service method to a request pipeline, or calls a service directly. No SQL or repositories.
+- **Service:** business rules and transactions. No SQL. It can call other domains' services, but never their repositories. Methods that take `db` join the caller's transaction; the others open their own.
+- **Repository:** SQL and row mapping. It writes only its own tables, though its reads can use others. It always uses the caller's connection and imports only `core.helpers` and its own schemas.
+- **Pipelines:** each runs its checks in a fixed order, then the operation. Don't copy that sequence into a domain. `support/safety.py` lists the commands that still work during a support hold.
+- **Engine:** uses only the `GoalRecords` port and schemas, never a database, repository or service.
+- **Wiring:** only `container.py` connects these parts. `core/` never imports a domain, and modules must not import each other in a cycle.
+
+`GoalsDatabase.tx()` is not re-entrant. Code that joins a goals.db transaction must use the `db` it's given.
+Draft approval, step completion and world link/depart each use one transaction that covers every table they change.
+`state_revision` counts UPDATE statements, so merging or splitting them changes the API response.
+`helpers.dump` and `helpers.encode` are stored formats. Keep their output unchanged.
+
+## Operational rules
 
 Preserve request idempotency, ownership, approval intervals, support priority and effects ACK behavior.
+Support handling is server code.
 Keep migrations 001–004 and existing user data. Never commit .env, databases, caches or virtual environments.
 The goal runtime uses goals.db and goal-checkpoints.db; app.db remains the session/support authority.
 Run one server worker for this SQLite prototype. Do not restore the retired activity runtime.
 
-Run from server: `uv sync --frozen`, `uv run ruff check app goal_workflow tests scripts`,
-`uv run ruff format --check app goal_workflow tests scripts`, `uv run pytest -q`,
+Run from server: `uv sync --frozen`, `uv run ruff check .`, `uv run ruff format --check .`, `uv run pytest -q`,
 `uv run python -m scripts.export_openapi --check`.
 
 If public API models change, regenerate docs/contracts/openapi.json and mobile/src/api/schema.d.ts together.
+Function names set the published operation IDs, and docstrings on handlers and models would appear in the contract.
 If graph topology changes, regenerate diagrams/native with scripts.export_goal_graphs.

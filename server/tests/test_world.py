@@ -1,14 +1,15 @@
 from datetime import UTC, datetime, timedelta
 
-from goal_workflow import world
-from goal_workflow.store import SQLiteStore, encode
+from standalone import Standalone
+
+from app.core.helpers import encode
 
 
 def test_plaza_days_atomic_replay_backfill_and_isolation(tmp_path):
     path = tmp_path / "goals.db"
-    store = SQLiteStore(path)
+    store = Standalone(path)
     user = "plaza"
-    store.ensure(user)
+    store.planning.ensure_user(user)
     now = datetime.now(UTC)
     approved = (now - timedelta(minutes=10)).isoformat()
 
@@ -29,10 +30,10 @@ def test_plaza_days_atomic_replay_backfill_and_isolation(tmp_path):
         )
 
     def finish(plan, step, event):
-        store.complete(user, event, plan, 1, str(step), now.isoformat())
+        store.practice.complete(user, event, plan, 1, str(step), now.isoformat())
 
     def town():
-        return world.snapshot(store.db, user)
+        return store.plaza.snapshot(store.db, user)
 
     plan("work", "2026-11-20", 1, False)
     finish("work", 0, "task")
@@ -51,15 +52,15 @@ def test_plaza_days_atomic_replay_backfill_and_isolation(tmp_path):
         finish(ident, 0, ident)
         assert town()["stage"] == min(3, n)
         assert town()["practice_days"] == n
-    assert world.snapshot(store.db, "someone-else")["practice_days"] == 0
+    assert store.plaza.snapshot(store.db, "someone-else")["practice_days"] == 0
     # Simulate opening a DB made before the world tables existed.
     store.db.executescript("DROP TABLE world_origins; DROP TABLE world_practice_days")
     store.close()
-    store = SQLiteStore(path)
+    store = Standalone(path)
     restored = town()
     assert restored["stage"] == 3 and restored["practice_days"] == 4
     assert restored["voyage"] >= 2
     store.close()
-    store = SQLiteStore(path)
+    store = Standalone(path)
     assert town() == restored
     store.close()

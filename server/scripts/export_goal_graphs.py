@@ -5,8 +5,8 @@ from pathlib import Path
 
 from langgraph.checkpoint.memory import InMemorySaver
 
-from goal_workflow.detail_graph import build_detail_graph
-from goal_workflow.main_graph import build_main_graph
+from app.domains.workflow.engine.detail_graph import build_detail_graph
+from app.domains.workflow.engine.main_graph import build_main_graph
 
 
 def main():

@@ -1,6 +1,8 @@
 import pytest
+from standalone import AppReader
 
-from app.safety import safety_reason
+from app.core.database.app_db import AppDatabase
+from app.domains.support.safety import safety_reason
 
 
 @pytest.mark.parametrize(
@@ -21,8 +23,6 @@ def test_upgrade_preserves_version_three_data(tmp_path):
     import sqlite3
     from pathlib import Path
 
-    from app.db import Database
-
     db = sqlite3.connect(tmp_path / "app.db")
     for file in sorted((Path(__file__).parents[1] / "migrations").glob("00[1-3]*.sql")):
         db.executescript(file.read_text())
@@ -31,7 +31,7 @@ def test_upgrade_preserves_version_three_data(tmp_path):
     )
     db.commit()
     db.close()
-    upgraded = Database(tmp_path)
+    upgraded = AppReader(AppDatabase(tmp_path))
     assert upgraded.one("PRAGMA user_version")["user_version"] == 4
     assert upgraded.one("SELECT message,state_revision FROM sessions WHERE session_id='old'") == {
         "message": "kept",

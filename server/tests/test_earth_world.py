@@ -1,7 +1,6 @@
 from datetime import UTC, datetime
 
-from goal_workflow import earth
-from goal_workflow.store import SQLiteStore
+from standalone import Standalone
 
 
 def instant(day):
@@ -9,8 +8,8 @@ def instant(day):
 
 
 def test_closed_weeks_repeat_and_explicit_departure(tmp_path):
-    store = SQLiteStore(tmp_path / "earth.db")
-    db = store.db
+    store = Standalone(tmp_path / "earth.db")
+    db, earth = store.db, store.earth
     user = "voyager"
     earth.begin(db, user, "Asia/Seoul")
 

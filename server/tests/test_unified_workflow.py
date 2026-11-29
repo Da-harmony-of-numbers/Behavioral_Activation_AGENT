@@ -4,13 +4,14 @@ from zoneinfo import ZoneInfo
 
 import httpx
 import pytest
+from standalone import Standalone
 from test_goal_api import decision, plan_request, post
 
-from app.config import Settings
-from app.goal_service import HostedGoalStore
+from app.core.config import Settings
+from app.core.errors import Conflict
+from app.core.helpers import encode
+from app.domains.workflow.repository import ThreadRepository
 from app.main import create_app
-from goal_workflow import SQLiteStore, earth
-from goal_workflow.store import Conflict
 from scripts.record_support_review import record
 
 
@@ -49,7 +50,7 @@ async def test_readiness_no_inference_until_separate_safety_answer(fresh):
     await screen(client, [3] * 8 + [0])
     state = await post(client, "resume", decision(state, "update"))
     assert pending(state)["reason"] == "CARE_OFFER"
-    assert not app.state.goals.store.db.execute("SELECT 1 FROM role_cache").fetchone()
+    assert not app.state.container.goals.connection.execute("SELECT 1 FROM role_cache").fetchone()
     state = await post(client, "resume", decision(state, "rest"))
     assert state["goal_workspace"]["run"]["status"] == "RESTING"
 
@@ -84,7 +85,7 @@ async def test_detail_uses_one_planner_and_parent_approval(fresh):
         pending(small)["draft"]["steps"][0]["title"] != pending(state)["draft"]["steps"][0]["title"]
     )
     stale = decision(small)
-    app.state.goals.store.db.executemany(
+    app.state.container.goals.connection.executemany(
         "INSERT INTO rewards(user,task,occurrence,completed) VALUES(?,?,?,?)",
         [
             (sid, "study", "last-week", 1),
@@ -94,7 +95,7 @@ async def test_detail_uses_one_planner_and_parent_approval(fresh):
         ],
     )
     calls = []
-    roles = app.state.goals.main_workflow.roles
+    roles = app.state.container.engine.roles
     original = roles.generate
 
     async def traced(role, task, data, schema):
@@ -128,7 +129,7 @@ async def test_detail_uses_one_planner_and_parent_approval(fresh):
 
 async def test_progress_counts_occurrences_and_only_moves_on_request(fresh):
     app, _, sid = fresh
-    db = app.state.goals.store.db
+    db, earth = app.state.container.goals.connection, app.state.container.earth
     now = datetime.now(UTC)
     for i in range(3):
         body = {
@@ -184,7 +185,7 @@ async def test_detail_failure_returns_to_parent_without_new_agent(fresh, failure
     app, client, _ = fresh
     await screen(client, [0] * 9)
     state = await post(client, "start", plan_request())
-    roles = app.state.goals.main_workflow.roles
+    roles = app.state.container.engine.roles
     calls = []
 
     async def fail_plan(role, task, data, schema):
@@ -241,34 +242,39 @@ async def test_upgrade_keeps_main_threads_and_expires_incompatible_checkpoints(
     fresh, tmp_path, has_revision
 ):
     app, _, sid = fresh
-    common = app.state.goals.common
-    epoch = common.store.session(sid)["epoch"]
+    container = app.state.container
+    epoch = container.sessions.get(sid)["epoch"]
     path = tmp_path / "upgrade-goals.db"
-    seed = SQLiteStore(path)
+    seed = Standalone(path)
+    seed.planning.ensure_user(sid)
+    # Go back to a file from before the host tables had a schema version.
+    for table in ["host_requests", "host_views", "support_reviews", "readiness_acks"]:
+        seed.db.execute(f"DROP TABLE {table}")
+    seed.db.executescript("DROP TABLE host_threads; PRAGMA user_version=0")
     seed.db.execute("CREATE TABLE host_threads(thread TEXT PRIMARY KEY, user TEXT, epoch INTEGER)")
     if has_revision:
         seed.db.execute("ALTER TABLE host_threads ADD COLUMN revision INTEGER NOT NULL DEFAULT 1")
     for thread, intent in [("practice", "HABIT"), ("outdated", "PLAN")]:
-        seed.claim(sid, thread, {"intent": intent})
+        ThreadRepository().add_thread(seed.db, thread, sid, encode({"intent": intent}))
         seed.db.execute(
             "INSERT INTO host_threads(thread,user,epoch) VALUES(?,?,?)", (thread, sid, epoch)
         )
     if has_revision:
-        seed.claim(sid, "current-detail", {"intent": "PLAN"})
+        ThreadRepository().add_thread(seed.db, "current-detail", sid, encode({"intent": "PLAN"}))
         seed.db.execute("INSERT INTO host_threads VALUES(?,?,?,2)", ("current-detail", sid, epoch))
-    draft = seed.draft(sid, "outdated", 1, {"steps": []})
+    draft = seed.planning.draft(sid, "outdated", 1, {"steps": []})
     seed.close()
 
     for _ in range(2):
-        store = HostedGoalStore(path, common)
+        store = Standalone(path, container.support)
         try:
-            store.own(sid, "practice")
+            store.threads.own(sid, "practice")
             if has_revision:
-                store.own(sid, "current-detail")
+                store.threads.own(sid, "current-detail")
             with pytest.raises(Conflict, match="WORKFLOW_EXPIRED"):
-                store.claim(sid, "outdated", {"intent": "PLAN"})
-            store.claim(sid, "fresh-plan", {"intent": "PLAN"})
-            assert store.plan(sid, draft["id"])["id"] == draft["id"]
+                store.threads.claim(sid, "outdated", {"intent": "PLAN"})
+            store.threads.claim(sid, "fresh-plan", {"intent": "PLAN"})
+            assert store.planning.plan(sid, draft["id"])["id"] == draft["id"]
         finally:
             store.close()
 
@@ -301,7 +307,7 @@ async def test_minimum_action_keeps_original_task_open_and_replays_once(fresh):
     assert 0 < reward["earned"] <= 80 and not reward["completed"] and not reward["cosmetic"]
     again = await post(client, "complete", {**event, "event_id": str(uuid4())})
     assert again["goal_workspace"]["rewards"] == [reward]
-    assert not app.state.goals.store.done(sid, draft["tasks"][0])
+    assert not app.state.container.practice.done(sid, draft["tasks"][0])
 
 
 async def test_downscale_replaces_only_selected_draft_step(fresh):
@@ -311,7 +317,7 @@ async def test_downscale_replaces_only_selected_draft_step(fresh):
     state = await post(client, "resume", decision(state, "continue_safe"))
     original = pending(state)["draft"]
     untouched, target = original["steps"]
-    roles = app.state.goals.main_workflow.roles
+    roles = app.state.container.engine.roles
     generate = roles.generate
     seen = []
 
@@ -422,7 +428,7 @@ async def test_invalid_first_action_does_not_reach_approval(fresh, bad):
             ]
         )
 
-    app.state.goals.main_workflow.roles.generate = invalid
+    app.state.container.engine.roles.generate = invalid
     state = await post(client, "resume", decision(state, "continue_safe"))
     assert pending(state)["reason"] == "INVALID_PROPOSAL"
     assert not state["goal_workspace"]["plans"]

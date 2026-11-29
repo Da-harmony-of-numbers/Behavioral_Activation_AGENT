@@ -5,10 +5,10 @@ from langchain_core.messages import AIMessage, SystemMessage, ToolMessage
 from langgraph.checkpoint.memory import InMemorySaver
 from test_goal_api import decision, finish_onboarding, plan_request, post, uid
 
-from goal_workflow.habit_agents import Mission, SlotChoice
-from goal_workflow.main_graph import build_main_graph
-from goal_workflow.models import Insight, Topics
-from goal_workflow.providers import LangChainRoles
+from app.domains.workflow.engine.agents import Mission, SlotChoice
+from app.domains.workflow.engine.main_graph import build_main_graph
+from app.domains.workflow.engine.providers import LangChainRoles
+from app.domains.workflow.engine.schemas import Insight, Topics
 
 pytest_plugins = ["test_goal_api"]
 
@@ -89,7 +89,7 @@ async def test_habit_day_scores_and_next_day(api):
     )
     review = await post(client, "start", req(intent="HABIT_REVIEW", message="짧게 걸어서 좋았어요"))
     await post(client, "resume", decision(review, "record"))
-    history = app.state.goals.store.habit_history(creds["session_id"], draft["habit_id"])
+    history = app.state.container.practice.habit_history(creds["session_id"], draft["habit_id"])
     assert history[0]["mood_change"] == 1 and history[0]["after"]["mastery"] == 5
     assert history[0]["reflections"] == ["짧게 걸어서 좋았어요"]
     tomorrow = datetime.now(UTC) + timedelta(days=1)
@@ -107,7 +107,7 @@ async def test_habit_day_scores_and_next_day(api):
     assert pending(revisit)["kind"] == "plan_approval"
     assert "4점" in pending(revisit)["guidance"]
     await post(client, "resume", decision(revisit, "rest"))
-    assert len(app.state.goals.store.history(creds["session_id"])) == 1
+    assert len(app.state.container.practice.history(creds["session_id"])) == 1
 
 
 async def test_calendar_change_and_support(api):
@@ -175,7 +175,7 @@ class ScriptedModel:
 async def test_tools_and_time_only_revision(api):
     app, client, _ = api
     model = ScriptedModel()
-    app.state.goals.main_workflow.roles = LangChainRoles(model)
+    app.state.container.engine.roles = LangChainRoles(model)
     waiting = await first(client)
     window = req()["windows"][0]
     window["start"] = (datetime.fromisoformat(window["start"]) + timedelta(minutes=20)).isoformat()
@@ -194,7 +194,7 @@ async def test_tools_and_time_only_revision(api):
 async def test_graph_sends_documented_personas_to_tools_and_structured_outputs(api):
     app, client, _ = api
     model = ScriptedModel()
-    app.state.goals.main_workflow.roles = LangChainRoles(model)
+    app.state.container.engine.roles = LangChainRoles(model)
     waiting = await first(client)
     await post(client, "resume", decision(waiting))
     await post(client, "start", req(intent="HABIT_CHAT", message="어디부터 할까요?"))
@@ -223,7 +223,7 @@ def documented_prompt(role):
     filename = f"{role}-agent-persona.md"
     document = server.parent / "docs" / "architecture" / filename
     if not document.is_file():
-        document = server / "goal_workflow" / "personas" / filename
+        document = server / "app/domains/workflow/engine/personas" / filename
     text = document.read_text(encoding="utf-8")
     return (
         text.split("<!-- system-prompt:start -->")[1].split("<!-- system-prompt:end -->")[0].strip()
@@ -267,7 +267,7 @@ async def test_competing_approvals_share_one_day(api):
 async def test_habit_checkpoint_restarts_at_same_approval(tmp_path):
     import httpx
 
-    from app.config import Settings
+    from app.core.config import Settings
     from app.main import create_app
 
     settings = Settings(data_dir=tmp_path)
@@ -335,7 +335,7 @@ async def test_value_to_action_without_calendar_and_next_practice(api):
     assert draft["cue"] == "전화가 끝나기 전"
     await post(client, "resume", decision(picked))
     sid = first["session_id"]
-    assert not app.state.goals.store.busy(sid)
+    assert not app.state.container.planning.busy(sid)
     completed = await post(
         client,
         "complete",

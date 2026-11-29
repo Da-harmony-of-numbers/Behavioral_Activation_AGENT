@@ -4,24 +4,20 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
 from pydantic import ValidationError
+from standalone import Standalone
 
-from goal_workflow import DemoRoles, GoalWorkflow, SQLiteStore
-from goal_workflow.graph import allocate
-from goal_workflow.models import GoalRequest, Proposal, Step, StepBuilderOutput
-from goal_workflow.store import Conflict
+from app.core.errors import Conflict
+from app.domains.workflow.engine.allocation import allocate
+from app.domains.workflow.engine.providers import DemoRoles
+from app.domains.workflow.engine.runner import GoalWorkflow
+from app.domains.workflow.engine.schemas import Proposal, Step, StepBuilderOutput
+from app.domains.workflow.schemas import GoalRequest
 
 
 def allocation_input(built):
     return Proposal(
         steps=[Step(**{k: getattr(s, k) for k in Step.model_fields}) for s in built.steps]
     )
-
-
-class ScreenedStore(SQLiteStore):
-    """These planning tests start after the hosted readiness check."""
-
-    def readiness_status(self, user):
-        return "ready"
 
 
 def request(**changes):
@@ -43,10 +39,13 @@ def request(**changes):
 
 @pytest.fixture
 async def env(tmp_path):
-    store = ScreenedStore(tmp_path / "app.db")
+    store = Standalone(tmp_path / "app.db")
     async with AsyncSqliteSaver.from_conn_string(str(tmp_path / "checkpoints.db")) as cp:
         flow = GoalWorkflow(
-            store, cp, DemoRoles(), safety_check=lambda x: x.get("message") == "SUPPORT_TEST"
+            store.records,
+            cp,
+            DemoRoles(),
+            safety_check=lambda x: x.get("message") == "SUPPORT_TEST",
         )
         yield store, flow, cp
     store.close()
@@ -69,7 +68,7 @@ async def test_approval_required_and_reward_dedup(env):
     assert view["status"] == "WAITING"
     assert store.db.execute("SELECT COUNT(*) FROM events").fetchone()[0] == 0
     with pytest.raises(Conflict, match="APPROVAL_REQUIRED"):
-        store.complete(
+        store.practice.complete(
             "u", "e", draft["id"], 1, draft["steps"][0]["id"], datetime.now(UTC).isoformat()
         )
     final = await flow.resume("u", view["thread_id"], approval(view))
@@ -77,16 +76,18 @@ async def test_approval_required_and_reward_dedup(env):
     points = []
     for n, step in enumerate(draft["steps"]):
         timestamp = datetime.now(UTC).isoformat()
-        result = store.complete("u", f"e{n}", draft["id"], 1, step["id"], timestamp)
+        result = store.practice.complete("u", f"e{n}", draft["id"], 1, step["id"], timestamp)
         points.append(result["points_awarded"])
-        replay = store.complete("u", f"e{n}", draft["id"], 1, step["id"], timestamp)
+        replay = store.practice.complete("u", f"e{n}", draft["id"], 1, step["id"], timestamp)
         assert replay["replayed"]
         assert replay["points_awarded"] == result["points_awarded"]
-        duplicate = store.complete("u", f"duplicate{n}", draft["id"], 1, step["id"], timestamp)
+        duplicate = store.practice.complete(
+            "u", f"duplicate{n}", draft["id"], 1, step["id"], timestamp
+        )
         assert duplicate["points_awarded"] == 0
     assert sum(points) == 100
     assert points == sorted(points)
-    assert store.history("u")[0]["completed"] == 1
+    assert store.practice.history("u")[0]["completed"] == 1
 
 
 async def test_topic_selection_is_separate_from_approval(env):
@@ -136,17 +137,17 @@ async def test_calendar_change_requires_reconfirmation(env):
     store, flow, _ = env
     req = request()
     view = await flow.start("u", req)
-    store.add_event("u", "external", req["windows"][0])
+    store.planning.add_event("u", "external", req["windows"][0])
     changed = await flow.resume("u", view["thread_id"], approval(view))
     assert changed["interrupts"][0]["reason"] == "CALENDAR_CHANGED"
-    assert store.plan("u", approval(view)["draft_id"])["status"] == "DRAFT"
+    assert store.planning.plan("u", approval(view)["draft_id"])["status"] == "DRAFT"
 
 
 async def test_approval_restores_after_service_restart(env):
     store, flow, cp = env
     req = request()
     first = await flow.start("u", req)
-    new = GoalWorkflow(store, cp, DemoRoles(), safety_check=lambda _: False)
+    new = GoalWorkflow(store.records, cp, DemoRoles(), safety_check=lambda _: False)
     restored = await new.start("u", req)
     assert restored == first
     assert (await new.resume("u", restored["thread_id"], approval(restored)))[
@@ -157,14 +158,14 @@ async def test_approval_restores_after_service_restart(env):
 
 async def test_reopen_checkpoint_and_business_files(tmp_path):
     req = request()
-    store = ScreenedStore(tmp_path / "app.db")
+    store = Standalone(tmp_path / "app.db")
     async with AsyncSqliteSaver.from_conn_string(str(tmp_path / "checkpoints.db")) as cp:
-        flow = GoalWorkflow(store, cp, DemoRoles(), safety_check=lambda _: False)
+        flow = GoalWorkflow(store.records, cp, DemoRoles(), safety_check=lambda _: False)
         waiting = await flow.start("u", req)
     store.close()
-    store = ScreenedStore(tmp_path / "app.db")
+    store = Standalone(tmp_path / "app.db")
     async with AsyncSqliteSaver.from_conn_string(str(tmp_path / "checkpoints.db")) as cp:
-        flow = GoalWorkflow(store, cp, DemoRoles(), safety_check=lambda _: False)
+        flow = GoalWorkflow(store.records, cp, DemoRoles(), safety_check=lambda _: False)
         assert await flow.start("u", req) == waiting
         assert (await flow.resume("u", waiting["thread_id"], approval(waiting)))[
             "status"
@@ -193,7 +194,7 @@ async def test_support_routes_outside_planning(env):
 async def test_support_during_approval_hides_draft(env):
     store, flow, _ = env
     view = await flow.start("u", request())
-    store.enter_support("u")
+    store.support.enter_from_goal("u")
     held = await flow.resume("u", view["thread_id"], approval(view))
     assert held["status"] == "SUPPORT" and not held["interrupts"]
     assert store.db.execute("SELECT COUNT(*) FROM events").fetchone()[0] == 0
@@ -213,7 +214,7 @@ async def test_out_of_order_completion_rejected(env):
     final = await confirmed(flow)
     plan = final["result"]["plan"]
     with pytest.raises(Conflict, match="PREREQUISITE_INCOMPLETE"):
-        store.complete(
+        store.practice.complete(
             "u",
             "e",
             plan["id"],
@@ -294,7 +295,9 @@ async def test_calendar_overlap_is_avoided(env):
     req = request()
     window = req["windows"][0]
     blocked_end = datetime.fromisoformat(window["start"]) + timedelta(minutes=30)
-    store.add_event("u", "meeting", {"start": window["start"], "end": blocked_end.isoformat()})
+    store.planning.add_event(
+        "u", "meeting", {"start": window["start"], "end": blocked_end.isoformat()}
+    )
     waiting = await flow.start("u", req)
     assert waiting["interrupts"][0]["draft"]["steps"][0]["start"] == blocked_end.isoformat()
 
@@ -304,18 +307,20 @@ async def test_random_cosmetic_is_stable_on_replay(env):
     final = await confirmed(flow, request(tasks=[{"id": "t", "title": "짧은 일", "minutes": 5}]))
     p = final["result"]["plan"]
     timestamp = datetime.now(UTC).isoformat()
-    first = store.complete("u", "event", p["id"], 1, p["steps"][0]["id"], timestamp)
-    second = store.complete("u", "event", p["id"], 1, p["steps"][0]["id"], timestamp)
+    first = store.practice.complete("u", "event", p["id"], 1, p["steps"][0]["id"], timestamp)
+    second = store.practice.complete("u", "event", p["id"], 1, p["steps"][0]["id"], timestamp)
     assert first["cosmetic"] in {"artifact_a", "artifact_b", "artifact_c"}
-    assert first["cosmetic"] == second["cosmetic"] == store.history("u")[0]["cosmetic"]
-    assert store.history("u")[0]["earned"] == 100
+    assert first["cosmetic"] == second["cosmetic"] == store.practice.history("u")[0]["cosmetic"]
+    assert store.practice.history("u")[0]["earned"] == 100
 
 
 async def test_completed_dependency_is_removed_before_replanning(env):
     store, flow, _ = env
     final = await confirmed(flow, request(tasks=[{"id": "t1", "title": "선행", "minutes": 5}]))
     p = final["result"]["plan"]
-    store.complete("u", "done", p["id"], 1, p["steps"][0]["id"], datetime.now(UTC).isoformat())
+    store.practice.complete(
+        "u", "done", p["id"], 1, p["steps"][0]["id"], datetime.now(UTC).isoformat()
+    )
     waiting = await flow.start(
         "u",
         request(
@@ -348,7 +353,7 @@ async def test_no_transaction_during_model_call_or_approval(env):
             assert not store.db.in_transaction
             return await super().generate(*args)
 
-    flow = GoalWorkflow(store, cp, CheckingRoles(), safety_check=lambda _: False)
+    flow = GoalWorkflow(store.records, cp, CheckingRoles(), safety_check=lambda _: False)
     waiting = await flow.start("u", request())
     assert waiting["status"] == "WAITING"
     assert not store.db.in_transaction
@@ -359,6 +364,6 @@ async def test_repeated_event_id_cannot_target_different_step(env):
     final = await confirmed(flow)
     p = final["result"]["plan"]
     timestamp = datetime.now(UTC).isoformat()
-    store.complete("u", "same", p["id"], 1, p["steps"][0]["id"], timestamp)
+    store.practice.complete("u", "same", p["id"], 1, p["steps"][0]["id"], timestamp)
     with pytest.raises(Conflict, match="EVENT_ID_CONFLICT"):
-        store.complete("u", "same", p["id"], 1, p["steps"][1]["id"], timestamp)
+        store.practice.complete("u", "same", p["id"], 1, p["steps"][1]["id"], timestamp)

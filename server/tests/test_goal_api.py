@@ -6,7 +6,7 @@ from uuid import uuid4
 import httpx
 import pytest
 
-from app.config import Settings
+from app.core.config import Settings
 from app.main import create_app
 
 
@@ -113,7 +113,7 @@ async def test_contract_approve_complete_rewards_and_common_ack(api):
         response = await client.post("/api/effects/" + effects[0]["effect_id"] + "/ack", json=ack)
         assert response.status_code == 200
         assert response.json()["status"] == "ACKNOWLEDGED"
-    assert app.state.goals.store.history(state["session_id"])[0]["earned"] == 100
+    assert app.state.container.practice.history(state["session_id"])[0]["earned"] == 100
 
 
 async def test_resume_replay_and_fingerprint(api):
@@ -233,7 +233,7 @@ async def test_restart_restores_approval_and_request_receipts(tmp_path):
         state = await post(client, "resume", decision(restored))
         assert len(state["goal_workspace"]["plans"]) == 1
         assert (await client.delete("/api/session")).status_code == 204
-        assert not app2.state.goals.store.db.execute("SELECT * FROM drafts").fetchall()
+        assert not app2.state.container.goals.connection.execute("SELECT * FROM drafts").fetchall()
 
 
 async def test_recover_receipt_after_checkpoint_advanced(api):
@@ -242,7 +242,7 @@ async def test_recover_receipt_after_checkpoint_advanced(api):
     choose = decision(waiting)
     await post(client, "resume", choose)
     # A response-loss retry must not apply the approval to a subsequent interrupt.
-    app.state.goals.store.db.execute(
+    app.state.container.goals.connection.execute(
         "UPDATE host_requests SET response=NULL WHERE user=? AND id=?",
         (credentials["session_id"], choose["request_id"]),
     )
@@ -259,7 +259,7 @@ async def test_return_after_response_loss_does_not_clear_new_support(api):
         "message": "괜찮아요. 다시 시작할게요.",
     }
     await post(client, "support-return", body)
-    app.state.goals.store.db.execute(
+    app.state.container.goals.connection.execute(
         "UPDATE host_requests SET response=NULL WHERE user=? AND id=?",
         (creds["session_id"], body["request_id"]),
     )

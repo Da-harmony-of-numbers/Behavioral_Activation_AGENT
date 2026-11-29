@@ -10,7 +10,7 @@
 
 게임 진행은 승인된 습관 미션의 마지막 단계가 완료된 트랜잭션에서 기록한다. 예전에 사용한 계정은 완료 기록을 한 번 읽어 실천일과 기존 여정 번호를 복원한다. 일반 과업의 점수와 수집품은 계속 적립된다. 이번 버전은 광장 한 곳과 세 번째 실천일의 출발 표지까지 제공한다.
 
-[서버 진행 규칙](../../server/goal_workflow/world.py) · [3D 장면](../../mobile/src/world/PlazaCanvas.tsx) · [GLB 원본](../../mobile/assets/world/tram-plaza.glb)
+[서버 진행 규칙](../../server/app/domains/world/plaza.py) · [3D 장면](../../mobile/src/world/PlazaCanvas.tsx) · [GLB 원본](../../mobile/assets/world/tram-plaza.glb)
 
 GLB는 저장소에 포함된 절차형 모델링 소스로 다시 만들 수 있다. `mobile/`에서 `node scripts/build-plaza.mjs`를 실행한다. 웹과 네이티브 앱이 같은 파일을 읽는다. 네이티브 앱은 Expo GL을 포함한 개발 빌드가 필요하다.
 
@@ -58,4 +58,4 @@ GLB는 저장소에 포함된 절차형 모델링 소스로 다시 만들 수 �
 
 **첫 세계에 필요한 역할**은 저폴리 모델·모션을 제작하는 디자이너, 터치와 화면을 잇는 프론트엔드, 완료·해금의 일관성을 맡는 백엔드다. 습관 역할은 행동을, 일정 역할은 시간을 제안한다. 게임 진행에는 별도 LLM 호출이 필요하지 않다.
 
-[현재 세계 화면](../../mobile/src/components/WorldDashboard.tsx) · [완료·보상 저장](../../server/goal_workflow/store.py) · [React Three Fiber](https://r3f.docs.pmnd.rs/getting-started/installation) · [Expo SDK 58 GLView](https://docs.expo.dev/versions/v58.0.0/sdk/gl-view/)
+[현재 세계 화면](../../mobile/src/components/WorldDashboard.tsx) · [완료·보상 저장](../../server/app/domains/practice/service.py) · [React Three Fiber](https://r3f.docs.pmnd.rs/getting-started/installation) · [Expo SDK 58 GLView](https://docs.expo.dev/versions/v58.0.0/sdk/gl-view/)
