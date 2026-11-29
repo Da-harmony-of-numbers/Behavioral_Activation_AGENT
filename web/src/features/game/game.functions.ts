@@ -1,0 +1,212 @@
+import { createServerFn } from '@tanstack/react-start'
+import { BackendError, backend } from '@/server/backend/client.server'
+import type { SessionView } from '@/server/backend/schemas'
+import { clearToken, createSession, readToken, requireToken } from '@/server/session.server'
+import * as s from './schemas'
+import { toGame } from './to-game'
+
+/** 백엔드의 공통 안내만으로 다음에 할 일을 알기 어려운 오류 */
+const hints: Record<string, string> = {
+  FOLLOW_UP_REQUIRED: '전문가의 확인이 끝난 뒤에 다시 시작할 수 있어요.',
+  STALE_INTERRUPT: '내용이 바뀌었어요. 새로 나온 내용을 확인해 주세요.',
+  WORLD_DEPARTURE_UNAVAILABLE: '아직 다음 시대로 갈 수 없어요. 진행 상황을 확인해 주세요.',
+}
+
+/**
+ * 백엔드가 응답에 담아 준 최신 상태를 함께 돌려줘서 다시 조회하지 않게 한다.
+ * 예상한 백엔드 오류는 값으로 돌려주고, 나머지는 그대로 던진다.
+ */
+async function attempt(work: () => Promise<SessionView>): Promise<s.CommandResult> {
+  try {
+    return { ok: true, game: s.gameSchema.parse(toGame(await work())) }
+  } catch (error) {
+    if (error instanceof BackendError)
+      return {
+        ok: false,
+        code: error.code,
+        message: hints[error.code] ?? error.message,
+      }
+    throw error
+  }
+}
+
+export const getGame = createServerFn({ method: 'GET' }).handler(
+  async (): Promise<s.Game | null> => {
+    const token = readToken()
+    if (!token) return null
+    try {
+      return s.gameSchema.parse(toGame(await backend.state(token)))
+    } catch (error) {
+      if (error instanceof BackendError && error.status === 401) {
+        clearToken()
+        return null
+      }
+      throw error
+    }
+  },
+)
+
+export const beginJourney = createServerFn({ method: 'POST' })
+  .validator(s.beginInputSchema)
+  .handler(({ data }) =>
+    attempt(async () => {
+      const token = readToken() ?? (await createSession())
+      const { settings } = (await backend.state(token)).experience
+      return backend.savePreferences(token, {
+        request_id: data.requestId,
+        settings: {
+          ...settings,
+          onboarding_complete: true,
+          value_profile: {
+            ...settings.value_profile,
+            display_name: data.name,
+            area: data.area,
+            value: data.value,
+            status: 'VALUE_CONFIRMED',
+          },
+        },
+      })
+    }),
+  )
+
+export const askForQuest = createServerFn({ method: 'POST' })
+  .validator(s.askQuestInputSchema)
+  .handler(({ data }) =>
+    attempt(() =>
+      backend.startGoal(requireToken(), {
+        request_id: data.requestId,
+        intent: 'HABIT_SETUP',
+        local_day: data.day,
+        calendar_known: false,
+        energy: data.energy,
+        profile: { values: [data.value] },
+        habit_entry: {
+          area: data.area,
+          value: data.value,
+          mode: data.mode,
+          scene: data.scene,
+          action: data.action,
+        },
+      }),
+    ),
+  )
+
+export const continueHabit = createServerFn({ method: 'POST' })
+  .validator(s.continueHabitInputSchema)
+  .handler(({ data }) =>
+    attempt(() =>
+      backend.startGoal(requireToken(), {
+        request_id: data.requestId,
+        intent: 'HABIT',
+        local_day: data.day,
+        calendar_known: false,
+        energy: data.energy,
+      }),
+    ),
+  )
+
+export const reviewQuest = createServerFn({ method: 'POST' })
+  .validator(s.reviewInputSchema)
+  .handler(({ data }) =>
+    attempt(() =>
+      backend.startGoal(requireToken(), {
+        request_id: data.requestId,
+        intent: 'HABIT_REVIEW',
+        local_day: data.day,
+        calendar_known: false,
+        message: '실천을 마쳤어요.',
+      }),
+    ),
+  )
+
+export const decide = createServerFn({ method: 'POST' })
+  .validator(s.decisionInputSchema)
+  .handler(({ data }) =>
+    attempt(() => {
+      const { nextDay, ...changes } = data.changes ?? {}
+      return backend.resumeGoal(requireToken(), {
+        request_id: data.requestId,
+        thread_id: data.threadId,
+        interrupt_id: data.interruptId,
+        decision: {
+          action: data.action,
+          ...(data.draft ? { draft_id: data.draft.id, version: data.draft.version } : {}),
+          ...(data.topicId ? { topic_id: data.topicId } : {}),
+          changes: { ...changes, ...(nextDay ? { next_day: nextDay } : {}) },
+        },
+      })
+    }),
+  )
+
+export const submitScreening = createServerFn({ method: 'POST' })
+  .validator(s.screeningInputSchema)
+  .handler(({ data }) =>
+    attempt(async () => {
+      const token = requireToken()
+      const view = await backend.saveAssessment(token, {
+        request_id: data.requestId,
+        answers: data.answers,
+      })
+      // 백엔드가 지원 화면으로 전환했다면 계획을 이어가지 않는다.
+      if (view.support_hold) return view
+      return backend.resumeGoal(token, {
+        request_id: `${data.requestId}:resume`,
+        thread_id: data.threadId,
+        interrupt_id: data.interruptId,
+        decision: { action: 'update' },
+      })
+    }),
+  )
+
+export const completeQuest = createServerFn({ method: 'POST' })
+  .validator(s.completeInputSchema)
+  .handler(({ data }) =>
+    attempt(() =>
+      backend.completeStep(requireToken(), {
+        event_id: data.requestId,
+        plan_id: data.planId,
+        version: data.version,
+        step_id: data.stepId,
+        occurred_at: data.occurredAt,
+      }),
+    ),
+  )
+
+export const departWorld = createServerFn({ method: 'POST' })
+  .validator(s.departInputSchema)
+  .handler(({ data }) =>
+    attempt(() =>
+      backend.moveWorld(requireToken(), {
+        request_id: data.requestId,
+        action: 'depart',
+        world: data.world,
+        plan_id: data.planId,
+      }),
+    ),
+  )
+
+export const requestHelp = createServerFn({ method: 'POST' })
+  .validator(s.helpInputSchema)
+  .handler(({ data }) =>
+    attempt(() =>
+      backend.sendEvent(requireToken(), { event_id: data.requestId, kind: 'help' }),
+    ),
+  )
+
+export const returnFromSupport = createServerFn({ method: 'POST' })
+  .validator(s.supportReturnInputSchema)
+  .handler(({ data }) =>
+    attempt(() =>
+      backend.returnFromSupport(requireToken(), {
+        request_id: data.requestId,
+        support_epoch: data.epoch,
+        message: data.message,
+      }),
+    ),
+  )
+
+/** 개발 서버에서만 쿠키를 지운다. 백엔드의 기록과 지원 상태는 바꾸지 않는다. */
+export const forgetSession = createServerFn({ method: 'POST' }).handler(async () => {
+  if (!import.meta.env.DEV) throw new Error('Not available')
+  clearToken()
+})
