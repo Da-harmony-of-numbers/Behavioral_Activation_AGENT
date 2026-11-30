@@ -27,7 +27,7 @@
 | 생활 패턴(Routine) | 점심 뒤 시간을 쓰는 습관, 반복 수업·식사 등 | `routines`는 평소 패턴을 기록한다. 실제 일정 배치에는 사용자가 허용한 시간대와 등록된 일정을 사용한다. |
 | 월·주·일 목표 | 배움을 이어가기 → 이번 주 논문 한 편 읽기 → 오늘 초록 읽기 | `Goal.period`와 `parent_id`로 기간과 상위 목표를 연결한다. 첫날에는 목표 하나로 시작할 수 있다. |
 
-[프로필·목표 모델](../server/goal_workflow/models.py) · [앱 입력 화면](../mobile/src/components/GoalWorkspace.tsx)
+[프로필·목표 모델](../server/app/domains/workflow/schemas.py) · [앱 입력 화면](../mobile/src/components/GoalWorkspace.tsx)
 
 ## 3. 일정 참조와 퀘스트 제안
 
@@ -39,7 +39,7 @@
 
 **앱에서 이어야 할 기능은 ‘과업으로 계획하기’ 진입점이다.** 과업별 중요도와 마감을 받아 `PLAN` 요청으로 보내고, 오늘의 작은 습관에는 `HABIT`을 사용한다. 현재 입력 화면은 과업 중요도를 3으로 고정하고 마감 시각을 받지 않는다. 두 값을 입력할 수 있어야 같은 목록에서 일반·긴급 모드의 차이가 드러난다.
 
-[습관 미션 그래프](../server/goal_workflow/habit_graph.py) · [과업 배치·우선순위 코드](../server/goal_workflow/graph.py)
+[습관 미션 그래프](../server/app/domains/workflow/engine/main_graph.py) · [과업 배치·우선순위 코드](../server/app/domains/workflow/engine/allocation.py)
 
 ## 4. 단계 보상과 무작위 수집품
 
@@ -51,4 +51,4 @@
 | 무작위 요소 | 과업을 모두 마치면 `secrets.choice`로 3종의 수집품 중 하나를 뽑아 저장한다. 같은 완료를 재전송해도 추가 점수나 재추첨이 발생하지 않는다. | 서버가 반환한 수집품 ID에 대응하는 그래픽을 보여준다. |
 | 우주 테마 | 하루 미션은 현재 한 단계여서 완료 시 100점이 반영된다. 다단계 보상 차이는 과업 계획에서 확인할 수 있다. | 누적 경험치로 우주선 외형을 바꾸고, 일정 기준을 넘으면 다음 행성으로 이동하는 방안을 제안한다. 이동 기준과 보상 곡선은 시연에서 결정한다. |
 
-예를 들어 ‘발표 준비’를 자료 찾기·개요 쓰기·소리 내어 연습하기로 나누면 각 완료가 점수로 이어진다. 휴식과 회고는 다음 행동을 고르는 자료로 활용한다. 기분 점수는 보상 계산에 쓰지 않는다. [단계 점수 산정](../server/goal_workflow/graph.py) · [완료·보상 저장](../server/goal_workflow/store.py) · [Python 추첨 함수](https://docs.python.org/3.12/library/secrets.html#secrets.choice) · [Expo SVG](https://docs.expo.dev/versions/latest/sdk/svg/)
+예를 들어 ‘발표 준비’를 자료 찾기·개요 쓰기·소리 내어 연습하기로 나누면 각 완료가 점수로 이어진다. 휴식과 회고는 다음 행동을 고르는 자료로 활용한다. 기분 점수는 보상 계산에 쓰지 않는다. [단계 점수 산정](../server/app/domains/workflow/engine/allocation.py) · [완료·보상 저장](../server/app/domains/practice/service.py) · [Python 추첨 함수](https://docs.python.org/3.12/library/secrets.html#secrets.choice) · [Expo SVG](https://docs.expo.dev/versions/latest/sdk/svg/)

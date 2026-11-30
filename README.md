@@ -70,9 +70,9 @@ LangGraph는 사용자가 초안을 확인하는 지점에서 실행을 멈춥�
 | 구성 | 구현 위치 | 담당하는 일 |
 | --- | --- | --- |
 | Expo 앱 | [mobile](mobile/) | 온보딩, 일정 확인, 승인·완료·회고, 오프라인 입력 복원 |
-| LangGraph | [server/goal_workflow](server/goal_workflow/) | 습관 미션과 역할별 제안, 사용자 확인 후 재개, 다단계 과업 계획 |
+| LangGraph | [server/app/domains/workflow/engine](server/app/domains/workflow/engine/) | 습관 미션과 역할별 제안, 사용자 확인 후 재개, 다단계 과업 계획 |
 | FastAPI · SQLite | [server/app](server/app/) | 세션과 지원 요청, 요청 재전송 처리, 그래프와 저장소 연결 |
-| 첫 세계 | [3D 장면](mobile/src/world/) · [서버 성장 규칙](server/goal_workflow/world.py) | 서버가 확정한 실천일을 광장에 반영하고 재방문 시 같은 장면 복원 |
+| 첫 세계 | [3D 장면](mobile/src/world/) · [서버 성장 규칙](server/app/domains/world/plaza.py) | 서버가 확정한 실천일을 광장에 반영하고 재방문 시 같은 장면 복원 |
 
 ## 개발 문서
 

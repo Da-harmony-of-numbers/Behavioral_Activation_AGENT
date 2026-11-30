@@ -185,6 +185,25 @@
         "title": "AssessmentView",
         "type": "object"
       },
+      "CarryAction": {
+        "additionalProperties": false,
+        "properties": {
+          "plan_id": {
+            "title": "Plan Id",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "plan_id",
+          "title"
+        ],
+        "title": "CarryAction",
+        "type": "object"
+      },
       "ChatRequest": {
         "additionalProperties": false,
         "properties": {
@@ -363,7 +382,14 @@
               "record",
               "rest",
               "reschedule",
-              "shrink"
+              "shrink",
+              "detail",
+              "first_step",
+              "minimum",
+              "shrink_step",
+              "continue_safe",
+              "support",
+              "urgent_help"
             ],
             "title": "Action",
             "type": "string"
@@ -478,6 +504,255 @@
           "request_id"
         ],
         "title": "DecisionRequest",
+        "type": "object"
+      },
+      "EarthArchive": {
+        "additionalProperties": false,
+        "properties": {
+          "number": {
+            "title": "Number",
+            "type": "integer"
+          },
+          "practice_days": {
+            "title": "Practice Days",
+            "type": "integer"
+          },
+          "stage": {
+            "title": "Stage",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "number",
+          "stage",
+          "practice_days"
+        ],
+        "title": "EarthArchive",
+        "type": "object"
+      },
+      "EarthRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "enum": [
+              "begin",
+              "depart",
+              "link"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "plan_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Id"
+          },
+          "request_id": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Request Id",
+            "type": "string"
+          },
+          "task_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Task Id"
+          },
+          "world": {
+            "minimum": 0.0,
+            "title": "World",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "request_id",
+          "action",
+          "world"
+        ],
+        "title": "EarthRequest",
+        "type": "object"
+      },
+      "EarthWeek": {
+        "additionalProperties": false,
+        "properties": {
+          "agreed": {
+            "title": "Agreed",
+            "type": "integer"
+          },
+          "done": {
+            "title": "Done",
+            "type": "integer"
+          },
+          "start": {
+            "title": "Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "start",
+          "done",
+          "agreed"
+        ],
+        "title": "EarthWeek",
+        "type": "object"
+      },
+      "EarthWorld": {
+        "additionalProperties": false,
+        "properties": {
+          "archives": {
+            "items": {
+              "$ref": "#/components/schemas/EarthArchive"
+            },
+            "title": "Archives",
+            "type": "array"
+          },
+          "carried_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Carried Title"
+          },
+          "choices": {
+            "items": {
+              "$ref": "#/components/schemas/CarryAction"
+            },
+            "title": "Choices",
+            "type": "array"
+          },
+          "companion_day": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Companion Day"
+          },
+          "completed_tasks": {
+            "title": "Completed Tasks",
+            "type": "integer"
+          },
+          "departure_ready": {
+            "title": "Departure Ready",
+            "type": "boolean"
+          },
+          "journey_day": {
+            "title": "Journey Day",
+            "type": "integer"
+          },
+          "last_week": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EarthWeek"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "legacy_available": {
+            "title": "Legacy Available",
+            "type": "boolean"
+          },
+          "linked_tasks": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Linked Tasks",
+            "type": "array"
+          },
+          "number": {
+            "title": "Number",
+            "type": "integer"
+          },
+          "policy_version": {
+            "title": "Policy Version",
+            "type": "integer"
+          },
+          "practice_days": {
+            "title": "Practice Days",
+            "type": "integer"
+          },
+          "qualifying_week": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EarthWeek"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "repeat_days": {
+            "title": "Repeat Days",
+            "type": "integer"
+          },
+          "required_tasks": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Required Tasks"
+          },
+          "stage": {
+            "maximum": 5.0,
+            "minimum": 0.0,
+            "title": "Stage",
+            "type": "integer"
+          },
+          "week": {
+            "$ref": "#/components/schemas/EarthWeek"
+          },
+          "week_end": {
+            "title": "Week End",
+            "type": "string"
+          }
+        },
+        "required": [
+          "policy_version",
+          "completed_tasks",
+          "required_tasks",
+          "departure_ready",
+          "number",
+          "stage",
+          "practice_days",
+          "repeat_days",
+          "companion_day",
+          "journey_day",
+          "week",
+          "week_end",
+          "last_week",
+          "qualifying_week",
+          "choices",
+          "linked_tasks",
+          "legacy_available",
+          "carried_title",
+          "archives"
+        ],
+        "title": "EarthWorld",
         "type": "object"
       },
       "EffectAck": {
@@ -1230,6 +1505,17 @@
             ],
             "title": "Rationale"
           },
+          "repeat_of": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Repeat Of"
+          },
           "replaces_plan_id": {
             "anyOf": [
               {
@@ -1252,6 +1538,21 @@
             ],
             "title": "Retired At"
           },
+          "scope": {
+            "anyOf": [
+              {
+                "enum": [
+                  "full",
+                  "first_action"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scope"
+          },
           "steps": {
             "items": {
               "$ref": "#/components/schemas/ScheduledStep"
@@ -1265,6 +1566,17 @@
             },
             "title": "Tasks",
             "type": "array"
+          },
+          "value_practice": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value Practice"
           },
           "version": {
             "title": "Version",
@@ -1365,13 +1677,14 @@
             ]
           },
           "intent": {
-            "default": "PLAN",
+            "default": "HABIT",
             "enum": [
               "PLAN",
               "REVIEW",
               "CHAT",
               "SUPPORT",
               "HABIT",
+              "HABIT_CHECK",
               "HABIT_SETUP",
               "HABIT_CHAT",
               "HABIT_REVIEW"
@@ -1576,6 +1889,16 @@
             "title": "Completions",
             "type": "array"
           },
+          "earth": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EarthWorld"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "habit": {
             "anyOf": [
               {
@@ -1585,6 +1908,35 @@
                 "type": "null"
               }
             ]
+          },
+          "next_step": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NextStep"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "onboarding_step": {
+            "anyOf": [
+              {
+                "enum": [
+                  "basics",
+                  "area",
+                  "value",
+                  "readiness",
+                  "first_plan",
+                  "done"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Onboarding Step"
           },
           "plans": {
             "items": {
@@ -1597,6 +1949,17 @@
             "default": "demo",
             "title": "Provider",
             "type": "string"
+          },
+          "readiness_complete": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Readiness Complete"
           },
           "request": {
             "anyOf": [
@@ -1843,6 +2206,24 @@
         "title": "MessageView",
         "type": "object"
       },
+      "NextStep": {
+        "additionalProperties": false,
+        "properties": {
+          "plan_id": {
+            "title": "Plan Id",
+            "type": "string"
+          },
+          "step": {
+            "$ref": "#/components/schemas/ScheduledStep"
+          }
+        },
+        "required": [
+          "plan_id",
+          "step"
+        ],
+        "title": "NextStep",
+        "type": "object"
+      },
       "NotificationAck": {
         "additionalProperties": false,
         "properties": {
@@ -1900,6 +2281,149 @@
           "status"
         ],
         "title": "NotificationView",
+        "type": "object"
+      },
+      "OnboardingArea": {
+        "additionalProperties": false,
+        "properties": {
+          "area": {
+            "enum": [
+              "RELATIONSHIPS",
+              "EDUCATION_CAREER",
+              "RECREATION",
+              "MIND_BODY_SPIRIT",
+              "DAILY_RESPONSIBILITIES"
+            ],
+            "title": "Area",
+            "type": "string"
+          },
+          "request_id": {
+            "format": "uuid",
+            "title": "Request Id",
+            "type": "string"
+          },
+          "step": {
+            "const": "area",
+            "title": "Step",
+            "type": "string"
+          }
+        },
+        "required": [
+          "request_id",
+          "step",
+          "area"
+        ],
+        "title": "OnboardingArea",
+        "type": "object"
+      },
+      "OnboardingBasics": {
+        "additionalProperties": false,
+        "properties": {
+          "display_name": {
+            "default": "",
+            "maxLength": 12,
+            "title": "Display Name",
+            "type": "string"
+          },
+          "request_id": {
+            "format": "uuid",
+            "title": "Request Id",
+            "type": "string"
+          },
+          "routine": {
+            "default": "",
+            "maxLength": 160,
+            "title": "Routine",
+            "type": "string"
+          },
+          "step": {
+            "const": "basics",
+            "title": "Step",
+            "type": "string"
+          }
+        },
+        "required": [
+          "request_id",
+          "step"
+        ],
+        "title": "OnboardingBasics",
+        "type": "object"
+      },
+      "OnboardingDraft": {
+        "additionalProperties": false,
+        "properties": {
+          "display_name": {
+            "default": "",
+            "maxLength": 12,
+            "title": "Display Name",
+            "type": "string"
+          },
+          "routine": {
+            "default": "",
+            "maxLength": 160,
+            "title": "Routine",
+            "type": "string"
+          }
+        },
+        "title": "OnboardingDraft",
+        "type": "object"
+      },
+      "OnboardingProfile": {
+        "additionalProperties": false,
+        "properties": {
+          "action_candidate": {
+            "default": "",
+            "maxLength": 160,
+            "title": "Action Candidate",
+            "type": "string"
+          },
+          "area": {
+            "enum": [
+              "RELATIONSHIPS",
+              "EDUCATION_CAREER",
+              "RECREATION",
+              "MIND_BODY_SPIRIT",
+              "DAILY_RESPONSIBILITIES"
+            ],
+            "title": "Area",
+            "type": "string"
+          },
+          "note": {
+            "default": "",
+            "maxLength": 500,
+            "title": "Note",
+            "type": "string"
+          },
+          "preference": {
+            "default": "",
+            "maxLength": 160,
+            "title": "Preference",
+            "type": "string"
+          },
+          "request_id": {
+            "format": "uuid",
+            "title": "Request Id",
+            "type": "string"
+          },
+          "step": {
+            "const": "profile",
+            "title": "Step",
+            "type": "string"
+          },
+          "value": {
+            "maxLength": 240,
+            "minLength": 1,
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "request_id",
+          "step",
+          "area",
+          "value"
+        ],
+        "title": "OnboardingProfile",
         "type": "object"
       },
       "OperationReceipt": {
@@ -2166,6 +2690,16 @@
             "default": false,
             "title": "Onboarding Complete",
             "type": "boolean"
+          },
+          "onboarding_draft": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OnboardingDraft"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "pet_name": {
             "default": "느루",
@@ -2546,6 +3080,17 @@
       "ScheduledStep": {
         "additionalProperties": false,
         "properties": {
+          "completion_criteria": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completion Criteria"
+          },
           "end": {
             "anyOf": [
               {
@@ -2557,9 +3102,31 @@
             ],
             "title": "End"
           },
+          "friction_score": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Friction Score"
+          },
           "id": {
             "title": "Id",
             "type": "string"
+          },
+          "is_mva": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Mva"
           },
           "minutes": {
             "title": "Minutes",
@@ -2948,6 +3515,18 @@
       "ValueProfile": {
         "additionalProperties": false,
         "properties": {
+          "action_candidate": {
+            "anyOf": [
+              {
+                "maxLength": 160,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Action Candidate"
+          },
           "age": {
             "anyOf": [
               {
@@ -4096,6 +4675,62 @@
         "summary": "Goal Return"
       }
     },
+    "/api/goals/world": {
+      "post": {
+        "operationId": "goal_world_api_goals_world_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EarthRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Goal World"
+      }
+    },
     "/api/intake": {
       "post": {
         "operationId": "intake_api_intake_post",
@@ -4206,6 +4841,81 @@
           }
         },
         "summary": "Notification Acks"
+      }
+    },
+    "/api/onboarding": {
+      "post": {
+        "operationId": "onboarding_api_onboarding_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "discriminator": {
+                  "mapping": {
+                    "area": "#/components/schemas/OnboardingArea",
+                    "basics": "#/components/schemas/OnboardingBasics",
+                    "profile": "#/components/schemas/OnboardingProfile"
+                  },
+                  "propertyName": "step"
+                },
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/OnboardingBasics"
+                  },
+                  {
+                    "$ref": "#/components/schemas/OnboardingArea"
+                  },
+                  {
+                    "$ref": "#/components/schemas/OnboardingProfile"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Onboarding"
       }
     },
     "/api/preferences": {

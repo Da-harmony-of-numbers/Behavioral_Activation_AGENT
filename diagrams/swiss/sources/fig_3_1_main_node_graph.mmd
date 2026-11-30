@@ -1,0 +1,68 @@
+---
+config:
+  flowchart:
+    curve: linear
+---
+graph TD;
+	__start__([__start__])
+	SafetyGuardNode(SafetyGuardNode)
+	ReadinessCheckNode(ReadinessCheckNode)
+	DetailRequestNode(DetailRequestNode)
+	DetailedPlanSubgraph(DetailedPlanSubgraph)
+	DetailDraftNode(DetailDraftNode)
+	StageRouterNode(StageRouterNode)
+	ScheduleContextNode(ScheduleContextNode)
+	HabitSetupNode(HabitSetupNode)
+	DailyMissionNode(DailyMissionNode)
+	ScheduleProposalNode(ScheduleProposalNode)
+	UserConfirmationNode(UserConfirmationNode)
+	PlanCommitNode(PlanCommitNode)
+	ReviewAndAdjustNode(ReviewAndAdjustNode)
+	__end__([__end__])
+	DailyMissionNode -.  schedule  .-> ScheduleProposalNode;
+	DailyMissionNode -.  end  .-> __end__;
+	DetailDraftNode -.  detail_input  .-> DetailRequestNode;
+	DetailDraftNode -.  confirm  .-> UserConfirmationNode;
+	DetailRequestNode -.  detail  .-> DetailedPlanSubgraph;
+	DetailRequestNode -.  stage  .-> StageRouterNode;
+	DetailRequestNode -.  end  .-> __end__;
+	DetailedPlanSubgraph --> DetailDraftNode;
+	HabitSetupNode -.  mission  .-> DailyMissionNode;
+	HabitSetupNode -.  end  .-> __end__;
+	PlanCommitNode -.  detail_input  .-> DetailRequestNode;
+	PlanCommitNode -.  schedule  .-> ScheduleProposalNode;
+	PlanCommitNode -.  end  .-> __end__;
+	ReadinessCheckNode -.  stage  .-> StageRouterNode;
+	ReadinessCheckNode -.  end  .-> __end__;
+	ReviewAndAdjustNode -.  mission  .-> DailyMissionNode;
+	ReviewAndAdjustNode -.  context  .-> ScheduleContextNode;
+	ReviewAndAdjustNode -.  end  .-> __end__;
+	SafetyGuardNode -.  readiness  .-> ReadinessCheckNode;
+	SafetyGuardNode -.  end  .-> __end__;
+	ScheduleContextNode -.  mission  .-> DailyMissionNode;
+	ScheduleContextNode -.  setup  .-> HabitSetupNode;
+	ScheduleContextNode -.  schedule  .-> ScheduleProposalNode;
+	ScheduleContextNode -.  end  .-> __end__;
+	ScheduleProposalNode -.  mission  .-> DailyMissionNode;
+	ScheduleProposalNode -.  context  .-> ScheduleContextNode;
+	ScheduleProposalNode -.  confirm  .-> UserConfirmationNode;
+	ScheduleProposalNode -.  end  .-> __end__;
+	StageRouterNode -.  mission  .-> DailyMissionNode;
+	StageRouterNode -.  detail_input  .-> DetailRequestNode;
+	StageRouterNode -.  setup  .-> HabitSetupNode;
+	StageRouterNode -.  review  .-> ReviewAndAdjustNode;
+	StageRouterNode -.  context  .-> ScheduleContextNode;
+	StageRouterNode -.  end  .-> __end__;
+	UserConfirmationNode -.  mission  .-> DailyMissionNode;
+	UserConfirmationNode -.  detail_input  .-> DetailRequestNode;
+	UserConfirmationNode -.  commit  .-> PlanCommitNode;
+	UserConfirmationNode -.  schedule  .-> ScheduleProposalNode;
+	UserConfirmationNode -.  end  .-> __end__;
+	__start__ --> SafetyGuardNode;
+	DetailRequestNode -.  detail_input  .-> DetailRequestNode;
+	HabitSetupNode -.  setup  .-> HabitSetupNode;
+	ReadinessCheckNode -.  readiness  .-> ReadinessCheckNode;
+	ScheduleContextNode -.  context  .-> ScheduleContextNode;
+	classDef default fill:#f2f0ff,line-height:1.2
+	classDef first fill-opacity:0
+	classDef last fill:#bfb6fc

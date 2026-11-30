@@ -36,7 +36,9 @@ export function Agenda({
       <View style={ui.between}>
         <View style={s.titleGroup}>
           <Icon name="agenda" color={colors.primary} />
-          <Text style={ui.heading}>나의 일정</Text>
+          <Text accessibilityRole="header" style={ui.heading}>
+            나의 일정
+          </Text>
         </View>
         {!empty && (
           <IconButton
@@ -77,7 +79,7 @@ export function Agenda({
               onPress={() => shiftDay(i - weekday)}
               style={({ pressed }) => [
                 s.day,
-                { minWidth: 32 * fontScale },
+                { minWidth: Math.max(44, 32 * fontScale) },
                 active && s.selected,
                 pressed && s.pressed,
               ]}
@@ -103,7 +105,7 @@ export function Agenda({
           </View>
           <Text style={ui.bodyStrong}>등록된 일정이 없어요</Text>
           <Text style={[ui.caption, s.center]}>
-            이미 약속이 있다면 그 시간에는 활동을 제안하지 않도록 표시해 두세요.
+            수업이나 약속 시간을 등록하면 다른 시간에 행동을 계획할 수 있어요.
           </Text>
           <Button
             variant="secondary"

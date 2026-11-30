@@ -14,7 +14,7 @@
       }
     },
     {
-      "id": "SafetyGuardNode",
+      "id": "ReadContext",
       "type": "runnable",
       "data": {
         "id": [
@@ -23,11 +23,11 @@
           "_runnable",
           "RunnableCallable"
         ],
-        "name": "SafetyGuardNode"
+        "name": "ReadContext"
       }
     },
     {
-      "id": "StageRouterNode",
+      "id": "StepBuilderAgent",
       "type": "runnable",
       "data": {
         "id": [
@@ -36,11 +36,11 @@
           "_runnable",
           "RunnableCallable"
         ],
-        "name": "StageRouterNode"
+        "name": "StepBuilderAgent"
       }
     },
     {
-      "id": "ValuesAndGoalsNode",
+      "id": "ValidateAllocation",
       "type": "runnable",
       "data": {
         "id": [
@@ -49,150 +49,7 @@
           "_runnable",
           "RunnableCallable"
         ],
-        "name": "ValuesAndGoalsNode"
-      }
-    },
-    {
-      "id": "ScheduleContextNode",
-      "type": "runnable",
-      "data": {
-        "id": [
-          "langgraph",
-          "_internal",
-          "_runnable",
-          "RunnableCallable"
-        ],
-        "name": "ScheduleContextNode"
-      }
-    },
-    {
-      "id": "TopicProposalNode",
-      "type": "runnable",
-      "data": {
-        "id": [
-          "langgraph",
-          "_internal",
-          "_runnable",
-          "RunnableCallable"
-        ],
-        "name": "TopicProposalNode"
-      }
-    },
-    {
-      "id": "TopicConfirmationNode",
-      "type": "runnable",
-      "data": {
-        "id": [
-          "langgraph",
-          "_internal",
-          "_runnable",
-          "RunnableCallable"
-        ],
-        "name": "TopicConfirmationNode"
-      }
-    },
-    {
-      "id": "ActivityPlannerNode",
-      "type": "runnable",
-      "data": {
-        "id": [
-          "langgraph",
-          "_internal",
-          "_runnable",
-          "RunnableCallable"
-        ],
-        "name": "ActivityPlannerNode"
-      }
-    },
-    {
-      "id": "ScheduleValidationNode",
-      "type": "runnable",
-      "data": {
-        "id": [
-          "langgraph",
-          "_internal",
-          "_runnable",
-          "RunnableCallable"
-        ],
-        "name": "ScheduleValidationNode"
-      }
-    },
-    {
-      "id": "ConstraintClarificationNode",
-      "type": "runnable",
-      "data": {
-        "id": [
-          "langgraph",
-          "_internal",
-          "_runnable",
-          "RunnableCallable"
-        ],
-        "name": "ConstraintClarificationNode"
-      }
-    },
-    {
-      "id": "UserConfirmationNode",
-      "type": "runnable",
-      "data": {
-        "id": [
-          "langgraph",
-          "_internal",
-          "_runnable",
-          "RunnableCallable"
-        ],
-        "name": "UserConfirmationNode"
-      }
-    },
-    {
-      "id": "ExecutionSupportNode",
-      "type": "runnable",
-      "data": {
-        "id": [
-          "langgraph",
-          "_internal",
-          "_runnable",
-          "RunnableCallable"
-        ],
-        "name": "ExecutionSupportNode"
-      }
-    },
-    {
-      "id": "ReviewAndAdjustNode",
-      "type": "runnable",
-      "data": {
-        "id": [
-          "langgraph",
-          "_internal",
-          "_runnable",
-          "RunnableCallable"
-        ],
-        "name": "ReviewAndAdjustNode"
-      }
-    },
-    {
-      "id": "ConversationNode",
-      "type": "runnable",
-      "data": {
-        "id": [
-          "langgraph",
-          "_internal",
-          "_runnable",
-          "RunnableCallable"
-        ],
-        "name": "ConversationNode"
-      }
-    },
-    {
-      "id": "ResponseNode",
-      "type": "runnable",
-      "data": {
-        "id": [
-          "langgraph",
-          "_internal",
-          "_runnable",
-          "RunnableCallable"
-        ],
-        "name": "ResponseNode"
+        "name": "ValidateAllocation"
       }
     },
     {
@@ -201,175 +58,19 @@
   ],
   "edges": [
     {
-      "source": "ActivityPlannerNode",
-      "target": "ResponseNode",
-      "data": "finish",
-      "conditional": true
+      "source": "ReadContext",
+      "target": "StepBuilderAgent"
     },
     {
-      "source": "ActivityPlannerNode",
-      "target": "ScheduleValidationNode",
-      "data": "validate",
-      "conditional": true
-    },
-    {
-      "source": "ConstraintClarificationNode",
-      "target": "ResponseNode",
-      "data": "finish",
-      "conditional": true
-    },
-    {
-      "source": "ConstraintClarificationNode",
-      "target": "ValuesAndGoalsNode",
-      "data": "prepare",
-      "conditional": true
-    },
-    {
-      "source": "ConversationNode",
-      "target": "ResponseNode"
-    },
-    {
-      "source": "ExecutionSupportNode",
-      "target": "ConstraintClarificationNode",
-      "data": "clarify",
-      "conditional": true
-    },
-    {
-      "source": "ExecutionSupportNode",
-      "target": "ResponseNode",
-      "data": "finish",
-      "conditional": true
-    },
-    {
-      "source": "ReviewAndAdjustNode",
-      "target": "ResponseNode",
-      "data": "finish",
-      "conditional": true
-    },
-    {
-      "source": "ReviewAndAdjustNode",
-      "target": "ValuesAndGoalsNode",
-      "data": "prepare",
-      "conditional": true
-    },
-    {
-      "source": "SafetyGuardNode",
-      "target": "StageRouterNode",
-      "data": "continue",
-      "conditional": true
-    },
-    {
-      "source": "SafetyGuardNode",
-      "target": "__end__",
-      "data": "end",
-      "conditional": true
-    },
-    {
-      "source": "ScheduleContextNode",
-      "target": "ActivityPlannerNode",
-      "data": "plan",
-      "conditional": true
-    },
-    {
-      "source": "ScheduleContextNode",
-      "target": "ConstraintClarificationNode",
-      "data": "clarify",
-      "conditional": true
-    },
-    {
-      "source": "ScheduleContextNode",
-      "target": "TopicProposalNode",
-      "data": "topic",
-      "conditional": true
-    },
-    {
-      "source": "ScheduleValidationNode",
-      "target": "ConstraintClarificationNode",
-      "data": "clarify",
-      "conditional": true
-    },
-    {
-      "source": "ScheduleValidationNode",
-      "target": "UserConfirmationNode",
-      "data": "confirm",
-      "conditional": true
-    },
-    {
-      "source": "StageRouterNode",
-      "target": "ConversationNode",
-      "data": "chat",
-      "conditional": true
-    },
-    {
-      "source": "StageRouterNode",
-      "target": "ReviewAndAdjustNode",
-      "data": "review",
-      "conditional": true
-    },
-    {
-      "source": "StageRouterNode",
-      "target": "ValuesAndGoalsNode",
-      "data": "plan",
-      "conditional": true
-    },
-    {
-      "source": "TopicConfirmationNode",
-      "target": "ActivityPlannerNode",
-      "data": "plan",
-      "conditional": true
-    },
-    {
-      "source": "TopicConfirmationNode",
-      "target": "ResponseNode",
-      "data": "finish",
-      "conditional": true
-    },
-    {
-      "source": "TopicProposalNode",
-      "target": "TopicConfirmationNode"
-    },
-    {
-      "source": "UserConfirmationNode",
-      "target": "ActivityPlannerNode",
-      "data": "plan",
-      "conditional": true
-    },
-    {
-      "source": "UserConfirmationNode",
-      "target": "ExecutionSupportNode",
-      "data": "commit",
-      "conditional": true
-    },
-    {
-      "source": "UserConfirmationNode",
-      "target": "ResponseNode",
-      "data": "finish",
-      "conditional": true
-    },
-    {
-      "source": "ValuesAndGoalsNode",
-      "target": "ConstraintClarificationNode",
-      "data": "clarify",
-      "conditional": true
-    },
-    {
-      "source": "ValuesAndGoalsNode",
-      "target": "ResponseNode",
-      "data": "finish",
-      "conditional": true
-    },
-    {
-      "source": "ValuesAndGoalsNode",
-      "target": "ScheduleContextNode",
-      "data": "schedule",
-      "conditional": true
+      "source": "StepBuilderAgent",
+      "target": "ValidateAllocation"
     },
     {
       "source": "__start__",
-      "target": "SafetyGuardNode"
+      "target": "ReadContext"
     },
     {
-      "source": "ResponseNode",
+      "source": "ValidateAllocation",
       "target": "__end__"
     }
   ]

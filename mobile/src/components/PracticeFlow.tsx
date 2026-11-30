@@ -278,7 +278,9 @@ export function FirstActionCard({
   const facts = waiting.scene_facts;
   return (
     <Card>
-      <Text style={ui.heading}>첫 과업 확인</Text>
+      <Text accessibilityRole="header" style={ui.heading}>
+        첫 과업 확인
+      </Text>
       {facts &&
         (
           [
@@ -347,7 +349,7 @@ export function FirstActionCard({
           )}
         </>
       )}
-      <Text style={ui.caption}>예상 {draft.minutes}분</Text>
+      <Text style={ui.body}>걸리는 시간 · 약 {draft.minutes}분</Text>
       <ActionRow>
         <Button
           label="이 행동으로 계획 보기"
@@ -414,6 +416,7 @@ export function NextPractice({
   const [minutes, setMinutes] = useState(current.minutes);
   const [timing, setTiming] = useState(() => initialTiming(plan.cue ?? '', current.start));
   const [editing, setEditing] = useState(false);
+  const [smaller, setSmaller] = useState(false);
   const {
     draft: readiness,
     update: setReadiness,
@@ -443,12 +446,20 @@ export function NextPractice({
             decide('replan', { next_day: day, start_at: startAt(day, previousTiming) })
           }
         />
-        <Button label="행동 바꾸기" variant="secondary" onPress={() => setEditing(true)} />
+        <Button
+          label="행동 바꾸기"
+          variant="secondary"
+          onPress={() => {
+            setEditing(true);
+            setSmaller(false);
+          }}
+        />
         <Button
           label="더 작게 해보기"
           variant="ghost"
           onPress={() => {
             setEditing(true);
+            setSmaller(true);
             setMinutes(Math.max(1, Math.floor(current.minutes / 2)));
           }}
         />
@@ -468,6 +479,7 @@ export function NextPractice({
             onPress={() =>
               decide('replan', {
                 next_day: day,
+                smaller,
                 action: action.trim(),
                 cue: timing.cue.trim(),
                 start_at: startAt(day, timing),

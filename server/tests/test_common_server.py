@@ -3,8 +3,9 @@ from uuid import uuid4
 
 import httpx
 import pytest
+from standalone import AppReader, confirmed_activity
 
-from app.config import Settings
+from app.core.config import Settings
 from app.main import create_app
 
 
@@ -21,7 +22,9 @@ async def harness(tmp_path):
     ):
         credentials = (await client.post("/api/sessions")).json()
         client.headers["Authorization"] = "Bearer " + credentials["access_token"]
-        yield app.state.service, client, credentials
+        container = app.state.container
+        service = SimpleNamespace(container=container, db=AppReader(container.database))
+        yield service, client, credentials
 
 
 @pytest.mark.parametrize(
@@ -97,9 +100,6 @@ async def test_risk_input_keeps_shared_support_path(harness):
 async def test_existing_approved_plan_completion_is_preserved(harness):
     service, client, credentials = harness
     sid = credentials["session_id"]
-    context = SimpleNamespace(
-        session_id=sid, request_id=rid(), new_plan_id=rid(), thread_id="legacy-fixture"
-    )
     proposal = {
         "primary": {
             "title": "물 마시기",
@@ -112,10 +112,7 @@ async def test_existing_approved_plan_completion_is_preserved(harness):
         },
         "alternatives": [],
     }
-    # Seed a previously approved record through existing storage operations.
-    reference = service.store.save_draft(context, service.store.context(sid), proposal)
-    context.request_id = rid()
-    service.store.confirm(context, service.store.context(sid), {**reference, "decision": "approve"})
+    reference = confirmed_activity(service.container, sid, proposal)
     event = {"event_id": rid(), "kind": "complete", "source": "app", **reference}
     first = await client.post("/api/events", json=event)
     assert first.status_code == 200, first.text
