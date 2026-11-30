@@ -288,7 +288,7 @@ export function WorldDashboard({ growth = false }: { growth?: boolean }) {
               <Text style={ui.heading}>광장의 변화</Text>
               <Text style={ui.body}>
                 {world?.departed_on
-                  ? `${world.departed_on}에 출발을 정했어요. 다음 세계를 준비하고 있어요.`
+                  ? `출발을 정한 날 · ${world.departed_on}`
                   : stage === 3
                     ? '광장의 세 가지 변화를 모두 만났어요. 다음 여정 표지에서 출발할 수 있어요.'
                     : `다음 실천일에 만날 변화 · ${discoveries[stage]}`}

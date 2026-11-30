@@ -1,0 +1,7 @@
+# 프로젝트 도구. OAuth 자격 증명은 각 팀원의 Codex에 보관합니다.
+[mcp_servers.mobbin]
+url = "https://api.mobbin.com/mcp"
+
+[mcp_servers.playwright]
+command = "npx"
+args = ["-y", "@playwright/mcp@0.0.86", "--isolated", "--headless"]

@@ -117,7 +117,7 @@ export function PlazaPanel({
     const frame = requestAnimationFrame(() => {
       lastPlayed.current = change;
       if (motion && ready) {
-        setAnimation(world?.departed_on ? 4 : (world?.stage ?? 0));
+        setAnimation(!earth && world?.departed_on ? 4 : (world?.stage ?? 0));
         setAnimatedChange(change);
       }
       acknowledge(change);
@@ -127,6 +127,7 @@ export function PlazaPanel({
     change,
     world?.stage,
     world?.departed_on,
+    earth,
     focused,
     foreground,
     active,
