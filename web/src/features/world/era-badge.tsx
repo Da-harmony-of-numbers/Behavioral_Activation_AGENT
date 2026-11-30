@@ -1,7 +1,7 @@
 import { Icon, type IconName } from '@/components/ui/icon'
 import { Progress } from '@/components/ui/progress'
 import type { WorldProgress } from '@/features/game/schemas'
-import { eraProgress } from './progress'
+import { useEraView } from './dev-era'
 import type { EraId } from './schemas'
 
 const eraIcons: Record<EraId, IconName> = {
@@ -10,12 +10,19 @@ const eraIcons: Record<EraId, IconName> = {
   medieval: 'eraMedieval',
   industrial: 'eraIndustrial',
   modern: 'eraModern',
+  information: 'eraInformation',
+  atomic: 'eraAtomic',
   space: 'eraSpace',
+  orbit: 'eraOrbit',
+  moon: 'eraMoon',
+  mars: 'eraMars',
+  stars: 'eraStars',
+  edge: 'eraEdge',
 }
 
 /** 지금 시대와 진행도. 세계를 가리지 않게 작게 보여준다. */
 export function EraBadge({ world }: { world: WorldProgress }) {
-  const { era, percent } = eraProgress(world)
+  const { era, percent, preview } = useEraView(world)
   const { completed, required } = world
   return (
     <div className="surface-glass flex min-h-11 min-w-0 items-center gap-2.5 rounded-full py-1 pr-5 pl-3">
@@ -29,9 +36,11 @@ export function EraBadge({ world }: { world: WorldProgress }) {
         <p className="flex gap-2 text-base leading-tight">
           <span className="truncate">{era.name}</span>
           <span className="shrink-0 text-ink-soft">
-            {required === null
-              ? `${completed}번`
-              : `${Math.min(completed, required)} / ${required}`}
+            {preview
+              ? '미리보기'
+              : required === null
+                ? `${completed}번`
+                : `${Math.min(completed, required)} / ${required}`}
           </span>
         </p>
         <Progress

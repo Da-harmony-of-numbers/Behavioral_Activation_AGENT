@@ -5,6 +5,7 @@ import type { Item, Palette } from '../schemas'
 import { Actor } from './actor'
 import { Fire, Smoke } from './effects'
 import { KitModel, KitStack } from './kit-model'
+import { Launch } from './launch'
 import { LoadIn } from './load-in'
 import {
   buildRotor,
@@ -116,23 +117,46 @@ export function WorldItem({ item, palette, appearAfter, still }: WorldItemProps)
   return (
     <group
       ref={root}
-      position={[item.at[0], item.type === 'model' ? item.lift : 0, item.at[1]]}
+      position={[
+        item.at[0],
+        item.type === 'model' || item.type === 'block' || item.type === 'part' ? item.lift : 0,
+        item.at[1],
+      ]}
       rotation-y={'face' in item ? MathUtils.degToRad(item.face) : 0}
       scale={Number.isFinite(age.current) ? 0.001 : 1}
     >
       <Suspense fallback={null}>
         {item.type === 'model' && (
           <LoadIn still={still}>
-            <KitModel item={item} grade={grade} />
+            {item.launch ? (
+              <Launch part={item.launch} palette={palette} still={still}>
+                <KitModel item={item} grade={grade} />
+              </Launch>
+            ) : (
+              <KitModel item={item} grade={grade} />
+            )}
           </LoadIn>
         )}
         {(item.type === 'stack' || item.type === 'block') && (
           <LoadIn still={still}>
-            <KitStack item={item} grade={grade} />
+            {item.type === 'block' && item.launch ? (
+              <Launch part={item.launch} palette={palette} still={still}>
+                <KitStack item={item} grade={grade} />
+              </Launch>
+            ) : (
+              <KitStack item={item} grade={grade} />
+            )}
           </LoadIn>
         )}
         {item.type === 'fire' && <Fire size={item.size} palette={palette} still={still} />}
-        {isStructure(item) && <Structure item={item} palette={palette} still={still} />}
+        {isStructure(item) &&
+          (item.type === 'part' && item.launch ? (
+            <Launch part={item.launch} palette={palette} still={still}>
+              <Structure item={item} palette={palette} still={still} />
+            </Launch>
+          ) : (
+            <Structure item={item} palette={palette} still={still} />
+          ))}
       </Suspense>
     </group>
   )

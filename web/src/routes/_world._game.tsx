@@ -22,8 +22,11 @@ import { RecordsList } from '@/features/records/records-list'
 import { HelpButton } from '@/features/support/help-button'
 import { SupportCard } from '@/features/support/support-card'
 import { useSupportFirst } from '@/features/support/use-support-first'
+import { useEraView } from '@/features/world/dev-era'
+import { DevEraControls } from '@/features/world/dev-era-controls'
 import { EraBadge } from '@/features/world/era-badge'
-import { eraProgress } from '@/features/world/progress'
+import { hasVessel } from '@/features/world/progress'
+import { playLaunch, useWorldStore } from '@/features/world/world-store'
 
 export const Route = createFileRoute('/_world/_game')({
   loader: async ({ context }) => {
@@ -53,7 +56,7 @@ function GameScreen({ game }: { game: Game }) {
   const navigate = Route.useNavigate()
   const path = useLocation({ select: (location) => location.pathname })
   const { world, stage, support, player } = game
-  const { era, unlocked } = eraProgress(world)
+  const { era, unlocked } = useEraView(world)
   const close = () => void navigate({ to: '/' })
 
   useSupportFirst(support)
@@ -101,6 +104,12 @@ function GameScreen({ game }: { game: Game }) {
             <GrowthPanel
               world={support.hold ? { ...world, departureReady: false } : world}
               built={era.upgrades.slice(0, unlocked).map((upgrade) => upgrade.name)}
+              beforeDepart={async () => {
+                // 시트를 닫아 세계가 보이게 한 뒤, 우주선이 있으면 날려 보내고 떠난다.
+                await navigate({ to: '/' })
+                await playLaunch(hasVessel(era, unlocked))
+              }}
+              afterDepart={() => useWorldStore.getState().setLaunching(false)}
             />
             <Button variant="secondary" block asChild>
               <Link to="/profile">
@@ -108,6 +117,18 @@ function GameScreen({ game }: { game: Game }) {
               </Link>
             </Button>
             <DevReset />
+            <DevEraControls
+              current={world.number}
+              onLaunch={
+                hasVessel(era, unlocked)
+                  ? async () => {
+                      await navigate({ to: '/' })
+                      await playLaunch(true)
+                      useWorldStore.getState().setLaunching(false)
+                    }
+                  : undefined
+              }
+            />
           </GameSheet>
         ) : path === '/profile' ? (
           <GameSheet

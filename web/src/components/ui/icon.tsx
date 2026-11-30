@@ -62,10 +62,42 @@ const icons = {
     main: 'M5 15H27V30H20V20H12V30H5Z',
     accent: 'M16 3 30 15H2ZM12 20H20V30H12Z',
   },
+  /** 정보: 노트북 */
+  eraInformation: { accent: 'M5 4H27V20H5Z', main: 'M5 20H27L30 27H2Z' },
+  /** 원자: 냉각탑과 수증기 */
+  eraAtomic: {
+    main: 'M9 10H23L21 18 24 30H8L11 18Z',
+    accent: 'M9 10 12 4 16 7 20 3 23 10Z',
+  },
   /** 우주: 로켓 */
   eraSpace: {
     accent: 'M16 2V23H10V11ZM22 15 28 24V28L22 23Z',
     main: 'M16 2 22 11V23H16ZM10 15V23L4 28V24ZM12 23H20L16 30Z',
+  },
+  /** 궤도 정거장: 몸체와 양쪽 태양 전지판 */
+  eraOrbit: {
+    accent: 'M2 9H10V23H2ZM22 9H30V23H22Z',
+    main: 'M10 13H22V19H10ZM15 4H17V13H15Z',
+  },
+  /** 붉은 행성: 가운데를 가로지르는 먼지 띠 */
+  eraMars: {
+    main: 'M11 3H21L29 11V14H3V11ZM3 18H29V21L21 29H11L3 21Z',
+    accent: 'M3 14H29V18H3Z',
+  },
+  /** 별 사이 항해: 네 갈래로 빛나는 별 */
+  eraStars: {
+    main: 'M16 2V30L13 19 2 16 13 13Z',
+    accent: 'M16 2 19 13 30 16 19 19 16 30Z',
+  },
+  /** 우주 끝을 향해: 위로 나아가는 우주선과 꼬리 불빛 */
+  eraEdge: {
+    main: 'M4 24 16 2 28 24 16 18Z',
+    accent: 'M4 24 16 18 28 24 16 30Z',
+  },
+  /** 달 궤도: 빛을 받은 반쪽과 그늘진 반쪽 */
+  eraMoon: {
+    main: 'M11 3H16V29H11L3 21V11Z',
+    accent: 'M16 3H21L29 11V21L21 29H16Z',
   },
 } satisfies Record<string, { main: string; accent: string }>
 
