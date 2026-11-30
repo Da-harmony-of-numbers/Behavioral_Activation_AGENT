@@ -3,7 +3,9 @@ import { ScreenFrame } from '@/components/game/screen-frame'
 import { Button } from '@/components/ui/button'
 import { RadioGroup, RadioItem } from '@/components/ui/radio-group'
 import { eras } from './eras'
+import { hasVessel } from './progress'
 import { type EraId, eraIdSchema } from './schemas'
+import { playLaunch, useWorldStore } from './world-store'
 import { WorldView } from './world-view'
 
 type EraLabProps = {
@@ -60,6 +62,19 @@ export function EraLab({ eraId, step, bare, onChange }: EraLabProps) {
                   다음
                 </Button>
               </div>
+              {hasVessel(era, unlocked) && (
+                <Button
+                  variant="secondary"
+                  block
+                  tilt={false}
+                  onClick={async () => {
+                    await playLaunch(true)
+                    useWorldStore.getState().setLaunching(false)
+                  }}
+                >
+                  발사 보기
+                </Button>
+              )}
             </Panel>
           )
         }

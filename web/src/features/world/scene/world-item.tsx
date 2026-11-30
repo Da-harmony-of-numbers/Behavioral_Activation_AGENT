@@ -5,6 +5,7 @@ import type { Item, Palette } from '../schemas'
 import { Actor } from './actor'
 import { Fire, Smoke } from './effects'
 import { KitModel, KitStack } from './kit-model'
+import { Launch } from './launch'
 import { LoadIn } from './load-in'
 import {
   buildRotor,
@@ -123,7 +124,13 @@ export function WorldItem({ item, palette, appearAfter, still }: WorldItemProps)
       <Suspense fallback={null}>
         {item.type === 'model' && (
           <LoadIn still={still}>
-            <KitModel item={item} grade={grade} />
+            {item.launch ? (
+              <Launch part={item.launch} palette={palette} still={still}>
+                <KitModel item={item} grade={grade} />
+              </Launch>
+            ) : (
+              <KitModel item={item} grade={grade} />
+            )}
           </LoadIn>
         )}
         {(item.type === 'stack' || item.type === 'block') && (

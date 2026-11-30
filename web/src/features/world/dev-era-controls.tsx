@@ -6,7 +6,13 @@ import { useDevEra } from './dev-era'
 import { eras } from './eras'
 
 /** 개발할 때만 보인다. 저장된 진행도는 그대로 두고 화면에 보이는 시대만 앞뒤로 넘긴다. */
-export function DevEraControls({ current }: { current: number }) {
+type DevEraControlsProps = {
+  current: number
+  /** 지금 보이는 시대에 우주선이 있을 때만 준다. 떠나지 않고 발사 연출만 본다. */
+  onLaunch?: () => void
+}
+
+export function DevEraControls({ current, onLaunch }: DevEraControlsProps) {
   const enabled = useDevEra((s) => s.enabled)
   const number = useDevEra((s) => s.number)
   const setEnabled = useDevEra((s) => s.setEnabled)
@@ -54,6 +60,11 @@ export function DevEraControls({ current }: { current: number }) {
               <Icon name="next" tone="paper" />
             </Button>
           </div>
+          {onLaunch && (
+            <Button variant="secondary" block tilt={false} onClick={onLaunch}>
+              발사 연출 보기
+            </Button>
+          )}
           <Button
             variant="ghost"
             block

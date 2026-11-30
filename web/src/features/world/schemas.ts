@@ -25,6 +25,11 @@ export const itemSchema = z.discriminatedUnion('type', [
     face,
     lift: z.number().default(0),
     overlay,
+    /**
+     * 다음 시대로 떠날 때 함께 날아오르는 우주선의 조각. engine 조각 아래에서 불꽃이 나온다.
+     * 조각마다 따로 놓아서 실천할 때마다 한 단씩 쌓아 올린다.
+     */
+    launch: z.enum(['engine', 'body']).optional(),
   }),
   /** 여러 모델을 아래부터 쌓은 탑이나 로켓. size는 전체 높이다. */
   z.object({
@@ -233,7 +238,7 @@ export const model = (
   at: At,
   size: number,
   faceDegrees = 0,
-  rest: { lift?: number; overlay?: boolean } = {},
+  rest: { lift?: number; overlay?: boolean; launch?: 'engine' | 'body' } = {},
 ): ItemInput => ({ type: 'model', model: id, at, size, face: faceDegrees, ...rest })
 
 export const tree = (at: At, size: number, kind: 'round' | 'pine' = 'round'): ItemInput => ({

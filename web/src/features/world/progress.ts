@@ -1,4 +1,11 @@
 import { eras } from './eras'
+import type { Era } from './schemas'
+
+/** 지금까지 생긴 것 중에 다음 시대로 떠날 때 날아오를 우주선 조각이 있는가 */
+export const hasVessel = (era: Era, unlocked: number) =>
+  era.upgrades
+    .slice(0, unlocked)
+    .some((upgrade) => upgrade.items.some((item) => item.type === 'model' && item.launch))
 
 type Progress = { number: number; completed: number; required: number | null }
 
