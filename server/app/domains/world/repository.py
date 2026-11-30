@@ -1,5 +1,5 @@
 class PlazaRepository:
-    """goals.db: world_origins and world_practice_days."""
+    """goals.db: world_origins, world_practice_days and world_departures."""
 
     def ensure_origin(self, db, user):
         db.execute("INSERT OR IGNORE INTO world_origins VALUES(?,1,1,0)", (user,))
@@ -20,8 +20,20 @@ class PlazaRepository:
         ).fetchone()
         return row["day"] if row else None
 
+    def add_departure(self, db, user, place, day, practice_days):
+        db.execute(
+            "INSERT OR IGNORE INTO world_departures VALUES(?,?,?,?)",
+            (user, place, day, practice_days),
+        )
+
+    def departed_on(self, db, user):
+        row = db.execute(
+            "SELECT departed_on FROM world_departures WHERE user=?", (user,)
+        ).fetchone()
+        return row["departed_on"] if row else None
+
     def erase(self, db, user):
-        for table in ["world_practice_days", "world_origins"]:
+        for table in ["world_departures", "world_practice_days", "world_origins"]:
             db.execute(f"DELETE FROM {table} WHERE user=?", (user,))
 
 

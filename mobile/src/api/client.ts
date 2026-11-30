@@ -28,6 +28,7 @@ export type RequestBody =
   | Schema['GoalExperienceRequest']
   | Schema['GoalCalendarRequest']
   | Schema['EarthRequest']
+  | Schema['GoalDepartureRequest']
   | Schema['SupportReturnRequest'];
 
 export const API_URL: string =

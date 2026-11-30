@@ -40,6 +40,10 @@ def create_worlds(db):
         xp_stage INTEGER NOT NULL)""")
     db.execute("""CREATE TABLE IF NOT EXISTS world_practice_days(
         sequence INTEGER PRIMARY KEY, user TEXT NOT NULL, day TEXT NOT NULL, UNIQUE(user, day))""")
+    # The first confirmed plaza departure wins. Later worlds continue from this record.
+    db.execute("""CREATE TABLE IF NOT EXISTS world_departures(
+        user TEXT PRIMARY KEY, place TEXT NOT NULL, departed_on TEXT NOT NULL,
+        practice_days INTEGER NOT NULL)""")
     _add_missing_origins(db)
     db.execute("""CREATE TABLE IF NOT EXISTS earth_voyages(
         user TEXT, number INTEGER, zone TEXT NOT NULL, origin TEXT, anchor TEXT,

@@ -1,11 +1,29 @@
 /* eslint-disable react-hooks/immutability, react/no-unknown-property -- Fiber owns this imperative camera and cloned Three.js scene. JSX properties belong to its renderer. */
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { OrthographicCamera, Raycaster, Vector2, type Object3D } from 'three';
+import {
+  Euler,
+  type Mesh,
+  type MeshStandardMaterial,
+  OrthographicCamera,
+  Raycaster,
+  Vector2,
+  Vector3,
+  type Object3D,
+} from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { loadModel } from './loadModel';
 import type { Destination, SceneProps } from './types';
 
+// Marker geometry is baked in plaza coordinates. Its sway pivots on the post's foot.
+const markerFoot = new Vector3(6.2, 0.03, 1.6);
+const sway = new Euler();
+const swing = new Vector3();
+function tilt(marker: Object3D, angle: number) {
+  sway.set(0, 0, angle);
+  marker.rotation.copy(sway);
+  marker.position.copy(markerFoot).sub(swing.copy(markerFoot).applyEuler(sway));
+}
 // All instances share immutable geometry. Each mounted canvas owns its transforms.
 let cached: Promise<Object3D> | undefined;
 function town() {
@@ -22,6 +40,7 @@ function Town({
   model,
   stage,
   animation,
+  departed,
   picker,
   onReady,
   onFailure,
@@ -35,17 +54,23 @@ function Town({
   }, [gl, onFailure]);
   const elapsed = useRef(0);
   const running = useRef(false);
-  const parts = useMemo(
-    () => ({
+  const parts = useMemo(() => {
+    const marker = root.getObjectByName('Marker') as Mesh;
+    // The town shares one material. The marker gets its own so only it can glow.
+    const glow = (marker.material as MeshStandardMaterial).clone();
+    glow.emissive.set('#ffb54a');
+    glow.emissiveIntensity = 0;
+    marker.material = glow;
+    return {
       cat: root.getObjectByName('Cat')!,
       tram: root.getObjectByName('Tram')!,
       tree: root.getObjectByName('NewTree')!,
       window: root.getObjectByName('WindowGlow')!,
       stop: root.getObjectByName('StopGlow')!,
-      marker: root.getObjectByName('Marker')!,
-    }),
-    [root],
-  );
+      marker,
+      glow,
+    };
+  }, [root]);
   useLayoutEffect(() => {
     if (!(camera as OrthographicCamera).isOrthographicCamera || !size.width || !size.height) return;
     const cam = camera as OrthographicCamera;
@@ -72,6 +97,7 @@ function Town({
         Stop: 'stop',
         StopGlow: 'stop',
         Tram: 'stop',
+        Marker: 'marker',
       };
       return target[hit.object.name] ?? null;
     };
@@ -88,19 +114,26 @@ function Town({
     parts.tree.visible = stage >= 3;
     parts.marker.visible = stage >= 3;
     elapsed.current = 0;
-    running.current = animation === stage && animation > 0;
+    const farewell = animation === 4 && stage === 3 && departed;
+    running.current = farewell || (animation === stage && animation > 0);
+    tilt(parts.marker, 0);
+    parts.glow.emissiveIntensity = departed && !farewell ? 0.55 : 0;
     parts.cat.position.x = running.current && animation === 1 ? -1.55 : -0.25;
     parts.cat.position.y = 0.11;
     parts.tram.position.x = running.current && animation === 2 ? -5.4 : 2.6;
     parts.tree.scale.setScalar(running.current && animation === 3 ? 0.45 : 1);
     invalidate();
-  }, [stage, animation, parts, invalidate]);
+  }, [stage, animation, departed, parts, invalidate]);
   useFrame((_, dt) => {
     if (!running.current) return;
     elapsed.current += Math.min(0.08, dt);
-    const progress = Math.min(1, elapsed.current / (animation === 2 ? 3.2 : 1.55));
+    const duration = { 1: 1.55, 2: 3.2, 3: 1.55, 4: 1.8 }[animation as 1 | 2 | 3 | 4];
+    const progress = Math.min(1, elapsed.current / duration);
     const eased = progress * progress * (3 - 2 * progress);
-    if (animation === 1) {
+    if (animation === 4) {
+      tilt(parts.marker, 0.14 * Math.sin(progress * Math.PI * 4) * (1 - progress));
+      parts.glow.emissiveIntensity = 0.55 * eased;
+    } else if (animation === 1) {
       parts.cat.position.x = -1.55 + 1.3 * eased;
       parts.cat.position.y =
         0.11 + 0.06 * Math.abs(Math.sin(progress * Math.PI * 5)) * (1 - progress);

@@ -59,6 +59,13 @@ class WorldService:
                 raise Conflict("WORLD_DEPARTURE_UNAVAILABLE")
             receipt.finish(db)
 
+    async def depart_plaza(self, sid: str, payload: dict, receipt: GoalReceipt):
+        # The departure and its response share one transaction.
+        with self.goals.tx() as db:
+            if not self.plaza.depart(db, sid, payload["local_day"]):
+                raise Conflict("DEPARTURE_LOCKED")
+            receipt.finish(db)
+
     def overview(self, sid: str) -> dict:
         return {
             "world": self.plaza.snapshot(self.goals.connection, sid),

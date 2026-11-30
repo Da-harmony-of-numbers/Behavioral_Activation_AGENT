@@ -31,6 +31,7 @@ export function WorldDashboard({ growth = false }: { growth?: boolean }) {
     seenWorldChange,
     updateSeenWorld,
     completionPending,
+    goalDepart,
   } = useSession();
   const profile = settings.value_profile;
   const workspace = state?.goal_workspace;
@@ -40,7 +41,7 @@ export function WorldDashboard({ growth = false }: { growth?: boolean }) {
   const earth = workspace?.earth;
   const [legacy, setLegacy] = useState(false);
   const visibleEarth = legacy ? null : earth;
-  const [open, setOpen] = useState<'house' | 'cat' | null>(null);
+  const [open, setOpen] = useState<Exclude<Destination, 'stop'> | null>(null);
   const [exploring, setExploring] = useState(false);
   const acknowledge = useCallback(
     (id: string) => updateSeenWorld({ change: id }),
@@ -136,12 +137,44 @@ export function WorldDashboard({ growth = false }: { growth?: boolean }) {
       )}
       <Sheet
         title={
-          open === 'cat' ? (visibleEarth ? '해안의 탐사 동료' : '광장의 고양이') : '오늘의 행동'
+          {
+            cat: visibleEarth ? '해안의 탐사 동료' : '광장의 고양이',
+            marker: '다음 여정 표지',
+            house: '오늘의 행동',
+          }[open ?? 'house']
         }
         visible={!!open && !state?.support_hold}
         onClose={() => setOpen(null)}
       >
-        {open === 'cat' ? (
+        {open === 'marker' ? (
+          world?.departed_on ? (
+            <>
+              <Text style={ui.heading}>다음 세계를 준비하고 있어요</Text>
+              <Text style={ui.body}>
+                {world.departed_on}에 출발을 정했어요. 다음 세계가 열리면 이 출발 기록에서 이어서
+                시작해요. 그동안 광장은 지금 모습 그대로 둘러볼 수 있어요.
+              </Text>
+              <Button label="광장으로 돌아가기" variant="secondary" onPress={() => setOpen(null)} />
+            </>
+          ) : (
+            <>
+              <Text style={ui.heading}>다음 여정이 열렸어요</Text>
+              <Text style={ui.body}>
+                함께한 실천일 {world?.practice_days ?? 0}일로 이 마을을 떠날 항로가 열렸어요.
+                출발해도 고양이와 광장의 불빛은 그대로 남아요.
+              </Text>
+              <Button
+                label="출발"
+                disabled={!!unavailable}
+                onPress={async () => {
+                  // Close the sheet so the farewell plays on the plaza, not behind it.
+                  if (await goalDepart()) setOpen(null);
+                }}
+              />
+              <Button label="여기 더 머물기" variant="ghost" onPress={() => setOpen(null)} />
+            </>
+          )
+        ) : open === 'cat' ? (
           <Text style={ui.body}>
             {visibleEarth
               ? visibleEarth.companion_day +
@@ -254,9 +287,11 @@ export function WorldDashboard({ growth = false }: { growth?: boolean }) {
             <Card>
               <Text style={ui.heading}>광장의 변화</Text>
               <Text style={ui.body}>
-                {stage === 3
-                  ? '광장의 세 가지 변화를 모두 만났어요.'
-                  : `다음 실천일에 만날 변화 · ${discoveries[stage]}`}
+                {world?.departed_on
+                  ? `${world.departed_on}에 출발을 정했어요. 다음 세계를 준비하고 있어요.`
+                  : stage === 3
+                    ? '광장의 세 가지 변화를 모두 만났어요. 다음 여정 표지에서 출발할 수 있어요.'
+                    : `다음 실천일에 만날 변화 · ${discoveries[stage]}`}
               </Text>
               <View style={styles.track}>
                 <View style={[styles.fill, { width: `${(stage / 3) * 100}%` }]} />

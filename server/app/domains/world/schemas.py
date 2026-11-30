@@ -1,3 +1,4 @@
+from datetime import date
 from typing import Literal
 
 from pydantic import Field
@@ -12,6 +13,7 @@ class PlazaWorld(Model):
     practice_days: int
     stage: Literal[0, 1, 2, 3]
     cat_found_on: str | None
+    departed_on: str | None = None
     change_id: str
 
 
@@ -52,6 +54,11 @@ class EarthWorld(Model):
     legacy_available: bool
     carried_title: str | None
     archives: list[EarthArchive]
+
+
+class GoalDepartureRequest(Model):
+    request_id: str = Field(min_length=1, max_length=100)
+    local_day: date
 
 
 class EarthRequest(Model):

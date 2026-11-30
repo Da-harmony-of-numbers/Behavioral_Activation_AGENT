@@ -12,7 +12,7 @@ import {
 import { AccessibilityInfo, AppState, Image, StyleSheet, Text, View } from 'react-native';
 import PlazaTouch from './PlazaTouch';
 import { Button } from '../components/ui';
-import type { World, Destination, Pick } from './types';
+import type { World, Destination, Motion, Pick } from './types';
 
 import { landscape, type Earth } from './earthArt';
 const EarthCanvas = lazy(() => import('./EarthCanvas'));
@@ -58,7 +58,7 @@ export function PlazaPanel({
   const [osReduced, setOsReduced] = useState<boolean | null>(null);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
-  const [animation, setAnimation] = useState<World['stage']>(0);
+  const [animation, setAnimation] = useState<Motion>(0);
   const [animatedChange, setAnimatedChange] = useState('');
   const change = earth ? 'earth-' + earth.number + '-' + earth.stage : world?.change_id;
   const art = earth ? landscape(earth.number, earth.stage) : null;
@@ -117,7 +117,7 @@ export function PlazaPanel({
     const frame = requestAnimationFrame(() => {
       lastPlayed.current = change;
       if (motion && ready) {
-        setAnimation(world?.stage ?? 0);
+        setAnimation(world?.departed_on ? 4 : (world?.stage ?? 0));
         setAnimatedChange(change);
       }
       acknowledge(change);
@@ -126,6 +126,7 @@ export function PlazaPanel({
   }, [
     change,
     world?.stage,
+    world?.departed_on,
     focused,
     foreground,
     active,
@@ -188,6 +189,7 @@ export function PlazaPanel({
                   <Canvas
                     stage={stage}
                     animation={motion ? animation : 0}
+                    departed={!!world?.departed_on}
                     picker={picker}
                     onReady={loaded}
                     onFailure={failure}
@@ -210,6 +212,7 @@ export function PlazaPanel({
           <Text style={styles.eyebrow}>
             {earth ? (earth.number === 1 ? '원시 지구' : '다음 행성') : '세계'}{' '}
             {String(earth?.number ?? world?.voyage ?? 1).padStart(2, '0')}
+            {!earth && world?.departed_on ? ' · 출발 준비 중' : ''}
           </Text>
           <Text style={styles.name}>{art?.name ?? '불빛이 연결된 도시'}</Text>
         </View>
@@ -245,6 +248,14 @@ export function PlazaPanel({
               variant="ghost"
               label={earth ? '탐사 동료 보기' : '고양이 보기'}
               onPress={() => onPick('cat')}
+            />
+          )}
+          {!earth && stage >= 3 && (
+            <Button
+              inline
+              variant="ghost"
+              label="다음 여정 표지"
+              onPress={() => onPick('marker')}
             />
           )}
         </View>
