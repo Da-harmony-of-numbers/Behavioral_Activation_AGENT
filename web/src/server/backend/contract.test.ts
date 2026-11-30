@@ -38,10 +38,14 @@ const responses = {
   Topic: s.topicSchema,
   Preferences: s.preferencesSchema,
   ValueProfile: s.valueProfileSchema,
+  OnboardingDraft: s.onboardingDraftSchema,
 }
 
 const requests = {
-  PreferencesRequest: s.preferencesRequestSchema,
+  OnboardingBasics: s.onboardingBasicsSchema,
+  OnboardingArea: s.onboardingAreaSchema,
+  OnboardingProfile: s.onboardingProfileSchema,
+  GoalProfile: s.goalProfileSchema,
   AssessmentRequest: s.assessmentRequestSchema,
   EventRequest: s.eventRequestSchema,
   GoalRequest: s.goalRequestSchema,
@@ -72,6 +76,12 @@ describe('백엔드 OpenAPI 계약', () => {
     )
     expect([...s.lifeAreaSchema.options].sort()).toEqual(
       [...contract.ValueProfile!.properties.area!.enum!].sort(),
+    )
+    const step = z
+      .object({ anyOf: z.array(z.looseObject({ enum: z.array(z.string()).optional() })) })
+      .parse(contract.GoalWorkspace!.properties.onboarding_step)
+    expect([...s.onboardingStepSchema.options].sort()).toEqual(
+      step.anyOf.flatMap((option) => option.enum ?? []).sort(),
     )
     expect([...s.interruptSchema.shape.kind.options].sort()).toEqual(
       [...contract.GoalInterrupt!.properties.kind!.enum!].sort(),

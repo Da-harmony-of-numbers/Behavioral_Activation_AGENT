@@ -39,18 +39,35 @@ export const errorSchema = z.object({
 
 export const sessionCreatedSchema = z.object({ access_token: z.string().min(1) })
 
-// 설정은 전체를 다시 저장해야 하므로 모르는 필드도 버리지 않는다.
-export const valueProfileSchema = z.looseObject({
-  display_name: z.string().optional(),
+export const valueProfileSchema = z.object({
+  display_name: z.string().default(''),
+  routine: z.string().default(''),
+  preference: z.string().default(''),
+  action_candidate: z.string().nullish(),
   area: lifeAreaSchema,
-  value: z.string().optional(),
+  value: z.string().default(''),
   status: z.enum(['AREA_ONLY', 'VALUE_CONFIRMED']),
 })
-export const preferencesSchema = z.looseObject({
-  timezone: z.string().default('Asia/Seoul'),
-  onboarding_complete: z.boolean().optional(),
-  value_profile: valueProfileSchema.nullish(),
+/** 영역을 고르기 전에 저장한 기본 정보 */
+export const onboardingDraftSchema = z.object({
+  display_name: z.string().default(''),
+  routine: z.string().default(''),
 })
+export const preferencesSchema = z.object({
+  timezone: z.string().default('Asia/Seoul'),
+  value_profile: valueProfileSchema.nullish(),
+  onboarding_draft: onboardingDraftSchema.nullish(),
+})
+
+/** 서버가 확인한 시작 단계. 첫 계획을 승인하면 done이 된다. */
+export const onboardingStepSchema = z.enum([
+  'basics',
+  'area',
+  'value',
+  'readiness',
+  'first_plan',
+  'done',
+])
 
 export const scheduledStepSchema = z.object({
   id: z.string(),
@@ -115,6 +132,7 @@ export const earthSchema = z.object({
 })
 
 export const workspaceSchema = z.object({
+  onboarding_step: onboardingStepSchema.nullish(),
   run: runSchema.nullish(),
   request: z.object({ local_day: z.string().nullish() }).nullish(),
   habit: topicSchema.nullish(),
@@ -136,10 +154,32 @@ export type SessionView = z.infer<typeof sessionViewSchema>
 const id = z.string().min(1).max(100)
 const localDay = z.iso.date()
 
-export const preferencesRequestSchema = z.object({
+export const onboardingBasicsSchema = z.object({
   request_id: z.uuid(),
-  settings: preferencesSchema,
+  step: z.literal('basics'),
+  display_name: z.string().max(12),
+  routine: z.string().max(160),
 })
+export const onboardingAreaSchema = z.object({
+  request_id: z.uuid(),
+  step: z.literal('area'),
+  area: lifeAreaSchema,
+})
+export const onboardingProfileSchema = z.object({
+  request_id: z.uuid(),
+  step: z.literal('profile'),
+  area: lifeAreaSchema,
+  value: z.string().min(1).max(240),
+  preference: z.string().max(160),
+  action_candidate: z.string().max(160),
+  /** 위험 신호만 확인하고 저장하지 않는다. */
+  note: z.string().max(500),
+})
+export const onboardingRequestSchema = z.discriminatedUnion('step', [
+  onboardingBasicsSchema,
+  onboardingAreaSchema,
+  onboardingProfileSchema,
+])
 
 export const habitEntrySchema = z.object({
   area: lifeAreaSchema,
@@ -149,15 +189,21 @@ export const habitEntrySchema = z.object({
   action: z.string().max(160),
 })
 
+export const goalProfileSchema = z.object({
+  values: z.array(z.string()),
+  preferences: z.array(z.string()),
+  routines: z.array(z.string()),
+})
+
 export const goalRequestSchema = z.object({
   request_id: id,
-  intent: z.enum(['HABIT', 'HABIT_SETUP', 'HABIT_REVIEW']),
+  intent: z.enum(['HABIT', 'HABIT_CHECK', 'HABIT_SETUP', 'HABIT_REVIEW']),
   local_day: localDay,
   // 시간 배치는 아직 화면에서 받지 않는다. 계기(cue)로 실천하는 흐름만 사용한다.
   calendar_known: z.literal(false),
   message: z.string().max(2000).optional(),
   energy: z.enum(['low', 'regular']).optional(),
-  profile: z.object({ values: z.array(z.string()) }).optional(),
+  profile: goalProfileSchema.optional(),
   habit_entry: habitEntrySchema.optional(),
 })
 

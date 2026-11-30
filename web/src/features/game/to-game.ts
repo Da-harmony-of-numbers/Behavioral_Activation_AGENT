@@ -48,13 +48,19 @@ function toStage(view: SessionView, today: string): Stage {
       }
       case 'topic_choice':
         return { kind: 'topics', ...waiting, topics: stop.topics }
-      case 'review':
+      case 'review': {
+        const day = ws?.request?.local_day ?? null
+        const last = ws?.plans.find(
+          (p) => day && p.mission_day === day && p.habit_id === ws.habit?.id && !p.retired_at,
+        )?.steps[0]
         return {
           kind: 'review',
           ...waiting,
           summary: stop.review?.summary ?? null,
-          day: ws?.request?.local_day ?? null,
+          day,
+          last: last ? { title: last.title, minutes: last.minutes } : null,
         }
+      }
       case 'conditions':
         if (stop.reason === 'SCREENING_REQUIRED') return { kind: 'screening', ...waiting }
         if (stop.reason === 'CURRENT_SAFETY' || stop.reason === 'CARE_OFFER')
@@ -91,19 +97,29 @@ function toStage(view: SessionView, today: string): Stage {
 /** 백엔드 SessionView를 화면에 필요한 값으로만 줄인다. 진행도는 계산하지 않고 그대로 옮긴다. */
 export function toGame(view: SessionView, now = new Date()): Game {
   const { settings } = view.experience
-  const { timezone, value_profile: profile } = settings
+  const { timezone, value_profile: saved, onboarding_draft: draft } = settings
   const today = localDay(timezone, now)
   const ws = view.goal_workspace
   const earth = ws?.earth
   const steps = new Map(
     (ws?.plans ?? []).flatMap((p) => p.steps.map((s) => [`${p.id}:${s.id}`, s] as const)),
   )
+  const profile = {
+    name: (saved ?? draft)?.display_name ?? '',
+    routine: (saved ?? draft)?.routine ?? '',
+    area: saved?.area ?? null,
+    value: saved?.value ?? '',
+    preference: saved?.preference ?? '',
+    actionCandidate: saved?.action_candidate ?? '',
+  }
   return {
     timezone,
     today,
+    onboarding: ws?.onboarding_step ?? 'basics',
+    profile,
     player:
-      profile?.status === 'VALUE_CONFIRMED' && profile.value
-        ? { name: profile.display_name ?? '', area: profile.area, value: profile.value }
+      saved?.status === 'VALUE_CONFIRMED' && saved.value
+        ? { ...profile, area: saved.area }
         : null,
     support: {
       hold: view.support_hold,

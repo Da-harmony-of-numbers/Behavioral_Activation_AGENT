@@ -58,7 +58,7 @@ export const backend = {
   createSession: () => request('/api/sessions', s.sessionCreatedSchema, { method: 'POST' }),
   state: (token: string) =>
     request('/api/state', s.sessionViewSchema, { method: 'GET', token }),
-  savePreferences: command('/api/preferences', s.preferencesRequestSchema),
+  saveOnboarding: command('/api/onboarding', s.onboardingRequestSchema),
   saveAssessment: command('/api/assessments', s.assessmentRequestSchema),
   sendEvent: command('/api/events', s.eventRequestSchema),
   startGoal: command('/api/goals/start', s.goalRequestSchema),

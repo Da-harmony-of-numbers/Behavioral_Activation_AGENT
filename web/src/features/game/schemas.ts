@@ -1,5 +1,9 @@
 import { z } from 'zod'
-import { decisionActionSchema, lifeAreaSchema } from '@/server/backend/schemas'
+import {
+  decisionActionSchema,
+  lifeAreaSchema,
+  onboardingStepSchema,
+} from '@/server/backend/schemas'
 
 /** 화면이 쓰는 게임 상태. 백엔드 값을 옮긴 것이며 진행도를 따로 계산하지 않는다. */
 export const areaSchema = lifeAreaSchema
@@ -70,6 +74,8 @@ export const stageSchema = z.discriminatedUnion('kind', [
     ...waiting,
     summary: z.string().nullable(),
     day: z.string().nullable(),
+    /** 방금 돌아보는 행동. 같은 크기로 다시 하거나 더 작게 바꿀 때 쓴다. */
+    last: z.object({ title: z.string(), minutes: z.number() }).nullable(),
   }),
 ])
 export type Stage = z.infer<typeof stageSchema>
@@ -95,10 +101,29 @@ export const worldProgressSchema = z.object({
 })
 export type WorldProgress = z.infer<typeof worldProgressSchema>
 
+/** 지금까지 저장한 내 정보. 아직 고르지 않은 값은 비어 있다. */
+export const profileSchema = z.object({
+  name: z.string(),
+  routine: z.string(),
+  area: areaSchema.nullable(),
+  value: z.string(),
+  preference: z.string(),
+  /** 가치보다 먼저 적어 둔 행동. 승인하기 전까지는 후보일 뿐이다. */
+  actionCandidate: z.string(),
+})
+export type Profile = z.infer<typeof profileSchema>
+
+/** 가치까지 정한 사용자의 정보 */
+export const playerSchema = profileSchema.extend({ area: areaSchema })
+export type Player = z.infer<typeof playerSchema>
+
 export const gameSchema = z.object({
   timezone: z.string(),
   today: z.string(),
-  player: z.object({ name: z.string(), area: areaSchema, value: z.string() }).nullable(),
+  /** 서버가 확인한 시작 단계. 화면에서 따로 계산하지 않는다. */
+  onboarding: onboardingStepSchema,
+  profile: profileSchema,
+  player: playerSchema.nullable(),
   support: z.object({
     hold: z.boolean(),
     reason: z.string().nullable(),
@@ -115,12 +140,19 @@ const requestId = z.uuid()
 const day = z.iso.date()
 const text = (max: number) => z.string().trim().max(max)
 
-export const beginInputSchema = z.object({
+export const basicsInputSchema = z.object({ requestId, name: text(12), routine: text(160) })
+export const areaInputSchema = z.object({ requestId, area: areaSchema })
+export const profileInputSchema = z.object({
   requestId,
-  name: text(12),
+  day,
   area: areaSchema,
-  value: text(240).min(1, '중요하게 여기는 것을 한 문장으로 적어 주세요.'),
+  value: text(240).min(1),
+  preference: text(160),
+  actionCandidate: text(160),
+  /** 최근 경험. 위험 신호만 확인하고 저장하지 않는다. */
+  note: text(500),
 })
+export const checkInputSchema = z.object({ requestId, day })
 
 export const askQuestInputSchema = z
   .object({
@@ -129,6 +161,8 @@ export const askQuestInputSchema = z
     energy: energySchema,
     area: areaSchema,
     value: text(240).min(1),
+    preference: text(160),
+    routine: text(160),
     mode: z.enum(['suggest', 'direct']),
     scene: text(500),
     action: text(160),

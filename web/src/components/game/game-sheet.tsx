@@ -34,7 +34,10 @@ export function GameSheet({ title, description, onClose, children }: GameSheetPr
           <SheetTitle>{title}</SheetTitle>
           <SheetDescription>{description}</SheetDescription>
         </SheetHeader>
-        <div className="stagger-in flex flex-col gap-4 overflow-y-auto overscroll-contain px-5 pt-1 pb-6">
+        <div
+          data-slot="card-scroll"
+          className="stagger-in flex flex-col gap-4 overflow-y-auto overscroll-contain px-5 pt-1 pb-6"
+        >
           {children}
         </div>
       </SheetContent>

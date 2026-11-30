@@ -2,6 +2,7 @@ import { useSuspenseQuery } from '@tanstack/react-query'
 import { createFileRoute, Link, redirect, useLocation, useRouter } from '@tanstack/react-router'
 import { AnimatePresence } from 'motion/react'
 import { useEffect } from 'react'
+import { toast } from 'sonner'
 import { GameSheet } from '@/components/game/game-sheet'
 import { Panel } from '@/components/game/panel'
 import { ScreenFrame } from '@/components/game/screen-frame'
@@ -13,19 +14,21 @@ import { gameQuery } from '@/features/game/game-query'
 import type { Game } from '@/features/game/schemas'
 import { GrowthPanel } from '@/features/growth/growth-panel'
 import { AREAS } from '@/features/onboarding/areas'
+import { ProfileFlow } from '@/features/onboarding/profile-flow'
 import { QuestBar } from '@/features/quest/quest-bar'
 import { QuestStage } from '@/features/quest/quest-stage'
+import { stageKey } from '@/features/quest/quest-summary'
 import { RecordsList } from '@/features/records/records-list'
 import { HelpButton } from '@/features/support/help-button'
 import { SupportCard } from '@/features/support/support-card'
-import { useSupportStore } from '@/features/support/support-store'
+import { useSupportFirst } from '@/features/support/use-support-first'
 import { EraBadge } from '@/features/world/era-badge'
 import { eraProgress } from '@/features/world/progress'
 
 export const Route = createFileRoute('/_world/_game')({
   loader: async ({ context }) => {
     const game = await context.queryClient.ensureQueryData(gameQuery)
-    if (!game?.player) throw redirect({ to: game?.support.hold ? '/support' : '/start' })
+    if (game?.onboarding !== 'done') throw redirect({ to: '/start' })
   },
   component: GamePage,
   errorComponent: GameError,
@@ -34,32 +37,26 @@ export const Route = createFileRoute('/_world/_game')({
 function GamePage() {
   const { data: game } = useSuspenseQuery(gameQuery)
   const navigate = Route.useNavigate()
-  const player = game?.player
+  const started = game?.onboarding === 'done'
   // 세션이 만료되면 다시 조회한 값이 비므로 시작 화면으로 보낸다.
   useEffect(() => {
-    if (!player) void navigate({ to: '/start' })
-  }, [player, navigate])
-  return game && player ? <GameScreen game={{ ...game, player }} /> : null
+    if (!started) void navigate({ to: '/start' })
+  }, [started, navigate])
+  return game && started ? <GameScreen game={game} /> : null
 }
-
-type PlayedGame = Game & { player: NonNullable<Game['player']> }
 
 /**
  * 시트를 자식 라우트가 아니라 여기서 그려서, 닫을 때와 다른 시트로 바꿀 때도
  * 사라지는 움직임을 보여준다. 자식 라우트는 주소만 담당한다.
  */
-function GameScreen({ game }: { game: PlayedGame }) {
+function GameScreen({ game }: { game: Game }) {
   const navigate = Route.useNavigate()
   const path = useLocation({ select: (location) => location.pathname })
-  const { world, stage, support } = game
+  const { world, stage, support, player } = game
   const { era, unlocked } = eraProgress(world)
   const close = () => void navigate({ to: '/' })
 
-  // 지원 모드가 새로 시작되면 지원 화면부터 보여준다. 닫은 뒤에는 카드로 계속 안내한다.
-  const shownEpoch = useSupportStore((state) => state.shownEpoch)
-  useEffect(() => {
-    if (support.hold && shownEpoch !== support.epoch) void navigate({ to: '/support' })
-  }, [support.hold, support.epoch, shownEpoch, navigate])
+  useSupportFirst(support)
 
   return (
     <ScreenFrame
@@ -77,13 +74,17 @@ function GameScreen({ game }: { game: PlayedGame }) {
           <GameSheet
             key={`today-${support.hold ? 'hold' : stageKey(stage)}`}
             title="오늘의 실천"
-            description={game.player.value}
+            description={player?.value ?? '오늘 해볼 행동을 정해요.'}
             onClose={close}
           >
             {support.hold ? (
               <Resting />
             ) : (
-              <QuestStage game={game} sceneQuestion={AREAS[game.player.area].scene} />
+              <QuestStage
+                game={game}
+                sceneQuestion={player ? AREAS[player.area].scene : ''}
+                editable
+              />
             )}
           </GameSheet>
         ) : path === '/growth' ? (
@@ -101,7 +102,34 @@ function GameScreen({ game }: { game: PlayedGame }) {
               world={support.hold ? { ...world, departureReady: false } : world}
               built={era.upgrades.slice(0, unlocked).map((upgrade) => upgrade.name)}
             />
+            <Button variant="secondary" block asChild>
+              <Link to="/profile">
+                <Icon name="write" />내 정보 고치기
+              </Link>
+            </Button>
             <DevReset />
+          </GameSheet>
+        ) : path === '/profile' ? (
+          <GameSheet
+            key="profile"
+            title="내 정보"
+            description="저장하면 다음 제안부터 반영해요."
+            onClose={close}
+          >
+            {support.hold ? (
+              <Resting />
+            ) : (
+              <ProfileFlow
+                profile={game.profile}
+                timezone={game.timezone}
+                first="basics"
+                mode="edit"
+                onSaved={() => {
+                  toast.success('내 정보를 저장했어요.')
+                  close()
+                }}
+              />
+            )}
           </GameSheet>
         ) : path === '/records' ? (
           <GameSheet
@@ -120,12 +148,6 @@ function GameScreen({ game }: { game: PlayedGame }) {
       </AnimatePresence>
     </ScreenFrame>
   )
-}
-
-function stageKey(stage: Game['stage']) {
-  if ('interruptId' in stage) return `${stage.kind}-${stage.interruptId}`
-  if (stage.kind === 'active') return `active-${stage.quest.planId}-${stage.quest.stepId}`
-  return stage.kind
 }
 
 function Resting() {

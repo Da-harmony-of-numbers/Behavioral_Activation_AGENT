@@ -45,7 +45,7 @@ function RadioItem({
       data-slot="radio-item"
       className={cn(
         'relative isolate min-h-12 flex-1 rounded-2xl px-3 py-2.5 text-lg leading-snug text-ink transition-colors duration-200 outline-none focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-inset disabled:cursor-not-allowed disabled:opacity-55 data-[state=checked]:text-parchment data-[state=checked]:focus-visible:ring-glow data-[state=unchecked]:hover:text-moss-deep',
-        'group-data-[direction=horizontal]/radio:text-center group-data-[direction=vertical]/radio:px-4 group-data-[direction=vertical]/radio:text-left',
+        'group-data-[direction=horizontal]/radio:px-1 group-data-[direction=horizontal]/radio:text-center group-data-[direction=vertical]/radio:px-4 group-data-[direction=vertical]/radio:text-left',
         className,
       )}
       {...props}

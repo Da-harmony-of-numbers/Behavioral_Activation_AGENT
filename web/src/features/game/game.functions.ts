@@ -3,6 +3,7 @@ import { BackendError, backend } from '@/server/backend/client.server'
 import type { SessionView } from '@/server/backend/schemas'
 import { clearToken, createSession, readToken, requireToken } from '@/server/session.server'
 import * as s from './schemas'
+import { VARIED_ROUTINE } from './routines'
 import { toGame } from './to-game'
 
 /** 백엔드의 공통 안내만으로 다음에 할 일을 알기 어려운 오류 */
@@ -46,26 +47,84 @@ export const getGame = createServerFn({ method: 'GET' }).handler(
   },
 )
 
-export const beginJourney = createServerFn({ method: 'POST' })
-  .validator(s.beginInputSchema)
+/** 확인한 선호와 반복되는 순간만 제안에 쓴다. */
+const goalProfile = ({
+  value,
+  preference,
+  routine,
+}: Pick<s.Profile, 'value' | 'preference' | 'routine'>) => ({
+  values: value ? [value] : [],
+  preferences: preference ? [preference] : [],
+  routines: routine && routine !== VARIED_ROUTINE ? [routine] : [],
+})
+
+function startCheck(token: string, view: SessionView, requestId: string, day: string) {
+  const {
+    value = '',
+    preference = '',
+    routine = '',
+  } = view.experience.settings.value_profile ?? {}
+  return backend.startGoal(token, {
+    request_id: requestId,
+    intent: 'HABIT_CHECK',
+    local_day: day,
+    calendar_known: false,
+    profile: goalProfile({ value, preference, routine }),
+  })
+}
+
+export const saveBasics = createServerFn({ method: 'POST' })
+  .validator(s.basicsInputSchema)
+  .handler(({ data }) =>
+    attempt(async () =>
+      backend.saveOnboarding(readToken() ?? (await createSession()), {
+        request_id: data.requestId,
+        step: 'basics',
+        display_name: data.name,
+        routine: data.routine,
+      }),
+    ),
+  )
+
+/** 영역만 저장하고 나중에 이어서 정한다. */
+export const saveArea = createServerFn({ method: 'POST' })
+  .validator(s.areaInputSchema)
+  .handler(({ data }) =>
+    attempt(() =>
+      backend.saveOnboarding(requireToken(), {
+        request_id: data.requestId,
+        step: 'area',
+        area: data.area,
+      }),
+    ),
+  )
+
+/** 가치와 선호를 저장한다. 상태 확인이 남아 있으면 바로 이어서 연다. */
+export const saveProfile = createServerFn({ method: 'POST' })
+  .validator(s.profileInputSchema)
   .handler(({ data }) =>
     attempt(async () => {
-      const token = readToken() ?? (await createSession())
-      const { settings } = (await backend.state(token)).experience
-      return backend.savePreferences(token, {
+      const token = requireToken()
+      const view = await backend.saveOnboarding(token, {
         request_id: data.requestId,
-        settings: {
-          ...settings,
-          onboarding_complete: true,
-          value_profile: {
-            ...settings.value_profile,
-            display_name: data.name,
-            area: data.area,
-            value: data.value,
-            status: 'VALUE_CONFIRMED',
-          },
-        },
+        step: 'profile',
+        area: data.area,
+        value: data.value,
+        preference: data.preference,
+        action_candidate: data.actionCandidate,
+        note: data.note,
       })
+      if (view.support_hold || view.goal_workspace?.onboarding_step !== 'readiness') return view
+      return startCheck(token, view, `${data.requestId}:check`, data.day)
+    }),
+  )
+
+export const checkReadiness = createServerFn({ method: 'POST' })
+  .validator(s.checkInputSchema)
+  .handler(({ data }) =>
+    attempt(async () => {
+      const token = requireToken()
+      return startCheck(token, await backend.state(token), data.requestId, data.day)
     }),
   )
 
@@ -79,13 +138,14 @@ export const askForQuest = createServerFn({ method: 'POST' })
         local_day: data.day,
         calendar_known: false,
         energy: data.energy,
-        profile: { values: [data.value] },
+        profile: goalProfile(data),
         habit_entry: {
           area: data.area,
           value: data.value,
           mode: data.mode,
-          scene: data.scene,
-          action: data.action,
+          // 지금 고른 방법에 쓴 글만 보낸다. 직접 쓴 행동이 함께 가면 추천하지 않는다.
+          scene: data.mode === 'suggest' ? data.scene : '',
+          action: data.mode === 'direct' ? data.action : '',
         },
       }),
     ),

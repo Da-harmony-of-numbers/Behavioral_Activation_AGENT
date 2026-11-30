@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router'
 import { useServerFn } from '@tanstack/react-start'
 import { useState } from 'react'
 import { Field } from '@/components/game/field'
@@ -7,24 +8,35 @@ import { Input } from '@/components/ui/input'
 import { RadioGroup, RadioItem } from '@/components/ui/radio-group'
 import { Textarea } from '@/components/ui/textarea'
 import { askForQuest, continueHabit, reviewQuest } from '@/features/game/game.functions'
-import { energySchema, type Game, type StageOf } from '@/features/game/schemas'
+import { energySchema, type Player, type StageOf } from '@/features/game/schemas'
 import { useCommand } from '@/features/game/use-command'
 import { localDay } from '@/lib/time'
 import { useQuestDraft } from './quest-draft-store'
 
 type IdleStageProps = {
   stage: StageOf<'idle'>
-  player: NonNullable<Game['player']>
+  /** 가치를 정하지 않은 기존 사용자는 null */
+  player: Player | null
   timezone: string
   /** 최근의 한 장면을 묻는 질문 */
   sceneQuestion: string
+  /** 내 정보를 고칠 수 있는 화면인지. 시작하는 중에는 고칠 수 없다. */
+  editable: boolean
 }
 
-export function IdleStage({ stage, player, timezone, sceneQuestion }: IdleStageProps) {
-  const [mode, setMode] = useState<'suggest' | 'direct'>('suggest')
+export function IdleStage({
+  stage,
+  player,
+  timezone,
+  sceneQuestion,
+  editable,
+}: IdleStageProps) {
+  // 미리 적어 둔 행동이 있으면 첫 목표에서 그 문구부터 보여준다.
+  const candidate = stage.hasHabit ? '' : (player?.actionCandidate ?? '')
+  const [mode, setMode] = useState<'suggest' | 'direct'>(candidate ? 'direct' : 'suggest')
   const energy = useQuestDraft((draft) => draft.energy)
   const scene = useQuestDraft((draft) => draft.scene)
-  const action = useQuestDraft((draft) => draft.action)
+  const action = useQuestDraft((draft) => draft.action) ?? candidate
   const update = useQuestDraft((draft) => draft.update)
   const reset = useQuestDraft((draft) => draft.reset)
   const ask = useCommand(useServerFn(askForQuest))
@@ -54,9 +66,11 @@ export function IdleStage({ stage, player, timezone, sceneQuestion }: IdleStageP
       className="stagger-in flex flex-col gap-4"
       onSubmit={async (event) => {
         event.preventDefault()
-        const { area, value } = player
+        if (!player) return
+        const { area, value, preference, routine } = player
+        const about = { area, value, preference, routine }
         const day = localDay(timezone)
-        if (await ask.run({ day, energy, area, value, mode, scene, action })) reset()
+        if (await ask.run({ ...about, day, energy, mode, scene, action })) reset()
       }}
     >
       <RadioGroup
@@ -80,49 +94,74 @@ export function IdleStage({ stage, player, timezone, sceneQuestion }: IdleStageP
         </Button>
       )}
 
-      <RadioGroup
-        orientation="horizontal"
-        aria-label="행동을 정하는 방법"
-        value={mode}
-        onValueChange={(next) => setMode(next === 'direct' ? 'direct' : 'suggest')}
-      >
-        <RadioItem value="suggest">추천받기</RadioItem>
-        <RadioItem value="direct">직접 정하기</RadioItem>
-      </RadioGroup>
+      {player ? (
+        <>
+          <RadioGroup
+            orientation="horizontal"
+            aria-label="행동을 정하는 방법"
+            value={mode}
+            onValueChange={(next) => setMode(next === 'direct' ? 'direct' : 'suggest')}
+          >
+            <RadioItem value="suggest">추천받기</RadioItem>
+            <RadioItem value="direct">직접 정하기</RadioItem>
+          </RadioGroup>
 
-      {direct ? (
-        <Field label="해보고 싶은 행동" hint="어디까지 하면 끝인지 알 수 있게 적어 주세요.">
-          {(field) => (
-            <Input
-              {...field}
-              maxLength={160}
-              placeholder="예: 책 두 쪽 읽기"
-              value={action}
-              onChange={(event) => update({ action: event.target.value })}
-            />
+          {direct ? (
+            <Field label="해보고 싶은 행동" hint="어디까지 하면 끝인지 알 수 있게 적어 주세요.">
+              {(field) => (
+                <Input
+                  {...field}
+                  maxLength={160}
+                  placeholder="예: 책 두 쪽 읽기"
+                  value={action}
+                  onChange={(event) => update({ action: event.target.value })}
+                />
+              )}
+            </Field>
+          ) : (
+            <Field label={sceneQuestion} hint="떠오르지 않으면 비워 두세요.">
+              {(field) => (
+                <Textarea
+                  {...field}
+                  maxLength={500}
+                  value={scene}
+                  onChange={(event) => update({ scene: event.target.value })}
+                />
+              )}
+            </Field>
           )}
-        </Field>
+          <Button
+            type="submit"
+            variant={stage.hasHabit ? 'secondary' : 'primary'}
+            block
+            disabled={ask.pending || (direct && !action.trim())}
+          >
+            <Icon
+              name={direct ? 'write' : 'spark'}
+              tone={stage.hasHabit ? 'forest' : 'paper'}
+            />
+            {ask.pending
+              ? '행동을 고르고 있어요'
+              : direct
+                ? '이 행동 확인하기'
+                : '행동 추천받기'}
+          </Button>
+          {editable && (
+            <p className="text-center text-base text-ink-soft">
+              {player.preference
+                ? `편한 방식 · ${player.preference} `
+                : '편한 방식도 알려주세요 '}
+              <Link to="/profile" className="text-moss-deep underline underline-offset-4">
+                {player.preference ? '바꾸기' : '정하기'}
+              </Link>
+            </p>
+          )}
+        </>
       ) : (
-        <Field label={sceneQuestion} hint="떠오르지 않으면 비워 두세요.">
-          {(field) => (
-            <Textarea
-              {...field}
-              maxLength={500}
-              value={scene}
-              onChange={(event) => update({ scene: event.target.value })}
-            />
-          )}
-        </Field>
+        <Button variant="secondary" block asChild>
+          <Link to="/profile">소중하게 여기는 것 정하기</Link>
+        </Button>
       )}
-      <Button
-        type="submit"
-        variant={stage.hasHabit ? 'secondary' : 'primary'}
-        block
-        disabled={ask.pending || (direct && !action.trim())}
-      >
-        <Icon name={direct ? 'write' : 'spark'} tone={stage.hasHabit ? 'forest' : 'paper'} />
-        {ask.pending ? '행동을 고르고 있어요' : direct ? '이 행동 확인하기' : '행동 추천받기'}
-      </Button>
     </form>
   )
 }

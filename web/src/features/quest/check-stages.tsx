@@ -1,47 +1,59 @@
 import { useServerFn } from '@tanstack/react-start'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { Icon } from '@/components/ui/icon'
 import { RadioGroup, RadioItem } from '@/components/ui/radio-group'
-import { submitScreening } from '@/features/game/game.functions'
+import { checkReadiness, submitScreening } from '@/features/game/game.functions'
 import type { DecisionName, StageOf } from '@/features/game/schemas'
 import { useCommand } from '@/features/game/use-command'
+import { localDay } from '@/lib/time'
+import { PHQ9 } from './phq9'
 import { useDecision } from './use-decision'
 
-// 국가법령정보센터의 한국어 PHQ-9 서식. 문항을 새로 번역하지 않고 원문을 연결한다.
-const PHQ9_FORM =
-  'https://www.law.go.kr/flDownload.do?bylClsCd=200203&flNm=%5B%EB%B3%84%EC%A7%80+14%5D+%EC%A0%95%EC%8B%A0%EA%B1%B4%EA%B0%95%EA%B2%80%EC%82%AC%28%EC%9A%B0%EC%9A%B8%EC%A6%9D%29+%ED%8F%89%EA%B0%80%EB%8F%84%EA%B5%AC&flSeq=160922819'
-const FREQUENCY = ['전혀 아니다', '여러 날 동안', '일주일 이상', '거의 매일']
+/** 상태 확인을 시작하기 전이나 나중으로 미룬 뒤에 보여준다. */
+export function ReadinessIntro({ timezone }: { timezone: string }) {
+  const check = useCommand(useServerFn(checkReadiness))
+  return (
+    <>
+      <p className="text-lg">
+        첫 목표를 정하기 전에 최근 2주 동안 어떻게 지냈는지 확인해요. 앞에서 정한 내용은 저장해
+        두었으니 지금 답하기 어려우면 나중에 다시 와도 괜찮아요.
+      </p>
+      <Button
+        block
+        disabled={check.pending}
+        onClick={() => void check.run({ day: localDay(timezone) })}
+      >
+        {check.pending ? '준비하고 있어요' : '상태 확인하기'}
+        <Icon name="next" tone="paper" />
+      </Button>
+    </>
+  )
+}
 
 export function ScreeningStage({ stage }: { stage: StageOf<'screening'> }) {
-  const [answers, setAnswers] = useState<(number | null)[]>(() => Array(9).fill(null))
+  const [answers, setAnswers] = useState<(number | null)[]>(() => PHQ9.items.map(() => null))
   const screening = useCommand(useServerFn(submitScreening))
   const { answer, pending } = useDecision(stage)
   const complete = answers.every((value) => value !== null)
   return (
     <>
-      <p>
-        처음 한 번만 최근 2주 동안의 상태를 확인해요. 원문을 읽고 문항마다 해당하는 빈도를 골라
-        주세요.
-      </p>
-      <Button variant="secondary" block asChild>
-        <a href={PHQ9_FORM} target="_blank" rel="noreferrer">
-          한국어 PHQ-9 원문 열기
-        </a>
-      </Button>
-      {answers.map((value, index) => (
-        <div key={index} className="flex flex-col gap-2">
-          <p id={`phq-${index}`} className="text-sm">
-            문항 {index + 1}
+      <p className="text-base leading-relaxed text-ink-soft">{PHQ9.notice}</p>
+      <p className="text-lg">{PHQ9.question}</p>
+      {PHQ9.items.map((item, index) => (
+        <div key={item} className="flex flex-col gap-2">
+          <p id={`phq-${index}`} className="text-lg leading-snug">
+            {index + 1}. {item}
           </p>
           <RadioGroup
             orientation="horizontal"
             aria-labelledby={`phq-${index}`}
-            value={value === null ? '' : String(value)}
+            value={answers[index] === null ? '' : String(answers[index])}
             onValueChange={(next) =>
               setAnswers((old) => old.map((v, i) => (i === index ? Number(next) : v)))
             }
           >
-            {FREQUENCY.map((label, score) => (
+            {PHQ9.answers.map((label, score) => (
               <RadioItem key={label} value={String(score)}>
                 {label}
               </RadioItem>
@@ -49,8 +61,17 @@ export function ScreeningStage({ stage }: { stage: StageOf<'screening'> }) {
           </RadioGroup>
         </div>
       ))}
+      <a
+        href={PHQ9.source}
+        target="_blank"
+        rel="noreferrer"
+        className="text-sm text-ink-soft underline underline-offset-4"
+      >
+        출처: 건강검진 실시기준 별지 제14호서식 (2025. 1. 1. 개정)
+      </a>
       <Button
         block
+        tilt={false}
         disabled={!complete || screening.pending}
         onClick={() => {
           const { threadId, interruptId } = stage
@@ -60,7 +81,13 @@ export function ScreeningStage({ stage }: { stage: StageOf<'screening'> }) {
       >
         저장하고 이어가기
       </Button>
-      <Button variant="ghost" block disabled={pending} onClick={() => void answer('defer')}>
+      <Button
+        variant="ghost"
+        block
+        tilt={false}
+        disabled={pending}
+        onClick={() => void answer('defer')}
+      >
         나중에 하기
       </Button>
     </>

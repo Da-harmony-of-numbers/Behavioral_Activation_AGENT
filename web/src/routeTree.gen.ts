@@ -17,6 +17,7 @@ import { Route as WorldSupportRouteImport } from './routes/_world.support'
 import { Route as LabUiRouteImport } from './routes/lab_.ui'
 import { Route as WorldGameIndexRouteImport } from './routes/_world._game.index'
 import { Route as WorldGameGrowthRouteImport } from './routes/_world._game.growth'
+import { Route as WorldGameProfileRouteImport } from './routes/_world._game.profile'
 import { Route as WorldGameRecordsRouteImport } from './routes/_world._game.records'
 import { Route as WorldGameTodayRouteImport } from './routes/_world._game.today'
 
@@ -58,6 +59,11 @@ const WorldGameGrowthRoute = WorldGameGrowthRouteImport.update({
   path: '/growth',
   getParentRoute: () => WorldGameRoute,
 } as any)
+const WorldGameProfileRoute = WorldGameProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
+  getParentRoute: () => WorldGameRoute,
+} as any)
 const WorldGameRecordsRoute = WorldGameRecordsRouteImport.update({
   id: '/records',
   path: '/records',
@@ -76,6 +82,7 @@ export interface FileRoutesByFullPath {
   '/support': typeof WorldSupportRoute
   '/lab/ui': typeof LabUiRoute
   '/growth': typeof WorldGameGrowthRoute
+  '/profile': typeof WorldGameProfileRoute
   '/records': typeof WorldGameRecordsRoute
   '/today': typeof WorldGameTodayRoute
 }
@@ -86,6 +93,7 @@ export interface FileRoutesByTo {
   '/support': typeof WorldSupportRoute
   '/lab/ui': typeof LabUiRoute
   '/growth': typeof WorldGameGrowthRoute
+  '/profile': typeof WorldGameProfileRoute
   '/records': typeof WorldGameRecordsRoute
   '/today': typeof WorldGameTodayRoute
 }
@@ -98,6 +106,7 @@ export interface FileRoutesById {
   '/_world/support': typeof WorldSupportRoute
   '/lab_/ui': typeof LabUiRoute
   '/_world/_game/growth': typeof WorldGameGrowthRoute
+  '/_world/_game/profile': typeof WorldGameProfileRoute
   '/_world/_game/records': typeof WorldGameRecordsRoute
   '/_world/_game/today': typeof WorldGameTodayRoute
   '/_world/_game/': typeof WorldGameIndexRoute
@@ -111,6 +120,7 @@ export interface FileRouteTypes {
     | '/support'
     | '/lab/ui'
     | '/growth'
+    | '/profile'
     | '/records'
     | '/today'
   fileRoutesByTo: FileRoutesByTo
@@ -121,6 +131,7 @@ export interface FileRouteTypes {
     | '/support'
     | '/lab/ui'
     | '/growth'
+    | '/profile'
     | '/records'
     | '/today'
   id:
@@ -132,6 +143,7 @@ export interface FileRouteTypes {
     | '/_world/support'
     | '/lab_/ui'
     | '/_world/_game/growth'
+    | '/_world/_game/profile'
     | '/_world/_game/records'
     | '/_world/_game/today'
     | '/_world/_game/'
@@ -201,6 +213,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WorldGameGrowthRouteImport
       parentRoute: typeof WorldGameRoute
     }
+    '/_world/_game/profile': {
+      id: '/_world/_game/profile'
+      path: '/profile'
+      fullPath: '/profile'
+      preLoaderRoute: typeof WorldGameProfileRouteImport
+      parentRoute: typeof WorldGameRoute
+    }
     '/_world/_game/records': {
       id: '/_world/_game/records'
       path: '/records'
@@ -220,6 +239,7 @@ declare module '@tanstack/react-router' {
 
 interface WorldGameRouteChildren {
   WorldGameGrowthRoute: typeof WorldGameGrowthRoute
+  WorldGameProfileRoute: typeof WorldGameProfileRoute
   WorldGameRecordsRoute: typeof WorldGameRecordsRoute
   WorldGameTodayRoute: typeof WorldGameTodayRoute
   WorldGameIndexRoute: typeof WorldGameIndexRoute
@@ -227,6 +247,7 @@ interface WorldGameRouteChildren {
 
 const WorldGameRouteChildren: WorldGameRouteChildren = {
   WorldGameGrowthRoute: WorldGameGrowthRoute,
+  WorldGameProfileRoute: WorldGameProfileRoute,
   WorldGameRecordsRoute: WorldGameRecordsRoute,
   WorldGameTodayRoute: WorldGameTodayRoute,
   WorldGameIndexRoute: WorldGameIndexRoute,

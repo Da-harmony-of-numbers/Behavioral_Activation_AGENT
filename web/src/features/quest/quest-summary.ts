@@ -1,6 +1,13 @@
 import type { IconName } from '@/components/ui/icon'
 import type { Stage } from '@/features/game/schemas'
 
+/** 단계가 바뀌었는지 구분한다. 값이 바뀌면 새 종이로 바꾼다. */
+export function stageKey(stage: Stage) {
+  if ('interruptId' in stage) return `${stage.kind}-${stage.interruptId}`
+  if (stage.kind === 'active') return `active-${stage.quest.planId}-${stage.quest.stepId}`
+  return stage.kind
+}
+
 /** 세계 화면의 미션 바에 보여줄 한 줄. 완료 전에는 보상을 말하지 않는다. */
 export function questSummary(stage: Stage): { icon: IconName; text: string; cta: string } {
   switch (stage.kind) {

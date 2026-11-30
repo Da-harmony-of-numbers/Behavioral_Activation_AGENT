@@ -18,12 +18,16 @@ export function useCommand<I extends WithId>(command: Command<I>) {
   const [pending, setPending] = useState(false)
   const busy = useRef(false)
   const unsent = useRef<{ key: string; data: I } | null>(null)
+  const notice = useRef<string | number | undefined>(undefined)
 
   /** key가 같으면 같은 시도로 본다. 매번 바뀌는 값(완료 시각 등)은 key에서 뺀다. */
   async function run(input: Omit<I, 'requestId'>, key = JSON.stringify(input)) {
     if (busy.current) return false
     busy.current = true
     setPending(true)
+    // 다시 시도하면 지난 오류 알림은 치운다.
+    if (notice.current !== undefined) toast.dismiss(notice.current)
+    notice.current = undefined
     const attempt =
       unsent.current?.key === key
         ? unsent.current
@@ -39,12 +43,12 @@ export function useCommand<I extends WithId>(command: Command<I>) {
         return true
       }
       if (result.code !== 'CONNECTION_ERROR') unsent.current = null
-      toast.error(result.message)
+      notice.current = toast.error(result.message)
       // 거절됐다면 화면이 오래됐을 수 있으므로 최신 상태를 다시 읽는다.
       void queryClient.invalidateQueries({ queryKey: gameQuery.queryKey })
       return false
     } catch {
-      toast.error('연결이 끊겼어요. 다시 누르면 같은 요청을 이어서 보낼게요.')
+      notice.current = toast.error('연결이 끊겼어요. 다시 누르면 같은 요청을 이어서 보낼게요.')
       return false
     } finally {
       busy.current = false

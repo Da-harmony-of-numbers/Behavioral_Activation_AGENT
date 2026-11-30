@@ -15,12 +15,13 @@ const beginning = { number: 1, completed: 0, required: null }
 function WorldLayout() {
   const { data: game } = useQuery(gameQuery)
   const covered = useLocation({ select: (location) => location.pathname === '/support' })
-  const { era, unlocked } = eraProgress(game?.player ? game.world : beginning)
+  const started = game?.onboarding === 'done'
+  const { era, unlocked } = eraProgress(started ? game.world : beginning)
   return (
     <>
       <WorldView era={era} unlocked={unlocked} paused={covered} />
       {/* 시대가 바뀌면 제목을 한 번 보여준다. */}
-      {game?.player && !covered && (
+      {started && !covered && (
         <div
           key={era.id}
           role="status"

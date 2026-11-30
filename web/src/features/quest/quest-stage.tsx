@@ -12,13 +12,10 @@ import {
   TopicsStage,
 } from './plan-stages'
 
-type QuestStageProps = {
-  game: Game & { player: NonNullable<Game['player']> }
-  sceneQuestion: string
-}
+type QuestStageProps = { game: Game; sceneQuestion: string; editable: boolean }
 
 /** 단계마다 화면 하나를 연결한다. 질문이 바뀌면 key로 이전 입력을 비운다. */
-export function QuestStage({ game, sceneQuestion }: QuestStageProps) {
+export function QuestStage({ game, sceneQuestion, editable }: QuestStageProps) {
   const queryClient = useQueryClient()
   const { stage, today, timezone, player } = game
   const clock = { today, timezone }
@@ -30,6 +27,7 @@ export function QuestStage({ game, sceneQuestion }: QuestStageProps) {
           player={player}
           timezone={timezone}
           sceneQuestion={sceneQuestion}
+          editable={editable}
         />
       )
     case 'running':
