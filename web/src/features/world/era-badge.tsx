@@ -14,10 +14,11 @@ const eraIcons: Record<EraId, IconName> = {
   atomic: 'eraAtomic',
   space: 'eraSpace',
   orbit: 'eraOrbit',
-  moon: 'eraMoon',
-  mars: 'eraMars',
+  solar: 'eraSolar',
+  galaxy: 'eraGalaxy',
   stars: 'eraStars',
   edge: 'eraEdge',
+  end: 'eraEnd',
 }
 
 /** 지금 시대와 진행도. 세계를 가리지 않게 작게 보여준다. */

@@ -20,6 +20,37 @@ const length = z.number().positive()
  */
 const launch = z.enum(['engine', 'body']).optional()
 
+/** 시대를 대표하는 건축물의 종류 (시대 순서) */
+export const MONUMENT_KINDS = [
+  // 석기
+  'dolmen',
+  'stonecircle',
+  'totem',
+  // 농경
+  'silo',
+  'scarecrow',
+  'ziggurat',
+  // 중세
+  'keep',
+  'cathedral',
+  'clocktower',
+  // 근현대
+  'irontower',
+  'ferris',
+  'factory',
+  // 정보
+  'radiotower',
+  'turbine',
+  // 원자
+  'coolingtower',
+  'reactor',
+  'atomium',
+  'pylon',
+  // 우주
+  'telescope',
+  'controltower',
+] as const
+
 export const itemSchema = z.discriminatedUnion('type', [
   /** 움직이지 않는 Kenney 모델. size는 가장 긴 변이고, 중심과 바닥은 자동으로 맞춘다. */
   z.object({
@@ -124,6 +155,90 @@ export const itemSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('fence'), at: atSchema, length, axis }),
   z.object({ type: z.literal('dome'), at: atSchema, size: length, garden: z.boolean() }),
   z.object({ type: z.literal('lamp'), at: atSchema }),
+  /** 바닥에 은은하게 번지며 숨 쉬는 빛 (성운, 노을). size는 지름이다. */
+  z.object({
+    type: z.literal('glow'),
+    at: atSchema,
+    size: length,
+    color,
+    strength: z.number().min(0).max(1).default(0.5),
+  }),
+  /** 반짝이는 별 무리. radius 안에 count개가 저마다 다른 박자로 깜빡인다. */
+  z.object({
+    type: z.literal('sparkles'),
+    at: atSchema,
+    radius: length,
+    count: z.number().int().min(1).max(200),
+    color,
+    size: length.default(0.3),
+    lift: z.number().default(0.05),
+    seed: z.number().int().default(1),
+  }),
+  /** 천천히 떠오르며 흔들리는 빛 입자 */
+  z.object({
+    type: z.literal('motes'),
+    at: atSchema,
+    radius: length,
+    count: z.number().int().min(1).max(120),
+    color,
+    seed: z.number().int().default(1),
+  }),
+  /** 일정한 간격으로 하늘을 가로지르는 혜성. period초마다 한 번 지나간다. */
+  z.object({
+    type: z.literal('comet'),
+    from: atSchema,
+    to: atSchema,
+    lift: z.number().default(2),
+    color,
+    period: length.default(9),
+    offset: z.number().default(0),
+  }),
+  /** 떠서 천천히 도는 작은 행성. ring이 있으면 고리를 두른다. */
+  z.object({
+    type: z.literal('orb'),
+    at: atSchema,
+    size: length,
+    color,
+    ring: color.optional(),
+    /** 목성처럼 가로로 띠를 두른 행성의 띠 색 */
+    bands: color.optional(),
+    lift: z.number().default(1),
+  }),
+  /**
+   * 하늘 멀리 보이는 실제 천체를 그린 그림. 늘 화면을 바라보고 천천히 숨 쉰다.
+   *   nebula   붉은 빛 앞에 어두운 말머리 모양이 솟은 성운
+   *   cloud    여러 색이 번진 밝은 가스 성운
+   *   galaxy   소용돌이 팔을 가진 은하. tilt만큼 비스듬히 눕는다.
+   *   binary   서로 도는 두 개의 밝은 별
+   *   giant    크고 붉은 별
+   *   cluster  푸른 별이 모인 성단
+   *   belt     작은 바위가 띠를 이룬 소행성대
+   *   web      은하들이 실처럼 이어진 우주의 거대 구조
+   *   dawn     우주 끝에서 번지는 태초의 빛
+   */
+  z.object({
+    type: z.literal('landmark'),
+    kind: z.enum([
+      'nebula',
+      'cloud',
+      'galaxy',
+      'binary',
+      'giant',
+      'cluster',
+      'belt',
+      'web',
+      'dawn',
+    ]),
+    at: atSchema,
+    size: length,
+    color,
+    /** 둘째 색. 은하의 중심, 성운의 테두리 등에 쓴다. */
+    accent: color.optional(),
+    lift: z.number().default(0.05),
+    /** 0이면 화면을 똑바로 보고, 1에 가까울수록 바닥에 눕는다. */
+    tilt: z.number().min(0).max(1).default(0),
+    strength: z.number().min(0).max(1).default(0.8),
+  }),
   /**
    * 우주 정거장과 우주선을 이루는 단순한 부품. x축을 따라 만들고 face로 돌린다.
    * length는 놓이는 방향의 길이, size는 폭(모듈은 지름)이다. 부품끼리는 맞물리므로 겹쳐도 된다.
@@ -146,6 +261,14 @@ export const itemSchema = z.discriminatedUnion('type', [
       'turret',
       'fin',
       'ring',
+      // 달 이후의 우주선이 하나씩 갖는 부품
+      'tank',
+      'leg',
+      'sail',
+      'crystal',
+      'wheel',
+      'halo',
+      'spire',
     ]),
     at: atSchema,
     face,
@@ -153,9 +276,22 @@ export const itemSchema = z.discriminatedUnion('type', [
     size: length.default(1.5),
     /** 모듈 지붕의 해치 */
     hatch: z.boolean().default(false),
+    /** 제자리에서 도는 빠르기(1초에 도는 각도). 회전 거주 고리나 빛 고리에 쓴다. */
+    spin: z.number().default(0),
     lift: z.number().min(0).default(0),
     overlay: z.boolean().default(true),
     launch,
+  }),
+  /**
+   * 시대를 대표하는 건축물과 시설. size는 바닥의 폭이고 높이는 종류마다 정해진 비율이다.
+   * 모양은 scene/monuments.ts, 바닥 크기는 scene/geometry.ts의 MONUMENT_SHAPE에서 바꾼다.
+   */
+  z.object({
+    type: z.literal('monument'),
+    kind: z.enum(MONUMENT_KINDS),
+    at: atSchema,
+    size: length,
+    face,
   }),
   z.object({ type: z.literal('fire'), at: atSchema, size: length, overlay }),
   z.object({
@@ -166,6 +302,7 @@ export const itemSchema = z.discriminatedUnion('type', [
   }),
 ])
 export type Item = z.infer<typeof itemSchema>
+export type MonumentKind = (typeof MONUMENT_KINDS)[number]
 export type ItemOf<T extends Item['type']> = Extract<Item, { type: T }>
 
 const surface = z.enum(['path', 'plaza', 'road', 'bed', 'water', 'bank'])
@@ -241,10 +378,11 @@ export const eraIdSchema = z.enum([
   'atomic',
   'space',
   'orbit',
-  'moon',
-  'mars',
+  'solar',
+  'galaxy',
   'stars',
   'edge',
+  'end',
 ])
 export type EraId = z.infer<typeof eraIdSchema>
 
@@ -254,11 +392,24 @@ export const eraSchema = z.object({
   name: z.string(),
   tagline: z.string(),
   palette: paletteSchema,
+  /** 다음 시대로 떠날 때 우주선이 가는 쪽. 땅의 발사대에서는 위로, 우주에서는 화면 오른쪽으로 간다. */
+  departure: z.enum(['up', 'right']).default('up'),
+  /** 우주를 나아가는 빠르기. 0보다 크면 별빛이 배 아래로 흘러 지나가고 엔진이 늘 켜져 있다. */
+  cruise: z.number().min(0).default(0),
   patches: z.array(patchSchema),
   /** 시대에 도착했을 때 이미 있는 것 */
   base: z.array(itemSchema),
   /** 완료가 저장될 때마다 앞에서부터 하나씩 나타난다. */
-  upgrades: z.array(z.object({ name: z.string(), items: z.array(itemSchema).min(1) })).min(1),
+  upgrades: z
+    .array(
+      z.object({
+        name: z.string(),
+        /** 이 단계에서 하늘에 새로 보이는 실제 천체나 장소와 지구에서의 거리 */
+        sight: z.object({ name: z.string(), distance: z.string() }).optional(),
+        items: z.array(itemSchema).min(1),
+      }),
+    )
+    .min(1),
   /** 빈 땅에 자동으로 심는 자연물의 수. 길과 물건, 물건이 보이는 시야는 피한다. */
   nature: z.object({
     seed: z.number().int(),
@@ -282,6 +433,20 @@ export const model = (
   faceDegrees = 0,
   rest: { lift?: number; overlay?: boolean; launch?: 'engine' | 'body' } = {},
 ): ItemInput => ({ type: 'model', model: id, at, size, face: faceDegrees, ...rest })
+
+/** 시대를 대표하는 건축물 */
+export const monument = (
+  kind: MonumentKind,
+  at: At,
+  size: number,
+  faceDegrees = 0,
+): ItemInput => ({
+  type: 'monument',
+  kind,
+  at,
+  size,
+  face: faceDegrees,
+})
 
 export const tree = (at: At, size: number, kind: 'round' | 'pine' = 'round'): ItemInput => ({
   type: 'tree',

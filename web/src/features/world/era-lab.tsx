@@ -5,6 +5,7 @@ import { eras } from './eras'
 import { hasVessel } from './progress'
 import type { EraId } from './schemas'
 import { playLaunch, useWorldStore } from './world-store'
+import { SightCaption } from './sight-caption'
 import { WorldView } from './world-view'
 
 type EraLabProps = {
@@ -22,9 +23,11 @@ export function EraLab({ eraId, step, bare, onChange }: EraLabProps) {
   const era = eras[index]!
   const total = era.upgrades.length
   const unlocked = Math.min(step ?? total, total)
+  const sight = era.upgrades[unlocked - 1]?.sight
   return (
     <>
       <WorldView era={era} unlocked={unlocked} />
+      <SightCaption era={era} unlocked={unlocked} />
       <ScreenFrame
         bottom={
           !bare && (
@@ -67,6 +70,11 @@ export function EraLab({ eraId, step, bare, onChange }: EraLabProps) {
                   {unlocked} / {total}
                   <br />
                   {era.upgrades[unlocked - 1]?.name ?? '시작'}
+                  {sight && (
+                    <span className="block text-ink-soft">
+                      {sight.name} · {sight.distance}
+                    </span>
+                  )}
                 </p>
                 <Button
                   size="compact"

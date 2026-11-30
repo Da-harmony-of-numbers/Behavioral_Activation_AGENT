@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { createFileRoute, Outlet, useLocation } from '@tanstack/react-router'
 import { gameQuery } from '@/features/game/game-query'
 import { useEraView } from '@/features/world/dev-era'
+import { SightCaption } from '@/features/world/sight-caption'
 import { WorldView } from '@/features/world/world-view'
 
 /**
@@ -31,6 +32,8 @@ function WorldLayout() {
           <p className="mt-2 text-xl">{era.tagline}</p>
         </div>
       )}
+      {/* 단계가 늘어 하늘에 새 천체가 보이면 이름과 거리를 알려 준다. */}
+      {started && !covered && <SightCaption era={era} unlocked={unlocked} />}
       <Outlet />
     </>
   )

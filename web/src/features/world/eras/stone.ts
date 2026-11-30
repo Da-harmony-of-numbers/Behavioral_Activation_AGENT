@@ -1,4 +1,4 @@
-import { animal, type EraInput, model, person, tree } from '../schemas'
+import { animal, type EraInput, model, monument, person, tree } from '../schemas'
 
 /**
  * 모닥불(0, 0)을 둘러싼 야영지. 움집은 뒤와 옆에 두고 입구가 보이게 돌린다.
@@ -118,6 +118,8 @@ export const stone: EraInput = {
         { type: 'hut', at: [4.4, -3.4], size: 2.4, face: 20 },
         { type: 'hut', at: [-2.6, 4.8], size: 2.3, face: 85 },
         model('survival-kit/resource-wood', [2.2, -2.8], 0.8, 30),
+        // 마을을 지키는 토템 기둥
+        monument('totem', [1, 3.6], 0.5, 90),
         animal(
           'dog',
           0.62,
@@ -144,6 +146,13 @@ export const stone: EraInput = {
           { at: [3.9, 3.5], act: 'idle', wait: 0.5 },
           { at: [1.7, 1], act: 'idle', wait: 2.5, face: 225 },
         ]),
+      ],
+    },
+    {
+      name: '고인돌과 선돌',
+      items: [
+        monument('dolmen', [1.2, 6.4], 1.5, 20),
+        monument('stonecircle', [8.4, 7.6], 2.4),
       ],
     },
   ],

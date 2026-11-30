@@ -1,4 +1,4 @@
-﻿import type { At, EraInput, ItemOf } from '../schemas'
+import type { At, EraInput, ItemOf } from '../schemas'
 
 /**
  * 궤도 정거장부터 우주 끝까지의 시대가 함께 쓰는 부품과 배경.
@@ -70,7 +70,28 @@ export const p = {
     piece('fin', at, { length, size: height, face, lift: LIFT + top }),
   /** 선체를 감싸는 빛나는 고리. face 90이면 z축을 따라 놓인 선체를 감싼다. */
   ring: (at: At, size: number, face = 90) => piece('ring', at, { size, face }),
+  /** 둥근 연료 탱크. on은 아래 것의 윗면 높이다(얹을 때). */
+  tank: (at: At, size = 1.2, on = 0) => piece('tank', at, { size, lift: LIFT + on }),
+  /** 착륙 다리. face 방향(0이면 +x)으로 뻗어 내려간다. */
+  leg: (at: At, length: number, face: number) => piece('leg', at, { length, face }),
+  /** 빛돛. 기본은 x축을 따라 길다. */
+  sail: (at: At, length: number, width: number, face = 0) =>
+    piece('sail', at, { length, size: width, face }),
+  /** 양끝이 뾰족한 결정. face가 90이면 z축을 따라 놓인다. */
+  crystal: (at: At, length: number, size: number, { face = 90, on = 0 } = {}) =>
+    piece('crystal', at, { length, size, face, lift: LIFT + on }),
+  /** 누워서 도는 거주 고리와 빛 고리. spin은 1초에 도는 각도다. */
+  wheel: (at: At, size: number, spin = 12) => piece('wheel', at, { size, spin }),
+  halo: (at: At, size: number, spin = 18) => piece('halo', at, { size, spin }),
+  /** 빛 탑. top은 얹을 곳의 윗면 높이(떠 있는 높이 제외)다. */
+  spire: (at: At, height: number, top: number, size = 1) =>
+    piece('spire', at, { length: height, size, lift: LIFT + top }),
 }
+
+/** 결정 윗면의 높이 (떠 있는 높이 제외) */
+export const crystalTop = (size: number) => MID + size / 2
+/** 모듈 지붕 높이. 모듈 위에 얹을 때 쓴다. */
+export const podTop = (size: number, hatch = false) => size * 0.72 + (hatch ? 0.18 : 0)
 
 /** 선체 윗면의 높이 (떠 있는 높이 제외) */
 export const hullTop = (size: number, on?: number) =>
@@ -230,6 +251,201 @@ export function starfield(seed: number, count = 60, skip = 12) {
   }
   return stars
 }
+
+type Upgrades = EraInput['upgrades']
+type ItemIn = Upgrades[number]['items'][number]
+
+/** 화면 기준 [가로, 깊이]를 월드 좌표로 바꾼다. 가로는 오른쪽, 깊이는 화면 위쪽이 +다. */
+export const screen = (across: number, depth: number): At => [
+  (across - depth) * Math.SQRT1_2,
+  (-across - depth) * Math.SQRT1_2,
+]
+
+/** 시대마다 하늘을 물들이는 색 */
+export type SkyTheme = {
+  /** 성운 빛. 차례로 돌려 쓴다. */
+  nebula: string[]
+  star: string
+  comet: string
+  /** 떠오르는 작은 행성들의 색 */
+  orbs: string[]
+  ring: string
+}
+
+/** 몽환적인 밤하늘의 바탕: 겹겹이 숨 쉬는 성운, 반짝이는 별, 천천히 떠오르는 빛 입자 */
+export function sky(theme: SkyTheme, seed: number): ItemIn[] {
+  const n = theme.nebula
+  return [
+    { type: 'glow' as const, at: screen(3.5, 9), size: 18, color: n[0]!, strength: 0.32 },
+    {
+      type: 'glow' as const,
+      at: screen(-4, -6),
+      size: 16,
+      color: n[1 % n.length]!,
+      strength: 0.28,
+    },
+    {
+      type: 'glow' as const,
+      at: screen(5, -12),
+      size: 12,
+      color: n[2 % n.length]!,
+      strength: 0.22,
+    },
+    {
+      type: 'sparkles' as const,
+      at: [0, 0] as At,
+      radius: 15,
+      count: 130,
+      color: theme.star,
+      size: 0.26,
+      seed,
+    },
+    { type: 'motes' as const, at: [0, 0] as At, radius: 9, count: 36, color: theme.star, seed },
+  ]
+}
+
+/** 작은 행성이 떠오르는 화면 가장자리. 우주선과 겹치지 않게 위아래 끝에 둔다. */
+export const ORB_SPOTS: At[] = [
+  screen(4.8, 11),
+  screen(-4.9, -10),
+  screen(4.9, -11.5),
+  screen(1.6, 12.8),
+  screen(2.6, -12.6),
+  screen(-4.6, 7.8),
+]
+
+/**
+ * 단계마다 하나씩 생기는 하늘의 변화. 별 무리가 켜지고, 성운이 피어나고, 혜성이 지나가고,
+ * 작은 행성이 떠오른다. 뒤 단계일수록 크고 밝아져서 마지막 단계에는 하늘 전체가 빛난다.
+ */
+export function skyRewards(
+  theme: SkyTheme,
+  count: number,
+  seed: number,
+  { orbs: withOrbs = true }: { orbs?: boolean } = {},
+): ItemIn[][] {
+  let state = seed >>> 0
+  const random = () => {
+    state = (state * 1664525 + 1013904223) >>> 0
+    return state / 4294967296
+  }
+  const place = () => screen((random() - 0.5) * 10, (random() - 0.5) * 24)
+  // 실제 행성을 띄우는 시대는 지어낸 작은 행성을 섞지 않는다.
+  const kinds = withOrbs
+    ? (['sparkles', 'glow', 'comet', 'orb', 'glow'] as const)
+    : (['sparkles', 'glow', 'comet', 'glow'] as const)
+  let orbs = 0
+  return Array.from({ length: count }, (_, i) => {
+    const r = count > 1 ? i / (count - 1) : 1
+    const color = theme.nebula[i % theme.nebula.length]!
+    if (i === count - 1)
+      // 마지막 단계: 하늘 가득 번지는 빛과 별, 그리고 혜성
+      return [
+        { type: 'glow' as const, at: screen(0, 2), size: 22, color, strength: 0.5 },
+        {
+          type: 'sparkles' as const,
+          at: screen(0, 1),
+          radius: 7,
+          count: 70,
+          color: theme.star,
+          size: 0.4,
+          seed: seed + i,
+        },
+        comet(theme, random, 0),
+      ]
+    const kind = kinds[i % kinds.length]!
+    if (kind === 'orb' && orbs < ORB_SPOTS.length)
+      return [
+        {
+          type: 'orb' as const,
+          at: ORB_SPOTS[orbs++]!,
+          size: 0.6 + r * 0.7,
+          color: theme.orbs[orbs % theme.orbs.length]!,
+          ring: orbs % 2 ? theme.ring : undefined,
+          lift: 1.6 + random() * 1.4,
+        },
+      ]
+    if (kind === 'comet') return [comet(theme, random, random() * 8)]
+    if (kind === 'sparkles')
+      return [
+        {
+          type: 'sparkles' as const,
+          at: place(),
+          radius: 1.2 + r * 2.4,
+          count: Math.round(12 + r * 30),
+          color: theme.star,
+          size: 0.26 + r * 0.2,
+          seed: seed + i,
+        },
+      ]
+    return [
+      {
+        type: 'glow' as const,
+        at: place(),
+        size: 5 + r * 9,
+        color,
+        strength: 0.25 + r * 0.25,
+      },
+    ]
+  })
+}
+
+/** 화면 왼쪽 위에서 오른쪽 아래로 비스듬히 가로지르는 혜성 */
+function comet(theme: SkyTheme, random: () => number, offset: number) {
+  const depth = 4 + random() * 8
+  return {
+    type: 'comet' as const,
+    from: screen(-8, depth),
+    to: screen(8, depth - 7),
+    lift: 3 + random() * 1.5,
+    color: theme.comet,
+    period: 8 + random() * 5,
+    offset,
+  }
+}
+
+/**
+ * 여정에서 실제로 지나는 천체나 장소. step번째 단계에서 하늘에 나타나고, 지구에서 먼 순서로 놓는다.
+ * 그 단계의 하늘 변화를 대신한다(마지막 단계는 마무리 빛도 함께 둔다).
+ */
+export type Sight = { step: number; name: string; distance: string; items: ItemIn[] }
+
+/** 각 단계에 하늘의 변화를 하나씩 더한다. 실제 천체가 있는 단계는 그것을 보여준다. */
+export function withSky(
+  upgrades: Upgrades,
+  rewards: ItemIn[][],
+  sights: Sight[] = [],
+): Upgrades {
+  return upgrades.map((upgrade, i) => {
+    const sight = sights.find((item) => item.step === i)
+    const last = i === upgrades.length - 1
+    const sky = sight
+      ? [...sight.items, ...(last ? (rewards[i] ?? []) : [])]
+      : (rewards[i] ?? [])
+    return {
+      ...upgrade,
+      ...(sight && { sight: { name: sight.name, distance: sight.distance } }),
+      items: [...upgrade.items, ...sky],
+    }
+  })
+}
+
+/** 하늘 멀리 보이는 천체 그림 */
+export const landmark = (
+  kind: ItemOf<'landmark'>['kind'],
+  at: At,
+  size: number,
+  color: string,
+  rest: { accent?: string; tilt?: number; strength?: number } = {},
+) => ({ type: 'landmark' as const, kind, at, size, color, ...rest })
+
+/** 떠서 도는 실제 행성이나 위성 */
+export const world = (
+  at: At,
+  size: number,
+  color: string,
+  rest: { ring?: string; bands?: string; lift?: number } = {},
+) => ({ type: 'orb' as const, at, size, color, lift: 2, ...rest })
 
 /** 우주에는 나무·바위·풀을 심지 않는다. */
 export const QUIET_NATURE = { round: 0, pine: 0, rocks: 0, bushes: 0, tufts: 0 }
