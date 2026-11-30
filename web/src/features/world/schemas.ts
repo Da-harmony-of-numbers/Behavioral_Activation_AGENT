@@ -34,6 +34,19 @@ export const itemSchema = z.discriminatedUnion('type', [
     size: length,
     face,
   }),
+  /**
+   * 격자에 맞춰 붙이는 조각(성벽, 탑). 모델 크기에 unit을 곱하므로 조각끼리 딱 맞는다.
+   * set이 같은 조각끼리만 서로 닿을 수 있다.
+   */
+  z.object({
+    type: z.literal('block'),
+    set: z.string().min(1),
+    /** 아래부터 쌓는다. */
+    models: z.array(modelId).min(1),
+    at: atSchema,
+    unit: length,
+    face,
+  }),
   /** 모델에 들어 있는 애니메이션으로 움직이는 사람과 동물 */
   z.object({
     type: z.literal('actor'),
@@ -79,7 +92,9 @@ export const itemSchema = z.discriminatedUnion('type', [
     floors: z.number().int().min(1).max(8).default(1),
     roof: z.enum(['gable', 'flat', 'thatch']).default('gable'),
     accent: z.boolean().default(false),
-    extras: z.array(z.enum(['awning', 'solar', 'antenna', 'planters', 'chimney'])).default([]),
+    extras: z
+      .array(z.enum(['awning', 'solar', 'antenna', 'planters', 'chimney', 'timber']))
+      .default([]),
   }),
   z.object({ type: z.literal('hut'), at: atSchema, size: length, face }),
   /** 고랑을 낸 빈 밭. 작물은 같은 자리와 크기의 crops를 나중에 겹쳐서 심는다. */

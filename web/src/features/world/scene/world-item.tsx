@@ -126,7 +126,7 @@ export function WorldItem({ item, palette, appearAfter, still }: WorldItemProps)
             <KitModel item={item} grade={grade} />
           </LoadIn>
         )}
-        {item.type === 'stack' && (
+        {(item.type === 'stack' || item.type === 'block') && (
           <LoadIn still={still}>
             <KitStack item={item} grade={grade} />
           </LoadIn>

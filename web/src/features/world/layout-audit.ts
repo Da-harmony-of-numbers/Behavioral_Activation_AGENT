@@ -19,7 +19,7 @@ const label = (item: Item) => {
 }
 
 const building = (item: Item) =>
-  ['house', 'hut', 'windmill', 'well', 'dome', 'stack'].includes(item.type)
+  ['house', 'hut', 'windmill', 'well', 'dome', 'stack', 'block'].includes(item.type)
 
 /** 시대를 완성한 모습에서 겹침·관통·가려짐을 찾는다. 빈 배열이면 통과다. */
 export function auditLayout(era: Era, measure: Measure) {
@@ -30,12 +30,15 @@ export function auditLayout(era: Era, measure: Measure) {
     return box && !('overlay' in item && item.overlay) ? [{ item, box }] : []
   })
 
-  // 1. 물건끼리는 겹치지 않고, 건물 사이는 더 띄운다. 울타리끼리는 모서리 기둥을 함께 쓴다.
+  // 1. 물건끼리는 겹치지 않고, 건물 사이는 더 띄운다. 울타리끼리는 모서리 기둥을 함께 쓰고,
+  //    같은 건물의 조각끼리는 파고들지 않는 선에서 맞닿을 수 있다.
   solids.forEach((a, i) => {
     for (const b of solids.slice(i + 1)) {
       const fences = a.item.type === 'fence' && b.item.type === 'fence'
       const buildings = building(a.item) && building(b.item)
-      const needed = fences ? -FENCE_THICKNESS - 0.001 : buildings ? 0.4 : 0.05
+      const joined =
+        a.item.type === 'block' && b.item.type === 'block' && a.item.set === b.item.set
+      const needed = joined ? -0.01 : fences ? -FENCE_THICKNESS - 0.001 : buildings ? 0.4 : 0.05
       const gap = gapBetween(a.box, b.box)
       if (gap < needed)
         problems.push(`겹침: ${label(a.item)} ↔ ${label(b.item)} 간격 ${gap.toFixed(2)}`)

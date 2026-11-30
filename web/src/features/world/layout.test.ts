@@ -132,6 +132,21 @@ describe('배치 검사', () => {
     expect(windmillHub(size)[1]).toBeGreaterThan(reach)
   })
 
+  it('같은 건물의 조각만 맞닿을 수 있고, 서로 파고들 수는 없다', () => {
+    const wall = (x: number, set: string) => ({
+      type: 'block',
+      set,
+      models: ['castle-kit/wall'],
+      at: [x, 20],
+      unit: 2,
+    })
+    const audit = (...items: unknown[]) =>
+      auditLayout(eraSchema.parse({ ...base, base: [...base.base, ...items] }), measure)
+    expect(audit(wall(-20, 'a'), wall(-18, 'a'))).toEqual([])
+    expect(audit(wall(-20, 'a'), wall(-18, 'b')).join()).toContain('겹침')
+    expect(audit(wall(-20, 'a'), wall(-18.2, 'a')).join()).toContain('겹침')
+  })
+
   it('일부러 잘못 놓은 것을 찾아낸다', () => {
     const house = { type: 'house', size: [2, 2], front: 'x' }
     expect(withItem({ ...house, at: [-4.8, -1.5] })).toContain('겹침')
