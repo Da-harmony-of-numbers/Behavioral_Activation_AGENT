@@ -3,6 +3,9 @@ import type { At, Era, Item, Patch } from '../schemas'
 /** 카메라가 있는 방향. 항상 원점을 본다. */
 export const CAMERA = [30, 33, 30] as const
 export const FLOOR_HEIGHT = 1.15
+/** 초가지붕이 벽 밖으로 나온 길이 (양쪽 합) */
+export const THATCH_EAVES = 0.6
+export const FENCE_THICKNESS = 0.12
 
 export type Box = {
   minX: number
@@ -60,15 +63,27 @@ export function boxOf(item: Item, measure: Measure = roughly): Box | null {
     }
     case 'house': {
       const walls = 0.12 + item.floors * FLOOR_HEIGHT
-      const top = item.roof === 'gable' ? 1 : 0.25
-      return boxAt(item.at, item.size[0] + 0.3, walls + top, item.size[1] + 0.3)
+      const top = item.roof === 'flat' ? 0.25 : 1.15
+      const eaves = item.roof === 'thatch' ? THATCH_EAVES : 0.3
+      return boxAt(item.at, item.size[0] + eaves, walls + top, item.size[1] + eaves)
     }
     case 'hut':
       return boxAt(item.at, item.size * 1.12, item.size, item.size * 1.12)
     case 'field':
-      return boxAt(item.at, item.size[0], 0.5, item.size[1])
+      return boxAt(item.at, item.size[0], 0.2, item.size[1])
+    case 'crops':
+      return boxAt(item.at, item.size[0], 0.7, item.size[1])
     case 'windmill':
-      return boxAt(item.at, item.size * 0.6, item.size, item.size * 0.6)
+      // 돌아가는 날개까지 넣어야 옆 건물을 뚫지 않는다.
+      return boxAt(item.at, item.size * 0.94, item.size * 1.04, item.size * 0.6)
+    case 'well':
+      return boxAt(item.at, item.size, item.size * 1.3, item.size)
+    case 'hay':
+      return boxAt(item.at, item.size, item.size * 0.95, item.size)
+    case 'fence':
+      return item.axis === 'x'
+        ? boxAt(item.at, item.length, 0.6, FENCE_THICKNESS)
+        : boxAt(item.at, FENCE_THICKNESS, 0.6, item.length)
     case 'dome':
       return boxAt(item.at, item.size * 1.15, item.size * 0.62, item.size * 1.15)
     case 'lamp':

@@ -6,6 +6,7 @@ import { eras } from './eras'
 import { auditLayout } from './layout-audit'
 import { allItems, boxOf, gapBetween, hides } from './scene/geometry'
 import { scatter } from './scene/scatter'
+import { buildRotor, windmillHub } from './scene/structures'
 import { eraSchema } from './schemas'
 
 const tuple = (length: number) => z.array(z.number()).length(length)
@@ -118,6 +119,18 @@ describe('배치 검사', () => {
       }),
       measure,
     ).join('\n')
+
+  it('풍차가 차지하는 자리에 도는 날개가 모두 들어간다', () => {
+    const size = 4.8
+    const points = buildRotor(size, base.palette).getAttribute('position')
+    let reach = 0
+    for (let i = 0; i < points.count; i++)
+      reach = Math.max(reach, Math.hypot(points.getX(i), points.getY(i)))
+    const box = boxOf({ type: 'windmill', at: [0, 0], size })!
+    expect(box.maxX).toBeGreaterThanOrEqual(reach)
+    expect(box.maxY).toBeGreaterThanOrEqual(windmillHub(size)[1] + reach)
+    expect(windmillHub(size)[1]).toBeGreaterThan(reach)
+  })
 
   it('일부러 잘못 놓은 것을 찾아낸다', () => {
     const house = { type: 'house', size: [2, 2], front: 'x' }

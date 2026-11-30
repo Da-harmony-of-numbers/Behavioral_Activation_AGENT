@@ -77,18 +77,27 @@ export const itemSchema = z.discriminatedUnion('type', [
     /** 문이 있는 면 */
     front: axis,
     floors: z.number().int().min(1).max(8).default(1),
-    roof: z.enum(['gable', 'flat']).default('gable'),
+    roof: z.enum(['gable', 'flat', 'thatch']).default('gable'),
     accent: z.boolean().default(false),
     extras: z.array(z.enum(['awning', 'solar', 'antenna', 'planters', 'chimney'])).default([]),
   }),
   z.object({ type: z.literal('hut'), at: atSchema, size: length, face }),
+  /** 고랑을 낸 빈 밭. 작물은 같은 자리와 크기의 crops를 나중에 겹쳐서 심는다. */
+  z.object({ type: z.literal('field'), at: atSchema, size: z.tuple([length, length]) }),
   z.object({
-    type: z.literal('field'),
+    type: z.literal('crops'),
     at: atSchema,
     size: z.tuple([length, length]),
     crop: z.enum(['wheat', 'greens']),
+    overlay: z.literal(true).default(true),
   }),
+  /** 날개는 +z 쪽에서 돈다. size는 몸통 높이의 기준이고, 날개 지름은 size의 0.92배다. */
   z.object({ type: z.literal('windmill'), at: atSchema, size: length }),
+  z.object({ type: z.literal('well'), at: atSchema, size: length }),
+  /** 둥글게 쌓은 건초 더미. size는 지름이다. */
+  z.object({ type: z.literal('hay'), at: atSchema, size: length }),
+  /** 축을 따라 곧게 친 울타리. 우리의 네 변처럼 이어서 쓴다. */
+  z.object({ type: z.literal('fence'), at: atSchema, length, axis }),
   z.object({ type: z.literal('dome'), at: atSchema, size: length, garden: z.boolean() }),
   z.object({ type: z.literal('lamp'), at: atSchema }),
   z.object({ type: z.literal('fire'), at: atSchema, size: length, overlay }),

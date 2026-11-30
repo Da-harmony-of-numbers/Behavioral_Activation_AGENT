@@ -1,6 +1,6 @@
-import { SphereGeometry } from 'three'
+import { CylinderGeometry, SphereGeometry } from 'three'
 import type { Item, ItemOf, Palette } from '../schemas'
-import { FLOOR_HEIGHT as FLOOR } from './geometry'
+import { FENCE_THICKNESS, FLOOR_HEIGHT as FLOOR, THATCH_EAVES } from './geometry'
 import { Solid } from './solid'
 
 /** 따로 움직이는 부분의 위치 (물체 기준) */
@@ -97,6 +97,15 @@ function house(
   const ridge = Math.min(1, d * 0.45)
   if (roof === 'gable') {
     s.gable([w + 0.3, ridge, d + 0.3], [0, top - 0.02, 0], p.roof)
+  } else if (roof === 'thatch') {
+    // 두툼한 짚을 두 겹 얹고, 용마루를 짚단으로 눌러 묶는다.
+    s.gable([w + THATCH_EAVES, ridge, d + THATCH_EAVES], [0, top - 0.14, 0], p.trim)
+    s.gable([w + 0.5, ridge + 0.04, d + 0.5], [0, top - 0.02, 0], p.roof)
+    s.box([w + 0.56, 0.14, 0.34], [0, top + ridge - 0.12, 0], p.trim)
+    for (const x of [-1, 0, 1])
+      s.box([0.1, 0.18, 0.42], [(x * w) / 2.4, top + ridge - 0.13, 0], p.trunk)
+    for (const x of [-1, 1])
+      for (const z of [-1, 1]) s.box([0.13, h, 0.13], [(x * w) / 2, 0.12, (z * d) / 2], p.trunk)
   } else {
     s.box([w - 0.12, 0.04, d - 0.12], [0, top, 0], p.plaza)
     for (const side of [-1, 1]) {
@@ -164,21 +173,39 @@ function hut({ size }: ItemOf<'hut'>, p: Palette) {
   return s
 }
 
-function field({ size: [w, d], crop }: ItemOf<'field'>, p: Palette) {
+const furrows = (depth: number) => Math.max(2, Math.round(depth / 0.55))
+const furrowAt = (row: number, depth: number) => ((row + 0.5) / furrows(depth) - 0.5) * depth
+
+function field({ size: [w, d] }: ItemOf<'field'>, p: Palette) {
   const s = new Solid()
   s.box([w, 0.1, d], [0, 0, 0], p.trunk)
-  const rows = Math.max(2, Math.round(d / 0.55))
-  const columns = Math.max(3, Math.round(w / 0.42))
-  for (let row = 0; row < rows; row++) {
-    const z = ((row + 0.5) / rows - 0.5) * d
-    s.box([w * 0.96, 0.08, 0.26], [0, 0.1, z], p.path)
+  for (let row = 0; row < furrows(d); row++)
+    s.box([w * 0.96, 0.08, 0.26], [0, 0.1, furrowAt(row, d)], p.bed)
+  return s
+}
+
+/** 밭의 고랑에 맞춰 심은 작물 */
+function crops({ size: [w, d], crop }: ItemOf<'crops'>, p: Palette) {
+  const s = new Solid()
+  const gap = crop === 'wheat' ? 0.27 : 0.42
+  const columns = Math.max(3, Math.round(w / gap))
+  for (let row = 0; row < furrows(d); row++) {
+    const z = furrowAt(row, d)
     for (let i = 0; i < columns; i++) {
       const x = ((i + 0.5) / columns - 0.5) * w * 0.94
-      if (crop === 'wheat') {
-        const height = 0.42 + ((i * 7 + row * 5) % 5) * 0.035
-        s.cone(0.15, height, [x, 0.16, z], '#e5bd5c', 5)
-      } else {
+      if (crop === 'greens') {
         s.ball(0.17, [x, 0.28, z], p.foliage[(i + row) % p.foliage.length]!, 0)
+        continue
+      }
+      // 가는 줄기 위에 이삭을 얹고, 바람에 눕듯 조금씩 다르게 기울인다.
+      for (const side of [-1, 1]) {
+        const height = 0.34 + ((i * 7 + row * 5 + side) % 4) * 0.035
+        const lean = (((i + row * 3) % 3) - 1) * 0.1
+        const at = z + side * 0.07
+        s.box([0.03, height, 0.03], [x, 0.16, at], p.trim, { turn: [0, 0, lean] })
+        s.box([0.1, 0.22, 0.1], [x - lean * 0.3, 0.1 + height, at], p.roof, {
+          turn: [0, Math.PI / 4, lean],
+        })
       }
     }
   }
@@ -187,11 +214,69 @@ function field({ size: [w, d], crop }: ItemOf<'field'>, p: Palette) {
 
 function windmill({ size }: ItemOf<'windmill'>, p: Palette) {
   const h = size * 0.62
+  const s = new Solid()
+  // 팔각 기둥의 평평한 면이 +x를 보게 돌려서 문과 창을 반듯하게 붙인다.
+  const ring = (top: number, bottom: number, height: number, y: number, color: string) =>
+    s.add(
+      new CylinderGeometry(size * top, size * bottom, height, 8).rotateY(Math.PI / 8),
+      [0, y + height / 2, 0],
+      color,
+    )
+  ring(0.17, 0.25, h, 0, p.wall)
+  ring(0.255, 0.275, size * 0.09, 0, p.rock[0]!)
+  ring(0.205, 0.21, 0.12, h * 0.66, p.trim)
+  ring(0.215, 0.2, 0.14, h - 0.08, p.trim)
+  ring(0, 0.25, size * 0.27, h + 0.04, p.roof)
+  // 날개는 +z 쪽에서 도므로 문과 창은 +x 쪽에 낸다.
+  const door = size * 0.225
+  s.box([0.42, 1, 0.66], [door, 0, 0], p.trunk)
+  s.box([0.46, 0.88, 0.5], [door, 0, 0], p.glow, { glow: true })
+  s.box([0.48, 0.88, 0.04], [door, 0, 0], p.trunk)
+  const pane = size * 0.18
+  s.box([0.24, 0.52, 0.46], [pane, h * 0.44, 0], p.trunk)
+  s.box([0.28, 0.4, 0.34], [pane, h * 0.44 + 0.06, 0], p.glow, { glow: true })
+  s.box([0.3, 0.3, size * 0.2], [0, size * 0.57 - 0.15, size * 0.13], p.trunk)
+  return s
+}
+
+/** 돌로 쌓은 우물. 지붕 아래 도르래에 두레박이 걸려 있다. */
+function well({ size }: ItemOf<'well'>, p: Palette) {
+  const s = new Solid()
+  const r = size * 0.36
+  s.cylinder(r, r * 1.08, size * 0.34, [0, 0, 0], p.rock[0]!, 10)
+  s.cylinder(r * 1.12, r * 1.12, size * 0.08, [0, size * 0.34, 0], p.rock[1] ?? p.rock[0]!, 10)
+  s.cylinder(r * 0.78, r * 0.78, 0.02, [0, size * 0.42, 0], p.water, 10)
+  for (const x of [-1, 1]) s.box([0.1, size * 0.96, 0.1], [x * r * 0.98, 0, 0], p.trunk)
+  s.box([r * 2, 0.08, 0.08], [0, size * 0.76, 0], p.trim)
+  s.box([0.03, size * 0.2, 0.03], [0, size * 0.58, 0], p.wall)
+  s.cylinder(0.11, 0.08, 0.15, [0, size * 0.48, 0], p.wallAccent, 7)
+  s.gable([size * 0.96, size * 0.36, size * 0.84], [0, size * 0.92, 0], p.roof)
+  return s
+}
+
+function hay({ size }: ItemOf<'hay'>, p: Palette) {
+  const r = size / 2
   return new Solid()
-    .cylinder(size * 0.17, size * 0.25, h, [0, 0, 0], p.wall, 8)
-    .cylinder(size * 0.26, size * 0.27, 0.16, [0, 0, 0], p.trim, 8)
-    .cone(size * 0.24, size * 0.26, [0, h, 0], p.roof, 8)
-    .box([0.4, 0.75, 0.1], [0, 0, size * 0.235], p.glow, { glow: true })
+    .cylinder(r * 0.94, r, size * 0.36, [0, 0, 0], p.roof, 9)
+    .cone(r * 0.96, size * 0.56, [0, size * 0.36, 0], p.roof, 9)
+    .cylinder(r * 0.98, r * 0.99, 0.07, [0, size * 0.3, 0], p.trim, 9)
+}
+
+function fence({ length, axis }: ItemOf<'fence'>, p: Palette) {
+  const s = new Solid()
+  const spans = Math.max(1, Math.round(length / 0.9))
+  const inner = length - FENCE_THICKNESS
+  const along = (t: number, y: number): [number, number, number] =>
+    axis === 'x' ? [t, y, 0] : [0, y, t]
+  for (let i = 0; i <= spans; i++)
+    s.box(
+      [FENCE_THICKNESS, 0.58, FENCE_THICKNESS],
+      along((i / spans - 0.5) * inner, 0),
+      p.trunk,
+    )
+  for (const y of [0.18, 0.38])
+    s.box(axis === 'x' ? [inner, 0.08, 0.06] : [0.06, 0.08, inner], along(0, y), p.trim)
+  return s
 }
 
 /** 중심을 원점에 둔 날개. 장면에서 z축을 따라 돌린다. */
@@ -202,13 +287,15 @@ export function buildRotor(size: number, p: Palette) {
     const a = (i * Math.PI) / 2
     const [x, y] = [-Math.sin(a), Math.cos(a)]
     const turn: [number, number, number] = [0, 0, a]
-    s.box([0.07, reach * 2, 0.06], [x * reach, y * reach - reach, 0.08], p.trunk, { turn })
-    s.box(
-      [size * 0.11, reach * 1.4, 0.04],
-      [x * reach * 1.25, y * reach * 1.25 - reach * 0.7, 0.12],
-      p.trim,
-      { turn },
-    )
+    s.box([0.09, reach * 2, 0.07], [x * reach, y * reach - reach, 0.1], p.trunk, { turn })
+    // 천을 나무 살 사이에 나눠 끼운다.
+    for (const part of [0.72, 1.23, 1.74]) {
+      const at = reach * part
+      const [w, h] = [size * 0.11, reach * 0.44]
+      s.box([w, h, 0.04], [x * at, y * at - h / 2, 0.05], p.wall, { turn })
+      const bar = at + h / 2 + reach * 0.02
+      s.box([w + 0.06, 0.05, 0.08], [x * bar, y * bar - 0.025, 0.07], p.trunk, { turn })
+    }
   }
   return s.build().body
 }
@@ -260,7 +347,18 @@ function lamp(_: ItemOf<'lamp'>, p: Palette) {
     .box([0.34, 0.08, 0.34], [0, 1.86, 0], p.roof)
 }
 
-const structureTypes = ['house', 'hut', 'field', 'windmill', 'dome', 'lamp'] as const
+const structureTypes = [
+  'house',
+  'hut',
+  'field',
+  'crops',
+  'windmill',
+  'well',
+  'hay',
+  'fence',
+  'dome',
+  'lamp',
+] as const
 export type StructureItem = ItemOf<(typeof structureTypes)[number]>
 
 export const isStructure = (item: Item): item is StructureItem =>
@@ -274,8 +372,16 @@ export function buildStructure(item: StructureItem, palette: Palette) {
       return hut(item, palette).build()
     case 'field':
       return field(item, palette).build()
+    case 'crops':
+      return crops(item, palette).build()
     case 'windmill':
       return windmill(item, palette).build()
+    case 'well':
+      return well(item, palette).build()
+    case 'hay':
+      return hay(item, palette).build()
+    case 'fence':
+      return fence(item, palette).build()
     case 'dome':
       return dome(item, palette).build()
     case 'lamp':
