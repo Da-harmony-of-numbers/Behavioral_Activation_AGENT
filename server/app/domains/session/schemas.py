@@ -1,4 +1,4 @@
-from typing import Literal
+from typing import Annotated, Literal
 from uuid import UUID
 
 from pydantic import ConfigDict, Field, model_validator
@@ -21,6 +21,10 @@ class ValueProfile(StrictModel):
     preference: str = Field(default="", max_length=160)
     availability: Window | None = None
     first_task: Task | None = None
+    # An action the person wrote before their value was set. It isn't a plan until they approve one.
+    action_candidate: str | None = Field(
+        default=None, max_length=160, exclude_if=lambda v: v is None
+    )
     area: LifeArea
     value: str = Field(default="", max_length=240)
     status: Literal["AREA_ONLY", "VALUE_CONFIRMED"]
@@ -32,8 +36,18 @@ class ValueProfile(StrictModel):
         return self
 
 
+# Basic information entered before an area is chosen. It moves into the profile with the area.
+class OnboardingDraft(StrictModel):
+    display_name: str = Field(default="", max_length=12)
+    routine: str = Field(default="", max_length=160)
+
+
+OnboardingStep = Literal["basics", "area", "value", "readiness", "first_plan", "done"]
+
+
 class Preferences(StrictModel):
     value_profile: ValueProfile | None = Field(default=None, exclude_if=lambda v: v is None)
+    onboarding_draft: OnboardingDraft | None = Field(default=None, exclude_if=lambda v: v is None)
     haptics: bool = Field(True)
     notification_enabled: bool = Field(False)
     onboarding_complete: bool = Field(False)
@@ -49,3 +63,34 @@ class Preferences(StrictModel):
 class PreferencesRequest(StrictModel):
     request_id: UUID = Field(...)
     settings: Preferences = Field(...)
+
+
+class OnboardingBasics(StrictModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+    request_id: UUID = Field(...)
+    step: Literal["basics"]
+    display_name: str = Field(default="", max_length=12)
+    routine: str = Field(default="", max_length=160)
+
+
+class OnboardingArea(StrictModel):
+    request_id: UUID = Field(...)
+    step: Literal["area"]
+    area: LifeArea
+
+
+class OnboardingProfile(StrictModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+    request_id: UUID = Field(...)
+    step: Literal["profile"]
+    area: LifeArea
+    value: str = Field(min_length=1, max_length=240)
+    preference: str = Field(default="", max_length=160)
+    action_candidate: str = Field(default="", max_length=160)
+    # Only checked for safety. It's never saved in the profile.
+    note: str = Field(default="", max_length=500)
+
+
+OnboardingRequest = Annotated[
+    OnboardingBasics | OnboardingArea | OnboardingProfile, Field(discriminator="step")
+]

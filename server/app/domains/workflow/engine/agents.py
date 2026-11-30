@@ -105,6 +105,60 @@ def slots_tool(slots):
     return find_available_slots
 
 
+# Demo actions for each way of starting: words that identify the preference, then the action.
+PREFERRED_ACTIONS = {
+    "RELATIONSHIPS": [
+        (("글", "문자"), "가까운 사람에게 문자로 안부 한 줄 보내기"),
+        (("목소리", "전화", "통화"), "가까운 사람에게 전화해서 안부 한마디 나누기"),
+        (("만났", "만나"), "다음에 만났을 때 안부 하나 묻기"),
+    ],
+    "EDUCATION_CAREER": [
+        (("읽",), "궁금했던 내용을 다룬 짧은 글 하나 읽기"),
+        (("예시",), "궁금했던 것의 예시 하나 찾아보기"),
+        (("직접", "해보"), "궁금했던 것 하나를 잠깐 직접 해보기"),
+    ],
+    "RECREATION": [
+        (("함께", "누군가"), "함께하고 싶은 사람에게 해보고 싶은 일 하나 말하기"),
+        (("밖",), "밖에 잠깐 나가서 마음에 드는 것 하나 찾아보기"),
+        (("집", "혼자"), "좋아하는 음악 한 곡 골라 듣기"),
+    ],
+    "MIND_BODY_SPIRIT": [
+        (("움직",), "편한 만큼 가볍게 몸 한 번 움직이기"),
+        (("적기", "글"), "지금 느낌을 한 줄로 적기"),
+        (("쉬",), "편한 곳에 앉아 잠깐 가만히 쉬기"),
+    ],
+    "DAILY_RESPONSIBILITIES": [
+        (("순서",), "오늘 챙길 일 하나를 어떤 순서로 할지 적기"),
+        (("이어서", "늘 하던"), "늘 하던 일을 마치고 쓴 물건 하나 제자리에 두기"),
+        (("한 곳", "보이는"), "눈에 보이는 한 곳에서 물건 하나 제자리에 두기"),
+    ],
+}
+GRATITUDE_ACTIONS = [
+    (("글", "문자"), "고마웠던 사람 한 명에게 문자 한 줄 보내기"),
+    (("목소리", "전화", "통화"), "고마웠던 사람 한 명에게 전화해서 고마웠던 일 하나 말하기"),
+    (("만났", "만나"), "다음에 만났을 때 고마웠던 일 하나 말하기"),
+]
+LISTENING_ACTIONS = [
+    (("글", "문자"), "가까운 사람에게 문자로 오늘 어땠는지 묻기"),
+    (("목소리", "전화", "통화"), "가까운 사람에게 전화해서 오늘 어땠는지 듣기"),
+    (("만났", "만나"), "다음에 만났을 때 오늘 어땠는지 묻고 이야기 듣기"),
+]
+
+
+def preferred_action(area, value, preferences):
+    """Return the demo action for a confirmed preference, or None if none matches."""
+    options = PREFERRED_ACTIONS[area]
+    if area == "RELATIONSHIPS" and any(word in value for word in ["감사", "고마", "고맙"]):
+        options = GRATITUDE_ACTIONS
+    elif area == "RELATIONSHIPS" and any(word in value for word in ["듣", "경청"]):
+        options = LISTENING_ACTIONS
+    for preference in preferences:
+        for words, action in options:
+            if any(word in preference for word in words):
+                return action
+    return None
+
+
 # These are demo suggestions. Only words quoted from the scene become observations.
 async def first_action(ctx, entry, profile, tasks):
     scene = entry["scene"]
@@ -148,6 +202,7 @@ async def first_action(ctx, entry, profile, tasks):
             action = f"{who} 고마웠던 일 한 가지 전하기"
         elif "듣" in value or "경청" in value:
             action = "가까운 사람에게 오늘 어땠는지 묻고 이야기 듣기"
+    action = preferred_action(entry["area"], value, profile.get("preferences", [])) or action
     goals = {
         "RELATIONSHIPS": "가까운 사람과 마음을 나누는 기회 만들기",
         "EDUCATION_CAREER": "궁금했던 것을 하나씩 배우는 시간 만들기",

@@ -7,7 +7,7 @@ from app.domains.activity.schemas import HistoryItem, PlanView, Profile, TraceIt
 from app.domains.notification.schemas import NotificationView
 from app.domains.planning.schemas import GoalPlan, Window
 from app.domains.practice.schemas import GoalCompletion, GoalReward, NextStep
-from app.domains.session.schemas import Preferences
+from app.domains.session.schemas import OnboardingStep, Preferences
 from app.domains.wellbeing.schemas import AssessmentView, CheckinView
 from app.domains.workflow.schemas import GoalRequest, GoalRun, MessageView, Topic
 from app.domains.world.schemas import EarthWorld, PlazaWorld
@@ -35,6 +35,7 @@ class ExperienceView(StrictModel):
 
 class GoalWorkspace(Model):
     readiness_complete: bool | None = None
+    onboarding_step: OnboardingStep | None = None
     next_step: NextStep | None = None
     earth: EarthWorld | None = None
     world: PlazaWorld | None = None

@@ -11,7 +11,8 @@ app/
     database/        app.db + migrations; goals.db connection, schema and upgrades
     idempotency/     request pipelines: app_requests (app.db), goal_requests (goals.db)
   domains/
-    session/         create, authenticate, preferences; lifecycle.py creates and deletes sessions
+    session/         create, authenticate, preferences; onboarding.py saves each step and decides the next
+                     lifecycle.py creates and deletes sessions
     support/         safety.py (input policy), support hold; recovery.py returns from support
     wellbeing/       check-ins, PHQ-9, readiness
     activity/        retained plans and records; retired endpoints (WORKFLOW_UNAVAILABLE)
@@ -44,6 +45,8 @@ Draft approval, step completion and world link/depart each use one transaction t
 
 Preserve request idempotency, ownership, approval intervals, support priority and effects ACK behavior.
 Support handling is server code.
+Onboarding ends with the first approved plan. Derive it from approved plans; never store a separate flag.
+Onboarding notes are only checked for safety. Never save them in the profile.
 Keep migrations 001–004 and existing user data. Never commit .env, databases, caches or virtual environments.
 The goal runtime uses goals.db and goal-checkpoints.db; app.db remains the session/support authority.
 Run one server worker for this SQLite prototype. Do not restore the retired activity runtime.

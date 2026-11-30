@@ -28,6 +28,7 @@ from app.domains.planning.service import PlanningService
 from app.domains.practice.repository import PracticeRepository
 from app.domains.practice.service import PracticeService
 from app.domains.session.lifecycle import SessionLifecycle
+from app.domains.session.onboarding import OnboardingService
 from app.domains.session.preferences import PreferencesService
 from app.domains.session.repository import SessionRepository
 from app.domains.session.service import SessionService
@@ -73,6 +74,7 @@ class Container:
         self.sessions = SessionService(database, SessionRepository())
         self.outbox = Outbox(database, notifications, self.sessions)
         self.preferences = PreferencesService(self.sessions, self.outbox)
+        self.onboarding = OnboardingService(self.sessions)
         self.plaza = Plaza(PlazaRepository())
         self.earth = Earth(EarthRepository())
         self.planning = PlanningService(goals, PlanningRepository(), self.plaza, self.earth)

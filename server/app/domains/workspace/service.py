@@ -5,6 +5,7 @@ from app.domains.activity.service import ActivityService
 from app.domains.notification.service import NotificationService
 from app.domains.planning.service import PlanningService
 from app.domains.practice.service import PracticeService
+from app.domains.session.onboarding import onboarding_step
 from app.domains.session.schemas import Preferences
 from app.domains.session.service import SessionService
 from app.domains.wellbeing.service import WellbeingService
@@ -62,9 +63,13 @@ class WorkspaceService:
         plans = self.planning.confirmed_plans(sid)
         completions = self.practice.completions(sid)
         habit = self.planning.habit(sid)
+        ready = self.wellbeing.is_ready(sid)
         result["goal_workspace"] = {
             "run": run,
-            "readiness_complete": self.wellbeing.is_ready(sid),
+            "readiness_complete": ready,
+            "onboarding_step": onboarding_step(
+                self.sessions.settings(sid), ready=ready, approved=bool(plans)
+            ),
             "next_step": None
             if session["support_hold"]
             else self.practice.next_step(plans, completions),

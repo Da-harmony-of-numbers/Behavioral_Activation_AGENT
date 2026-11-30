@@ -1919,6 +1919,25 @@
               }
             ]
           },
+          "onboarding_step": {
+            "anyOf": [
+              {
+                "enum": [
+                  "basics",
+                  "area",
+                  "value",
+                  "readiness",
+                  "first_plan",
+                  "done"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Onboarding Step"
+          },
           "plans": {
             "items": {
               "$ref": "#/components/schemas/GoalPlan"
@@ -2264,6 +2283,149 @@
         "title": "NotificationView",
         "type": "object"
       },
+      "OnboardingArea": {
+        "additionalProperties": false,
+        "properties": {
+          "area": {
+            "enum": [
+              "RELATIONSHIPS",
+              "EDUCATION_CAREER",
+              "RECREATION",
+              "MIND_BODY_SPIRIT",
+              "DAILY_RESPONSIBILITIES"
+            ],
+            "title": "Area",
+            "type": "string"
+          },
+          "request_id": {
+            "format": "uuid",
+            "title": "Request Id",
+            "type": "string"
+          },
+          "step": {
+            "const": "area",
+            "title": "Step",
+            "type": "string"
+          }
+        },
+        "required": [
+          "request_id",
+          "step",
+          "area"
+        ],
+        "title": "OnboardingArea",
+        "type": "object"
+      },
+      "OnboardingBasics": {
+        "additionalProperties": false,
+        "properties": {
+          "display_name": {
+            "default": "",
+            "maxLength": 12,
+            "title": "Display Name",
+            "type": "string"
+          },
+          "request_id": {
+            "format": "uuid",
+            "title": "Request Id",
+            "type": "string"
+          },
+          "routine": {
+            "default": "",
+            "maxLength": 160,
+            "title": "Routine",
+            "type": "string"
+          },
+          "step": {
+            "const": "basics",
+            "title": "Step",
+            "type": "string"
+          }
+        },
+        "required": [
+          "request_id",
+          "step"
+        ],
+        "title": "OnboardingBasics",
+        "type": "object"
+      },
+      "OnboardingDraft": {
+        "additionalProperties": false,
+        "properties": {
+          "display_name": {
+            "default": "",
+            "maxLength": 12,
+            "title": "Display Name",
+            "type": "string"
+          },
+          "routine": {
+            "default": "",
+            "maxLength": 160,
+            "title": "Routine",
+            "type": "string"
+          }
+        },
+        "title": "OnboardingDraft",
+        "type": "object"
+      },
+      "OnboardingProfile": {
+        "additionalProperties": false,
+        "properties": {
+          "action_candidate": {
+            "default": "",
+            "maxLength": 160,
+            "title": "Action Candidate",
+            "type": "string"
+          },
+          "area": {
+            "enum": [
+              "RELATIONSHIPS",
+              "EDUCATION_CAREER",
+              "RECREATION",
+              "MIND_BODY_SPIRIT",
+              "DAILY_RESPONSIBILITIES"
+            ],
+            "title": "Area",
+            "type": "string"
+          },
+          "note": {
+            "default": "",
+            "maxLength": 500,
+            "title": "Note",
+            "type": "string"
+          },
+          "preference": {
+            "default": "",
+            "maxLength": 160,
+            "title": "Preference",
+            "type": "string"
+          },
+          "request_id": {
+            "format": "uuid",
+            "title": "Request Id",
+            "type": "string"
+          },
+          "step": {
+            "const": "profile",
+            "title": "Step",
+            "type": "string"
+          },
+          "value": {
+            "maxLength": 240,
+            "minLength": 1,
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "request_id",
+          "step",
+          "area",
+          "value"
+        ],
+        "title": "OnboardingProfile",
+        "type": "object"
+      },
       "OperationReceipt": {
         "additionalProperties": false,
         "properties": {
@@ -2528,6 +2690,16 @@
             "default": false,
             "title": "Onboarding Complete",
             "type": "boolean"
+          },
+          "onboarding_draft": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OnboardingDraft"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "pet_name": {
             "default": "느루",
@@ -3343,6 +3515,18 @@
       "ValueProfile": {
         "additionalProperties": false,
         "properties": {
+          "action_candidate": {
+            "anyOf": [
+              {
+                "maxLength": 160,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Action Candidate"
+          },
           "age": {
             "anyOf": [
               {
@@ -4657,6 +4841,81 @@
           }
         },
         "summary": "Notification Acks"
+      }
+    },
+    "/api/onboarding": {
+      "post": {
+        "operationId": "onboarding_api_onboarding_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "discriminator": {
+                  "mapping": {
+                    "area": "#/components/schemas/OnboardingArea",
+                    "basics": "#/components/schemas/OnboardingBasics",
+                    "profile": "#/components/schemas/OnboardingProfile"
+                  },
+                  "propertyName": "step"
+                },
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/OnboardingBasics"
+                  },
+                  {
+                    "$ref": "#/components/schemas/OnboardingArea"
+                  },
+                  {
+                    "$ref": "#/components/schemas/OnboardingProfile"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Onboarding"
       }
     },
     "/api/preferences": {
