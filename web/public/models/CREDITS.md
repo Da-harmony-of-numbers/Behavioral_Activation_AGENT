@@ -14,6 +14,7 @@
 | `fantasy-town-kit` | Fantasy Town Kit 2.0 |
 | `mini-characters` | Mini Characters 1.0 |
 | `space-kit` | Space Kit 2.0 |
+| `space-station-kit` | Space Station Kit 1.0 |
 | `survival-kit` | Survival Kit 2.0 |
 | `train-kit` | Train Kit 1.1 |
 

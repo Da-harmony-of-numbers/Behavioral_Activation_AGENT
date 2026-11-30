@@ -13,6 +13,7 @@ const eraIcons: Record<EraId, IconName> = {
   information: 'eraInformation',
   atomic: 'eraAtomic',
   space: 'eraSpace',
+  orbit: 'eraOrbit',
 }
 
 /** 지금 시대와 진행도. 세계를 가리지 않게 작게 보여준다. */

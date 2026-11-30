@@ -74,6 +74,11 @@ const icons = {
     accent: 'M16 2V23H10V11ZM22 15 28 24V28L22 23Z',
     main: 'M16 2 22 11V23H16ZM10 15V23L4 28V24ZM12 23H20L16 30Z',
   },
+  /** 궤도 정거장: 몸체와 양쪽 태양 전지판 */
+  eraOrbit: {
+    accent: 'M2 9H10V23H2ZM22 9H30V23H22Z',
+    main: 'M10 13H22V19H10ZM15 4H17V13H15Z',
+  },
 } satisfies Record<string, { main: string; accent: string }>
 
 export type IconName = keyof typeof icons

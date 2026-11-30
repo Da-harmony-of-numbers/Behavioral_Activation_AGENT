@@ -203,6 +203,7 @@ export const eraIdSchema = z.enum([
   'information',
   'atomic',
   'space',
+  'orbit',
 ])
 export type EraId = z.infer<typeof eraIdSchema>
 
