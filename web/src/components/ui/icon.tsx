@@ -79,6 +79,26 @@ const icons = {
     accent: 'M2 9H10V23H2ZM22 9H30V23H22Z',
     main: 'M10 13H22V19H10ZM15 4H17V13H15Z',
   },
+  /** 붉은 행성: 가운데를 가로지르는 먼지 띠 */
+  eraMars: {
+    main: 'M11 3H21L29 11V14H3V11ZM3 18H29V21L21 29H11L3 21Z',
+    accent: 'M3 14H29V18H3Z',
+  },
+  /** 별 사이 항해: 네 갈래로 빛나는 별 */
+  eraStars: {
+    main: 'M16 2V30L13 19 2 16 13 13Z',
+    accent: 'M16 2 19 13 30 16 19 19 16 30Z',
+  },
+  /** 우주 끝을 향해: 위로 나아가는 우주선과 꼬리 불빛 */
+  eraEdge: {
+    main: 'M4 24 16 2 28 24 16 18Z',
+    accent: 'M4 24 16 18 28 24 16 30Z',
+  },
+  /** 달 궤도: 빛을 받은 반쪽과 그늘진 반쪽 */
+  eraMoon: {
+    main: 'M11 3H16V29H11L3 21V11Z',
+    accent: 'M16 3H21L29 11V21L21 29H16Z',
+  },
 } satisfies Record<string, { main: string; accent: string }>
 
 export type IconName = keyof typeof icons

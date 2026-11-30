@@ -1,4 +1,4 @@
-# 3D 모델 출처
+﻿# 3D 모델 출처
 
 이 폴더의 모델과 텍스처는 모두 [Kenney](https://kenney.nl)가 만들었고 **CC0 1.0**으로 공개했다. 출처를 밝힐 의무는 없지만 관리하기 쉽게 적어 둔다. 킷별 라이선스 원문은 각 폴더의 `License.txt`에 있다.
 
@@ -14,7 +14,6 @@
 | `fantasy-town-kit` | Fantasy Town Kit 2.0 |
 | `mini-characters` | Mini Characters 1.0 |
 | `space-kit` | Space Kit 2.0 |
-| `space-station-kit` | Space Station Kit 1.0 |
 | `survival-kit` | Survival Kit 2.0 |
 | `train-kit` | Train Kit 1.1 |
 

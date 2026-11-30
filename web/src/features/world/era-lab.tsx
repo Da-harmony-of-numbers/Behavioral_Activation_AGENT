@@ -1,10 +1,9 @@
 import { Panel } from '@/components/game/panel'
 import { ScreenFrame } from '@/components/game/screen-frame'
 import { Button } from '@/components/ui/button'
-import { RadioGroup, RadioItem } from '@/components/ui/radio-group'
 import { eras } from './eras'
 import { hasVessel } from './progress'
-import { type EraId, eraIdSchema } from './schemas'
+import type { EraId } from './schemas'
 import { playLaunch, useWorldStore } from './world-store'
 import { WorldView } from './world-view'
 
@@ -16,7 +15,11 @@ type EraLabProps = {
 }
 
 export function EraLab({ eraId, step, bare, onChange }: EraLabProps) {
-  const era = eras.find((item) => item.id === eraId) ?? eras[0]!
+  const index = Math.max(
+    0,
+    eras.findIndex((item) => item.id === eraId),
+  )
+  const era = eras[index]!
   const total = era.upgrades.length
   const unlocked = Math.min(step ?? total, total)
   return (
@@ -26,20 +29,31 @@ export function EraLab({ eraId, step, bare, onChange }: EraLabProps) {
         bottom={
           !bare && (
             <Panel padding="compact" className="flex flex-col gap-3">
-              <RadioGroup
-                orientation="horizontal"
-                aria-label="시대"
-                value={era.id}
-                onValueChange={(value) =>
-                  onChange({ era: eraIdSchema.parse(value), step: undefined })
-                }
-              >
-                {eras.map((item) => (
-                  <RadioItem key={item.id} value={item.id}>
-                    {item.name}
-                  </RadioItem>
-                ))}
-              </RadioGroup>
+              {/* 시대가 많아 한 줄에 모두 놓지 않고 앞뒤로 넘긴다. */}
+              <div className="flex items-center justify-between gap-3">
+                <Button
+                  variant="secondary"
+                  size="compact"
+                  disabled={index === 0}
+                  onClick={() => onChange({ era: eras[index - 1]!.id, step: undefined })}
+                >
+                  이전 시대
+                </Button>
+                <p className="text-center text-lg" role="status">
+                  {era.name}
+                  <span className="block text-sm text-ink-soft">
+                    {index + 1}번째 세계 · {eras.length}개 중
+                  </span>
+                </p>
+                <Button
+                  variant="secondary"
+                  size="compact"
+                  disabled={index === eras.length - 1}
+                  onClick={() => onChange({ era: eras[index + 1]!.id, step: undefined })}
+                >
+                  다음 시대
+                </Button>
+              </div>
               <div className="flex items-center justify-between gap-3">
                 <Button
                   variant="secondary"

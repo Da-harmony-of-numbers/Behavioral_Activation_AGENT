@@ -1,4 +1,5 @@
 import { animal, type At, type EraInput, model, person, tree } from '../schemas'
+import { vessel as rocket } from './vessel'
 
 /**
  * 연보라빛 땅 위의 발사 기지. 실천할 때마다 발사대에서 우주선이 한 단씩 올라가고,
@@ -8,27 +9,7 @@ import { animal, type At, type EraInput, model, person, tree } from '../schemas'
  * 우주선과 조립탑은 가장 뒤쪽에 세워 기지 전체를 가리지 않게 한다.
  */
 const PAD: At = [-6.4, -5.6]
-/** 우주선 조각을 키우는 비율. 조각마다 이 비율을 곱해야 폭과 높이가 맞는다. */
-const SCALE = 1.4
-/** 아래부터 쌓는 우주선 조각과 원본 높이·가장 긴 변 */
-const VESSEL = {
-  engine: { model: 'space-kit/rocket_baseA', height: 1.6, longest: 1.8 },
-  fins: { model: 'space-kit/rocket_finsA', height: 0.7, longest: 1.2 },
-  fuel: { model: 'space-kit/rocket_fuelA', height: 0.5, longest: 1 },
-  boosters: { model: 'space-kit/rocket_sidesA', height: 1, longest: 1 },
-  nose: { model: 'space-kit/rocket_topA', height: 0.8, longest: 1 },
-}
-const ORDER = ['engine', 'fins', 'fuel', 'boosters', 'nose'] as const
-const vessel = (part: (typeof ORDER)[number]) => {
-  const below = ORDER.slice(0, ORDER.indexOf(part)).reduce((y, p) => y + VESSEL[p].height, 0)
-  const { model: id, longest } = VESSEL[part]
-  return model(id, PAD, longest * SCALE, 0, {
-    lift: below * SCALE,
-    // 아래 조각 위에 얹으므로 서로 겹치는 것은 괜찮다.
-    overlay: part !== 'engine',
-    launch: part === 'engine' ? 'engine' : 'body',
-  })
-}
+const vessel = rocket('A', PAD, 1.4)
 
 /** 우주선 옆에서 한 층씩 올라가는 조립탑 */
 const GANTRY: At = [-8.6, -3.6]

@@ -140,13 +140,17 @@ export function auditLayout(era: Era, measure: Measure) {
       }
       const spots = item.type === 'actor' ? item.stops.map((s) => s.at) : [item.at]
       const own = boxOf(item, measure)
-      const height = item.type === 'actor' ? item.height : own!.maxY
+      // 공중에 띄운 것은 바닥이 아니라 실제로 떠 있는 높이에서 본다.
+      const bottom = own?.minY ?? 0
+      const height = item.type === 'actor' ? item.height : own!.maxY - bottom
       for (const spot of spots) {
         const [across, depth] = toScreen(spot)
         if (Math.abs(across) <= 5.6 && depth >= -13 && depth <= 14) inFrame = true
         const half = own ? Math.min(own.maxX - own.minX, own.maxZ - own.minZ) * 0.3 : 0.1
         const samples = [0.25, 0.55, 0.9].flatMap((part) =>
-          [-half, half].map((side) => [spot[0] + side, height * part, spot[1] - side] as const),
+          [-half, half].map(
+            (side) => [spot[0] + side, bottom + height * part, spot[1] - side] as const,
+          ),
         )
         const others = solids.filter((solid) => solid.item !== item)
         const visible = samples.filter(

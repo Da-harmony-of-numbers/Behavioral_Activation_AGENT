@@ -14,6 +14,11 @@ const axis = z.enum(['x', 'z'])
 /** 모닥불 위의 불꽃처럼 다른 것과 일부러 겹쳐 놓을 때만 true */
 const overlay = z.boolean().default(false)
 const length = z.number().positive()
+/**
+ * 다음 시대로 떠날 때 함께 날아오르는 우주선의 조각. engine 조각 아래에서 불꽃이 나온다.
+ * 조각마다 따로 놓아서 실천할 때마다 한 단씩 쌓아 올린다.
+ */
+const launch = z.enum(['engine', 'body']).optional()
 
 export const itemSchema = z.discriminatedUnion('type', [
   /** 움직이지 않는 Kenney 모델. size는 가장 긴 변이고, 중심과 바닥은 자동으로 맞춘다. */
@@ -25,11 +30,7 @@ export const itemSchema = z.discriminatedUnion('type', [
     face,
     lift: z.number().default(0),
     overlay,
-    /**
-     * 다음 시대로 떠날 때 함께 날아오르는 우주선의 조각. engine 조각 아래에서 불꽃이 나온다.
-     * 조각마다 따로 놓아서 실천할 때마다 한 단씩 쌓아 올린다.
-     */
-    launch: z.enum(['engine', 'body']).optional(),
+    launch,
   }),
   /** 여러 모델을 아래부터 쌓은 탑이나 로켓. size는 전체 높이다. */
   z.object({
@@ -51,6 +52,9 @@ export const itemSchema = z.discriminatedUnion('type', [
     at: atSchema,
     unit: length,
     face,
+    /** 공중에 띄운 높이. 우주선 몸통처럼 바닥에서 떨어진 조각에 쓴다. */
+    lift: z.number().min(0).default(0),
+    launch,
   }),
   /** 모델에 들어 있는 애니메이션으로 움직이는 사람과 동물 */
   z.object({
@@ -120,6 +124,39 @@ export const itemSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('fence'), at: atSchema, length, axis }),
   z.object({ type: z.literal('dome'), at: atSchema, size: length, garden: z.boolean() }),
   z.object({ type: z.literal('lamp'), at: atSchema }),
+  /**
+   * 우주 정거장과 우주선을 이루는 단순한 부품. x축을 따라 만들고 face로 돌린다.
+   * length는 놓이는 방향의 길이, size는 폭(모듈은 지름)이다. 부품끼리는 맞물리므로 겹쳐도 된다.
+   */
+  z.object({
+    type: z.literal('part'),
+    part: z.enum([
+      'pod',
+      'tube',
+      'truss',
+      'solar',
+      'radiator',
+      'cargo',
+      'capsule',
+      'engine',
+      'dish',
+      'hull',
+      'bow',
+      'bridge',
+      'turret',
+      'fin',
+      'ring',
+    ]),
+    at: atSchema,
+    face,
+    length: length.default(1.6),
+    size: length.default(1.5),
+    /** 모듈 지붕의 해치 */
+    hatch: z.boolean().default(false),
+    lift: z.number().min(0).default(0),
+    overlay: z.boolean().default(true),
+    launch,
+  }),
   z.object({ type: z.literal('fire'), at: atSchema, size: length, overlay }),
   z.object({
     type: z.literal('tree'),
@@ -204,6 +241,10 @@ export const eraIdSchema = z.enum([
   'atomic',
   'space',
   'orbit',
+  'moon',
+  'mars',
+  'stars',
+  'edge',
 ])
 export type EraId = z.infer<typeof eraIdSchema>
 

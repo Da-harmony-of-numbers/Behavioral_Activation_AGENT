@@ -1,4 +1,4 @@
-import type { At, Era, Item, Patch } from '../schemas'
+import type { At, Era, Item, ItemOf, Patch } from '../schemas'
 
 /** 카메라가 있는 방향. 항상 원점을 본다. */
 export const CAMERA = [30, 33, 30] as const
@@ -68,7 +68,8 @@ export function boxOf(item: Item, measure: Measure = roughly): Box | null {
         Math.max(...parts.map((part) => part[2])) * item.unit,
         item.face,
       )
-      return boxAt(item.at, w, parts.reduce((y, part) => y + part[1], 0) * item.unit, d)
+      const height = parts.reduce((y, part) => y + part[1], 0) * item.unit
+      return boxAt(item.at, w, height, d, item.lift)
     }
     case 'house': {
       const walls = 0.12 + item.floors * FLOOR_HEIGHT
@@ -97,10 +98,53 @@ export function boxOf(item: Item, measure: Measure = roughly): Box | null {
       return boxAt(item.at, item.size * 1.15, item.size * 0.62, item.size * 1.15)
     case 'lamp':
       return boxAt(item.at, 0.3, 2, 0.3)
+    case 'part': {
+      const [length, height, width, bottom] = partShape(item)
+      const [w, d] = rotated(length, width, item.face)
+      return boxAt(item.at, w, height, d, item.lift + bottom)
+    }
     case 'fire':
       return boxAt(item.at, item.size * 0.6, item.size, item.size * 0.6)
     case 'tree':
       return boxAt(item.at, item.size * 0.66, item.size, item.size * 0.66)
+  }
+}
+
+/** 정거장 부품을 잇는 통로·트러스의 중심 높이. 모듈 높이의 가운데쯤이다. */
+export const PART_MID = 0.55
+
+/** 정거장 부품의 [x 방향 길이, 높이, z 방향 폭, 바닥 높이]. 돌리기 전 모양이다. */
+export function partShape({ part, length, size, hatch }: ItemOf<'part'>) {
+  const at = (h: number) => PART_MID - h / 2
+  switch (part) {
+    case 'pod':
+      return [size, size * 0.72 + (hatch ? 0.18 : 0), size, 0] as const
+    case 'tube':
+    case 'truss':
+      return [length, 0.5, 0.5, at(0.5)] as const
+    case 'solar':
+      return [length, 0.1, size, at(0.1)] as const
+    case 'radiator':
+      return [length, 0.14, size, at(0.14)] as const
+    case 'cargo':
+      return [length, size * 0.8, size * 0.8, at(size * 0.8)] as const
+    case 'capsule':
+      return [length, size * 0.6, size * 0.6, at(size * 0.6)] as const
+    case 'engine':
+      return [length, size * 0.7, size * 0.7, at(size * 0.7)] as const
+    case 'dish':
+      return [size, size, size, PART_MID] as const
+    case 'hull':
+    case 'bow':
+      return [length, size * 0.45, size, at(size * 0.45)] as const
+    case 'bridge':
+      return [size, size * 1.45, size * 0.8, 0] as const
+    case 'turret':
+      return [size * 1.3, size * 0.45, size, 0] as const
+    case 'fin':
+      return [length, size, 0.12, 0] as const
+    case 'ring':
+      return [0.2, size, size, at(size)] as const
   }
 }
 

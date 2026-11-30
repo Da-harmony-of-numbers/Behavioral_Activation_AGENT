@@ -1,6 +1,13 @@
-import { CylinderGeometry, SphereGeometry } from 'three'
+import {
+  CylinderGeometry,
+  ExtrudeGeometry,
+  Shape,
+  SphereGeometry,
+  TorusGeometry,
+  Vector2,
+} from 'three'
 import type { Item, ItemOf, Palette } from '../schemas'
-import { FENCE_THICKNESS, FLOOR_HEIGHT as FLOOR, THATCH_EAVES } from './geometry'
+import { FENCE_THICKNESS, FLOOR_HEIGHT as FLOOR, PART_MID, THATCH_EAVES } from './geometry'
 import { Solid } from './solid'
 
 /** 따로 움직이는 부분의 위치 (물체 기준) */
@@ -361,6 +368,296 @@ function lamp(_: ItemOf<'lamp'>, p: Palette) {
     .box([0.34, 0.08, 0.34], [0, 1.86, 0], p.roof)
 }
 
+/**
+ * 정거장 부품. 색은 시대 팔레트에서 가져온다.
+ *   몸체 wall · 그늘면 wallAccent · 통로 trim · 금속 roof · 전지판 marking · 화물 trunk · 창 glow
+ * 모두 x축을 따라 만들고, 통로와 트러스는 PART_MID 높이에서 모듈과 맞물린다.
+ */
+function part(item: ItemOf<'part'>, p: Palette) {
+  const s = new Solid()
+  const { length: L, size } = item
+  const M = PART_MID
+  /** 면이 x·z축을 바라보는 팔각기둥 */
+  const octagon = (top: number, bottom: number, h: number, y: number, color: string, x = 0) =>
+    s.add(new CylinderGeometry(top, bottom, h, 8), [x, y + h / 2, 0], color, {
+      turn: [0, Math.PI / 8, 0],
+    })
+  /** 원기둥을 x축 방향으로 눕힌다. */
+  const along = (
+    top: number,
+    bottom: number,
+    h: number,
+    x: number,
+    color: string,
+    glow = false,
+  ) =>
+    s.add(new CylinderGeometry(top, bottom, h, 8), [x, M, 0], color, {
+      turn: [Math.PI / 8, 0, -Math.PI / 2],
+      glow,
+    })
+  /** 위에서 본 다각형 [x, z]를 높이 h만큼 세운다. y는 바닥 높이다. */
+  const plate = (points: [number, number][], h: number, y: number, color: string) =>
+    s.add(
+      new ExtrudeGeometry(new Shape(points.map(([x, z]) => new Vector2(x, -z))), {
+        depth: h,
+        bevelEnabled: false,
+      }),
+      [0, y, 0],
+      color,
+      { turn: [-Math.PI / 2, 0, 0] },
+    )
+  /** 동그란 창. 바깥을 향하는 방향(도)과 위치를 받는다. */
+  const porthole = (angle: number, [x, y, z]: [number, number, number], r = 0.1) =>
+    s.add(new CylinderGeometry(r, r, 0.05, 10), [x, y, z], p.glow, {
+      turn: [0, (-angle * Math.PI) / 180, -Math.PI / 2],
+      glow: true,
+    })
+
+  switch (item.part) {
+    case 'pod': {
+      const r = size / 2
+      const h = size * 0.72
+      octagon(r, r * 0.86, 0.12, 0, p.wallAccent)
+      octagon(r, r, h - 0.24, 0.12, p.wall)
+      octagon(r * 0.86, r, 0.12, h - 0.12, p.wall)
+      // 카메라에 보이는 세 면에 창을 두 개씩 낸다.
+      const inner = r * Math.cos(Math.PI / 8) + 0.01
+      for (const angle of [0, 45, 90]) {
+        const a = (angle * Math.PI) / 180
+        for (const offset of [-0.17, 0.17]) {
+          porthole(angle, [
+            Math.cos(a) * inner - Math.sin(a) * offset,
+            h * 0.5,
+            Math.sin(a) * inner + Math.cos(a) * offset,
+          ])
+        }
+      }
+      if (item.hatch) octagon(r * 0.32, r * 0.36, 0.18, h, p.trim)
+      break
+    }
+    case 'tube':
+      s.box([L, 0.42, 0.42], [0, M - 0.21, 0], p.trim)
+      for (const end of [-1, 1])
+        s.box([0.14, 0.5, 0.5], [end * (L / 2 - 0.07), M - 0.25, 0], p.roof)
+      break
+    case 'truss': {
+      const half = 0.21
+      for (const y of [-half, half])
+        for (const z of [-half, half]) s.box([L, 0.07, 0.07], [0, M + y - 0.035, z], p.roof)
+      // 보이는 옆면과 윗면에 지그재그 버팀대를 넣는다.
+      const count = Math.max(1, Math.round(L / 0.5))
+      const step = L / count
+      const tilt = Math.atan2(half * 2, step)
+      const brace = Math.hypot(half * 2, step)
+      for (let i = 0; i < count; i++) {
+        const x = -L / 2 + (i + 0.5) * step
+        const sign = i % 2 ? 1 : -1
+        s.box([brace, 0.05, 0.05], [x, M - 0.025, half], p.roof, { turn: [0, 0, sign * tilt] })
+        s.box([brace, 0.05, 0.05], [x, M + half - 0.025, 0], p.roof, {
+          turn: [0, sign * tilt, 0],
+        })
+      }
+      for (const end of [-1, 1])
+        s.box([0.5, 0.5, 0.5], [end * (L / 2 - 0.25), M - 0.25, 0], p.roof)
+      break
+    }
+    case 'solar': {
+      s.box([L, 0.06, size], [0, M - 0.03, 0], p.roof)
+      const cells = Math.max(2, Math.round(L / 0.9))
+      const cell = (L - 0.08 * (cells + 1)) / cells
+      for (let i = 0; i < cells; i++)
+        s.box(
+          [cell, 0.05, size - 0.12],
+          [-L / 2 + 0.08 + cell / 2 + i * (cell + 0.08), M, 0],
+          p.marking,
+        )
+      break
+    }
+    case 'radiator': {
+      const slats = 4
+      const gap = 0.12
+      const width = (size - gap * (slats - 1)) / slats
+      for (let i = 0; i < slats; i++)
+        s.box(
+          [L, 0.12, width],
+          [0, M - 0.06, -size / 2 + width / 2 + i * (width + gap)],
+          p.wall,
+        )
+      s.box([0.22, 0.16, size], [-L / 2 + 0.11, M - 0.08, 0], p.trim)
+      break
+    }
+    case 'cargo': {
+      const h = size * 0.8
+      s.box([L, h, h], [0, M - h / 2, 0], p.trunk)
+      s.box([L + 0.04, 0.08, h + 0.04], [0, M + h / 2 - 0.08, 0], p.wallAccent)
+      s.box([0.16, 0.16, 0.04], [L / 4, M - 0.02, h / 2 + 0.005], p.glow, { glow: true })
+      break
+    }
+    case 'capsule': {
+      const r = size * 0.3
+      along(r, r, L * 0.72, -L * 0.14, p.wall)
+      // 앞(+x)으로 갈수록 좁아지는 머리
+      s.add(new CylinderGeometry(r * 0.4, r, L * 0.28, 8), [L * 0.36, M, 0], p.roof, {
+        turn: [Math.PI / 8, 0, -Math.PI / 2],
+      })
+      for (const x of [-0.3, -0.1, 0.1]) porthole(90, [x * L, M + 0.02, r + 0.005], 0.06)
+      break
+    }
+    case 'engine': {
+      const r = size * 0.35
+      along(r * 0.8, r * 0.8, L * 0.5, L * 0.25, p.wall)
+      s.box([0.1, r * 1.9, r * 1.9], [0, M - r * 0.95, 0], p.trim)
+      // 뒤(-x)로 넓어지는 분사구와 그 안의 불빛
+      s.add(new CylinderGeometry(r * 0.55, r, L * 0.5, 8), [-L * 0.25, M, 0], p.roof, {
+        turn: [Math.PI / 8, 0, -Math.PI / 2],
+      })
+      along(r * 0.85, r * 0.85, 0.03, -L / 2 - 0.01, p.glow, true)
+      break
+    }
+    case 'hull':
+    case 'bow': {
+      // 위에서 본 판을 두 층으로 쌓아 계단진 선체를 만들고, 옆면과 윗면에 빛줄기를 넣는다.
+      const W = size
+      const H = size * 0.45
+      const b = M - H / 2
+      const c = Math.min(0.3, W * 0.15)
+      if (item.part === 'hull') {
+        plate(
+          [
+            [-L / 2 + c, -W / 2],
+            [L / 2 - c, -W / 2],
+            [L / 2, -W / 2 + c],
+            [L / 2, W / 2 - c],
+            [L / 2 - c, W / 2],
+            [-L / 2 + c, W / 2],
+            [-L / 2, W / 2 - c],
+            [-L / 2, -W / 2 + c],
+          ],
+          H * 0.6,
+          b,
+          p.wallAccent,
+        )
+        plate(
+          [
+            [-L / 2 + c, -W * 0.33],
+            [L / 2 - c, -W * 0.33],
+            [L / 2 - c, W * 0.33],
+            [-L / 2 + c, W * 0.33],
+          ],
+          H * 0.4,
+          b + H * 0.6,
+          p.wall,
+        )
+        s.box([L - c * 2, 0.05, 0.03], [0, b + H * 0.42, W / 2 + 0.005], p.glow, { glow: true })
+        s.box([L - c * 2, 0.03, 0.05], [0, b + H, W * 0.33 - 0.04], p.glow, { glow: true })
+        for (const x of [-L / 4, L / 4]) s.box([0.05, 0.02, W * 0.6], [x, b + H, 0], p.roof)
+      } else {
+        // 앞(+x)으로 뾰족해지는 뱃머리
+        plate(
+          [
+            [-L / 2, -W / 2],
+            [L * 0.1, -W * 0.4],
+            [L / 2, 0],
+            [L * 0.1, W * 0.4],
+            [-L / 2, W / 2],
+          ],
+          H * 0.6,
+          b,
+          p.wallAccent,
+        )
+        plate(
+          [
+            [-L / 2, -W * 0.33],
+            [L * 0.05, -W * 0.22],
+            [L * 0.38, 0],
+            [L * 0.05, W * 0.22],
+            [-L / 2, W * 0.33],
+          ],
+          H * 0.4,
+          b + H * 0.6,
+          p.wall,
+        )
+        for (const z of [-1, 1])
+          s.box([0.18, 0.06, 0.06], [L * 0.12, b + H * 0.45, z * W * 0.36], p.glow, {
+            glow: true,
+            turn: [0, z * 0.25, 0],
+          })
+      }
+      break
+    }
+    case 'bridge': {
+      // 층마다 좁아지는 함교 탑과 창 띠, 꼭대기 안테나
+      s.box([size, size * 0.35, size * 0.8], [0, 0, 0], p.wallAccent)
+      s.box([size * 0.74, size * 0.4, size * 0.62], [-size * 0.05, size * 0.35, 0], p.wall)
+      s.box([size * 0.76, size * 0.09, size * 0.64], [-size * 0.05, size * 0.55, 0], p.glow, {
+        glow: true,
+      })
+      s.box([size * 0.5, size * 0.25, size * 0.44], [-size * 0.1, size * 0.75, 0], p.roof)
+      s.cylinder(0.03, 0.04, size * 0.45, [-size * 0.1, size, 0], p.roof, 6)
+      s.box([0.08, 0.08, 0.08], [-size * 0.1, size * 1.42, 0], p.glow, { glow: true })
+      break
+    }
+    case 'turret': {
+      octagon(size * 0.45, size * 0.5, size * 0.14, 0, p.roof)
+      s.add(
+        new SphereGeometry(size * 0.36, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2),
+        [0, size * 0.14, 0],
+        p.wall,
+      )
+      for (const z of [-0.12, 0.12])
+        s.box(
+          [size * 0.75, size * 0.08, size * 0.08],
+          [size * 0.5, size * 0.24, z * size],
+          p.trim,
+        )
+      break
+    }
+    case 'fin': {
+      // 뒤(-x)로 넘어가는 세로 날개와 윗변의 빛줄기
+      const shape = new Shape([
+        new Vector2(-L / 2, 0),
+        new Vector2(L / 2, 0),
+        new Vector2(-L * 0.15, size),
+        new Vector2(-L / 2, size),
+      ])
+      s.add(
+        new ExtrudeGeometry(shape, { depth: 0.1, bevelEnabled: false }),
+        [0, 0, -0.05],
+        p.wallAccent,
+      )
+      s.box([L * 0.36, 0.05, 0.12], [-L * 0.33, size - 0.05, 0], p.glow, { glow: true })
+      break
+    }
+    case 'ring':
+      // 선체(x축)를 감싸는 빛나는 고리
+      s.add(new TorusGeometry(size / 2, 0.07, 6, 28), [0, M, 0], p.glow, {
+        turn: [0, Math.PI / 2, 0],
+        glow: true,
+      })
+      for (const angle of [0, Math.PI / 2, Math.PI, (Math.PI * 3) / 2])
+        s.box(
+          [0.12, 0.12, 0.12],
+          [0, M + (Math.sin(angle) * size) / 2 - 0.06, (Math.cos(angle) * size) / 2],
+          p.roof,
+        )
+      break
+    case 'dish': {
+      s.cylinder(0.05, 0.07, size * 0.45, [0, M, 0], p.roof, 6)
+      s.add(
+        new CylinderGeometry(size * 0.5, size * 0.12, size * 0.22, 10),
+        [0, M + size * 0.6, 0],
+        p.wall,
+        {
+          turn: [0.5, 0, -0.5],
+        },
+      )
+      s.box([0.08, 0.08, 0.08], [0.08, M + size * 0.62, 0.08], p.glow, { glow: true })
+      break
+    }
+  }
+  return s
+}
+
 const structureTypes = [
   'house',
   'hut',
@@ -372,6 +669,7 @@ const structureTypes = [
   'fence',
   'dome',
   'lamp',
+  'part',
 ] as const
 export type StructureItem = ItemOf<(typeof structureTypes)[number]>
 
@@ -400,5 +698,7 @@ export function buildStructure(item: StructureItem, palette: Palette) {
       return dome(item, palette).build()
     case 'lamp':
       return lamp(item, palette).build()
+    case 'part':
+      return part(item, palette).build()
   }
 }
