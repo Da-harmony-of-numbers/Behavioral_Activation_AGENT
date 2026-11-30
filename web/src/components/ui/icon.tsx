@@ -62,6 +62,13 @@ const icons = {
     main: 'M5 15H27V30H20V20H12V30H5Z',
     accent: 'M16 3 30 15H2ZM12 20H20V30H12Z',
   },
+  /** 정보: 노트북 */
+  eraInformation: { accent: 'M5 4H27V20H5Z', main: 'M5 20H27L30 27H2Z' },
+  /** 원자: 냉각탑과 수증기 */
+  eraAtomic: {
+    main: 'M9 10H23L21 18 24 30H8L11 18Z',
+    accent: 'M9 10 12 4 16 7 20 3 23 10Z',
+  },
   /** 우주: 로켓 */
   eraSpace: {
     accent: 'M16 2V23H10V11ZM22 15 28 24V28L22 23Z',

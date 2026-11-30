@@ -195,6 +195,8 @@ export const eraIdSchema = z.enum([
   'medieval',
   'industrial',
   'modern',
+  'information',
+  'atomic',
   'space',
 ])
 export type EraId = z.infer<typeof eraIdSchema>

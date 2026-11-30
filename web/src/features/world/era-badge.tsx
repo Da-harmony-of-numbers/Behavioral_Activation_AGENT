@@ -10,6 +10,8 @@ const eraIcons: Record<EraId, IconName> = {
   medieval: 'eraMedieval',
   industrial: 'eraIndustrial',
   modern: 'eraModern',
+  information: 'eraInformation',
+  atomic: 'eraAtomic',
   space: 'eraSpace',
 }
 
