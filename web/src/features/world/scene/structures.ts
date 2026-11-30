@@ -79,6 +79,20 @@ function house(
     }
   }
 
+  if (has('timber')) {
+    // 층 사이와 창 사이에 짙은 나무 골조를 덧댄다.
+    for (const side of ['x', 'z'] as const) {
+      const wall = side === 'z' ? w : d
+      const columns = Math.max(1, Math.floor((wall - 0.2) / 0.85))
+      for (let floor = 1; floor <= floors; floor++)
+        attach(side, [wall, 0.1, 0.06], [0, 0.02 + floor * FLOOR, 0.02], p.trunk)
+      for (let i = 0; i <= columns; i++) {
+        const along = (i / columns - 0.5) * (wall - 0.1)
+        attach(side, [0.1, h, 0.06], [along, 0.12, 0.02], p.trunk)
+      }
+    }
+  }
+
   if (has('awning')) {
     const wall = front === 'z' ? w : d
     const stripes = Math.max(4, Math.round(wall / 0.28))

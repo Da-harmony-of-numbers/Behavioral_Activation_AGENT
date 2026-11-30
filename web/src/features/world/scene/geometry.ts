@@ -61,6 +61,15 @@ export function boxOf(item: Item, measure: Measure = roughly): Box | null {
       )
       return boxAt(item.at, w, item.size, d)
     }
+    case 'block': {
+      const parts = item.models.map(measure)
+      const [w, d] = rotated(
+        Math.max(...parts.map((part) => part[0])) * item.unit,
+        Math.max(...parts.map((part) => part[2])) * item.unit,
+        item.face,
+      )
+      return boxAt(item.at, w, parts.reduce((y, part) => y + part[1], 0) * item.unit, d)
+    }
     case 'house': {
       const walls = 0.12 + item.floors * FLOOR_HEIGHT
       const top = item.roof === 'flat' ? 0.25 : 1.15
