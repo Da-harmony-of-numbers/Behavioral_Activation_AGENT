@@ -1,0 +1,31 @@
+flowchart TB
+    subgraph L1["01 · INTERACTION & TRIGGER LAYER — FRONTEND (EXPO SDK 58 / RN / WEB)"]
+        direction LR
+        UI["ValueOnboarding · GoalWorkspace · 3D Tram Plaza"] --> HITL["HITL Cards (FirstAction · ClockPicker · NextPractice)"] --> Queue["SessionEngine Write-Ahead Queue (SQLCipher / IndexedDB)"]
+    end
+    subgraph L2["02 · APPLICATION & API LAYER — BACKEND (FASTAPI / PYDANTIC V2)"]
+        direction LR
+        Auth["Bearer SHA-256 Token Auth · Session Guard"] --> Journal["Idempotent Request Journal · asyncio.Lock · Effects Outbox/ACK"]
+    end
+    subgraph L3["03 · ORCHESTRATION LAYER — LANGGRAPH 1.2 RUNTIME"]
+        direction LR
+        Graphs["Main Workflow / optional PLAN child"] --- Saver["Runtime[Context] Isolation · AsyncSqliteSaver (interrupt / Command)"]
+    end
+    subgraph L4["04 · COGNITIVE & EXECUTION LAYER — ROLE LLM & DETERMINISTIC CODE"]
+        direction LR
+        Roles["Daily action: Habit / Schedule Agents · PLAN: Step Builder Agent"] --- Tools["Closure Zero-Arg @tool (get_habit_history · find_available_slots)"] --- Exec["Deterministic Python: allocate() · Rewards · world.py"]
+    end
+    subgraph L5["05 · MEMORY & KNOWLEDGE LAYER — 3-SQLITE WAL & PERSONA PROMPTS"]
+        direction LR
+        DBs["app.db (Session/Epoch/Effects) · goals.db (Plans/World) · goal-checkpoints.db"] --- Know["BATD-R Markdown Persona Prompts · 14-Day Structured Episodic History"]
+    end
+    subgraph L6["06 · CROSS-CUTTING SAFETY, OPS & EVAL LAYER — GUARDRAILS & CI"]
+        direction LR
+        Safe["Clause Crisis Regex (safety.py) · PHQ-9 Item 9 · Support Epoch Hold"] --- Eval["Local SQLite Traces · pytest · OpenAPI Check · Playwright E2E CI"]
+    end
+    L1 -->|"REST JSON (SessionView Snapshot + Effects ACK)"| L2
+    L2 -->|"Verified user + thread_id"| L3
+    L3 -->|"Role Inference & State Commit"| L4
+    L4 -->|"BEGIN IMMEDIATE WAL Tx / Scoped Read"| L5
+    L5 -.->|"Audit & Contract Verification"| L6
+    classDef default fill:#FFFFFF,stroke:#1A1A1A,color:#0D0D0D,stroke-width:1.3px;

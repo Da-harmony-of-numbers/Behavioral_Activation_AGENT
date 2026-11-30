@@ -10,7 +10,7 @@ class PersonaBuildHook(BuildHookInterface):
         root = Path(self.root)
         for role in ("habit", "schedule"):
             filename = f"{role}-agent-persona.md"
-            target = f"goal_workflow/personas/{filename}"
+            target = f"app/domains/workflow/engine/personas/{filename}"
             # In an unpacked sdist, the documents are already regular package data.
             if not (root / target).is_file():
                 source = root.parent / "docs" / "architecture" / filename

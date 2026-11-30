@@ -7,9 +7,12 @@ from test_goal_api import api, decision, plan_request, post, uid  # noqa: F401
 async def test_world_decision_receipt_and_support(api):  # noqa: F811
     app, client, creds = api
     user = creds["session_id"]
-    db = app.state.goals.store.db
+    db = app.state.container.goals.connection
     day = (datetime.now(ZoneInfo("Asia/Seoul")).date() - timedelta(days=8)).isoformat()
-    db.execute("UPDATE earth_voyages SET anchor=?, origin=? WHERE user=?", (day, day, user))
+    db.execute(
+        "UPDATE earth_voyages SET policy_version=1, anchor=?, origin=? WHERE user=?",
+        (day, day, user),
+    )
     db.execute(
         "INSERT INTO earth_opportunities(user,plan,world,day,title,habit,done_day) VALUES(?,?,1,?,?,?,?)",
         (user, "source", day, "친구에게 안부 보내기", "친구", day),
@@ -28,7 +31,7 @@ async def test_world_decision_receipt_and_support(api):  # noqa: F811
     assert (
         await client.post("/api/goals/world", json={**body, "request_id": uid()})
     ).status_code == 409
-    app.state.goals.store.enter_support(user)
+    app.state.container.support.enter_from_goal(user)
     hold = await client.post(
         "/api/goals/world", json={"request_id": uid(), "action": "begin", "world": 0}
     )

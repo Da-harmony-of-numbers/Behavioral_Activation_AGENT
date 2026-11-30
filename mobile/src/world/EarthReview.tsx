@@ -37,7 +37,7 @@ export function EarthReview({ earth, growth }: { earth: Earth; growth: boolean }
       }),
     );
   const week = earth.week;
-  const qualified = earth.qualifying_week;
+  const qualified = earth.departure_ready;
   const choice = earth.choices.find((c) => c.plan_id === selected);
   const count = (w: typeof week) =>
     w.agreed
@@ -91,18 +91,19 @@ export function EarthReview({ earth, growth }: { earth: Earth; growth: boolean }
         )}
         {growth && (
           <Text style={ui.caption}>
-            {earth.number === 1
-              ? '한 주에 합의한 행동의 절반을 실천하면 출항을 살펴볼 수 있어요.'
-              : earth.number === 2
-                ? '한 주에 75%를 실천하고 다시 고른 행동을 해보면 출항을 살펴볼 수 있어요.'
-                : '두 주 동안 매주 75%를 실천하면 출항을 살펴볼 수 있어요.'}
+            {earth.required_tasks != null
+              ? `가치에 연결한 과업 ${earth.required_tasks}회 중 ${earth.completed_tasks}회를 실천했어요.`
+              : earth.number === 1
+                ? '한 주에 합의한 행동의 절반을 실천하면 출항을 살펴볼 수 있어요.'
+                : earth.number === 2
+                  ? '한 주에 75%를 실천하고 다시 고른 행동을 해보면 출항을 살펴볼 수 있어요.'
+                  : '두 주 동안 매주 75%를 실천하면 출항을 살펴볼 수 있어요.'}
           </Text>
         )}
         {qualified && (
           <>
             <Text style={ui.body}>
-              {qualified.start}부터 한 주 동안 {qualified.agreed}번의 약속 중 {qualified.done}번을
-              실천했어요. 다음 세계에서도 이어갈 행동을 골라볼까요?
+              지금 세계에 머물거나 다음 세계에서 이어갈 행동을 고를 수 있어요.
             </Text>
             <Button
               label="다음 세계 살펴보기"

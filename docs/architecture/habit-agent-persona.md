@@ -48,4 +48,4 @@
 
 Lejuez, C. W., Hopko, D. R., Acierno, R., Daughters, S. B., & Pagoto, S. L. (2011). *Ten Year Revision of the Brief Behavioral Activation Treatment for Depression: Revised Treatment Manual*. 쪽수는 첨부한 76쪽 저자 원고 기준이다. 위 한국어 대화와 프롬프트는 앱용으로 작성한 예시다. [논문](https://doi.org/10.1177/0145445510390929)
 
-[역할 프롬프트와 읽기 도구](../../server/goal_workflow/habit_agents.py) · [노드 및 승인 흐름](../../server/goal_workflow/habit_graph.py) · [Schedule Agent 페르소나](schedule-agent-persona.md)
+[역할 프롬프트와 읽기 도구](../../server/app/domains/workflow/engine/agents.py) · [노드 및 승인 흐름](../../server/app/domains/workflow/engine/main_graph.py) · [Schedule Agent 페르소나](schedule-agent-persona.md)

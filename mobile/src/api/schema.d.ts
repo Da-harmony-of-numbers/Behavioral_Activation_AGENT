@@ -344,6 +344,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/onboarding": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Onboarding */
+        post: operations["onboarding_api_onboarding_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/preferences": {
         parameters: {
             query?: never;
@@ -663,7 +680,7 @@ export interface components {
              * Action
              * @enum {string}
              */
-            action: "approve" | "revise" | "cancel" | "select" | "defer" | "update" | "replan" | "record" | "rest" | "reschedule" | "shrink";
+            action: "approve" | "revise" | "cancel" | "select" | "defer" | "update" | "replan" | "record" | "rest" | "reschedule" | "shrink" | "detail" | "first_step" | "minimum" | "shrink_step" | "continue_safe" | "support" | "urgent_help";
             /** Changes */
             changes?: {
                 [key: string]: unknown;
@@ -752,6 +769,10 @@ export interface components {
             choices: components["schemas"]["CarryAction"][];
             /** Companion Day */
             companion_day: string | null;
+            /** Completed Tasks */
+            completed_tasks: number;
+            /** Departure Ready */
+            departure_ready: boolean;
             /** Journey Day */
             journey_day: number;
             last_week: components["schemas"]["EarthWeek"] | null;
@@ -761,11 +782,15 @@ export interface components {
             linked_tasks: string[];
             /** Number */
             number: number;
+            /** Policy Version */
+            policy_version: number;
             /** Practice Days */
             practice_days: number;
             qualifying_week: components["schemas"]["EarthWeek"] | null;
             /** Repeat Days */
             repeat_days: number;
+            /** Required Tasks */
+            required_tasks: number | null;
             /** Stage */
             stage: number;
             week: components["schemas"]["EarthWeek"];
@@ -1031,6 +1056,8 @@ export interface components {
             replaces_plan_id?: string | null;
             /** Retired At */
             retired_at?: string | null;
+            /** Scope */
+            scope?: ("full" | "first_action") | null;
             /** Steps */
             steps: components["schemas"]["ScheduledStep"][];
             /** Tasks */
@@ -1065,10 +1092,10 @@ export interface components {
             habit_entry?: components["schemas"]["HabitEntry"] | null;
             /**
              * Intent
-             * @default PLAN
+             * @default HABIT
              * @enum {string}
              */
-            intent: "PLAN" | "REVIEW" | "CHAT" | "SUPPORT" | "HABIT" | "HABIT_SETUP" | "HABIT_CHAT" | "HABIT_REVIEW";
+            intent: "PLAN" | "REVIEW" | "CHAT" | "SUPPORT" | "HABIT" | "HABIT_CHECK" | "HABIT_SETUP" | "HABIT_CHAT" | "HABIT_REVIEW";
             /** Local Day */
             local_day?: string | null;
             /**
@@ -1136,6 +1163,9 @@ export interface components {
             completions?: components["schemas"]["GoalCompletion"][];
             earth?: components["schemas"]["EarthWorld"] | null;
             habit?: components["schemas"]["Topic"] | null;
+            next_step?: components["schemas"]["NextStep"] | null;
+            /** Onboarding Step */
+            onboarding_step?: ("basics" | "area" | "value" | "readiness" | "first_plan" | "done") | null;
             /** Plans */
             plans?: components["schemas"]["GoalPlan"][];
             /**
@@ -1143,6 +1173,8 @@ export interface components {
              * @default demo
              */
             provider: string;
+            /** Readiness Complete */
+            readiness_complete?: boolean | null;
             request?: components["schemas"]["GoalRequest"] | null;
             /** Rewards */
             rewards?: components["schemas"]["GoalReward"][];
@@ -1242,6 +1274,12 @@ export interface components {
             /** Role */
             role: string;
         };
+        /** NextStep */
+        NextStep: {
+            /** Plan Id */
+            plan_id: string;
+            step: components["schemas"]["ScheduledStep"];
+        };
         /** NotificationAck */
         NotificationAck: {
             /** Notification Id */
@@ -1266,6 +1304,95 @@ export interface components {
             plan_version: number;
             /** Status */
             status: string;
+        };
+        /** OnboardingArea */
+        OnboardingArea: {
+            /**
+             * Area
+             * @enum {string}
+             */
+            area: "RELATIONSHIPS" | "EDUCATION_CAREER" | "RECREATION" | "MIND_BODY_SPIRIT" | "DAILY_RESPONSIBILITIES";
+            /**
+             * Request Id
+             * Format: uuid
+             */
+            request_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            step: "area";
+        };
+        /** OnboardingBasics */
+        OnboardingBasics: {
+            /**
+             * Display Name
+             * @default
+             */
+            display_name: string;
+            /**
+             * Request Id
+             * Format: uuid
+             */
+            request_id: string;
+            /**
+             * Routine
+             * @default
+             */
+            routine: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            step: "basics";
+        };
+        /** OnboardingDraft */
+        OnboardingDraft: {
+            /**
+             * Display Name
+             * @default
+             */
+            display_name: string;
+            /**
+             * Routine
+             * @default
+             */
+            routine: string;
+        };
+        /** OnboardingProfile */
+        OnboardingProfile: {
+            /**
+             * Action Candidate
+             * @default
+             */
+            action_candidate: string;
+            /**
+             * Area
+             * @enum {string}
+             */
+            area: "RELATIONSHIPS" | "EDUCATION_CAREER" | "RECREATION" | "MIND_BODY_SPIRIT" | "DAILY_RESPONSIBILITIES";
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /**
+             * Preference
+             * @default
+             */
+            preference: string;
+            /**
+             * Request Id
+             * Format: uuid
+             */
+            request_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            step: "profile";
+            /** Value */
+            value: string;
         };
         /** OperationReceipt */
         OperationReceipt: {
@@ -1378,6 +1505,7 @@ export interface components {
              * @default false
              */
             onboarding_complete: boolean;
+            onboarding_draft?: components["schemas"]["OnboardingDraft"] | null;
             /**
              * Pet Name
              * @default 느루
@@ -1561,10 +1689,16 @@ export interface components {
         };
         /** ScheduledStep */
         ScheduledStep: {
+            /** Completion Criteria */
+            completion_criteria?: string | null;
             /** End */
             end: string | null;
+            /** Friction Score */
+            friction_score?: number | null;
             /** Id */
             id: string;
+            /** Is Mva */
+            is_mva?: boolean | null;
             /** Minutes */
             minutes: number;
             /** Points */
@@ -1686,6 +1820,8 @@ export interface components {
         };
         /** ValueProfile */
         ValueProfile: {
+            /** Action Candidate */
+            action_candidate?: string | null;
             /** Age */
             age?: number | null;
             /**
@@ -2459,6 +2595,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["NotificationAck"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    onboarding_api_onboarding_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OnboardingBasics"] | components["schemas"]["OnboardingArea"] | components["schemas"]["OnboardingProfile"];
             };
         };
         responses: {

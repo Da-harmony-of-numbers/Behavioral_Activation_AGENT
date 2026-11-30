@@ -1,0 +1,104 @@
+import { cva, type VariantProps } from 'class-variance-authority'
+import type * as React from 'react'
+import { cn } from '@/lib/utils'
+
+/**
+ * 직접 그린 32×32 아이콘. main과 accent에만 모양을 넣으므로 색이 두 가지를 넘지 않는다.
+ * 빛은 왼쪽 위에서 온다. 도형은 변을 맞대어 틈이 없게 그린다.
+ */
+const icons = {
+  /** 떠 있는 땅 */
+  world: { accent: 'M16 4 30 11 16 18 2 11Z', main: 'M2 11 16 18 30 11V17L16 29 2 17Z' },
+  /** 오늘의 깃발 */
+  today: { main: 'M6 2H11V26H15V30H2V26H6Z', accent: 'M11 4H29L24 11 29 18H11Z' },
+  /** 새싹 */
+  growth: {
+    accent: 'M16 18 4 15 2 4 13 7Z',
+    main: 'M16 18 19 8 30 3 28 14ZM14 17.5 16 18 18 17.5V24H25L29 30H3L7 24H14Z',
+  },
+  /** 펼친 책 */
+  records: { accent: 'M2 6 16 10V28L2 24Z', main: 'M16 10 30 6V24L16 28Z' },
+  /** 하트: 도움 */
+  help: { accent: 'M16 29 2 15V8L8 3 16 9Z', main: 'M16 9 24 3 30 8V15L16 29Z' },
+  close: {
+    accent: 'M7 3 16 12 25 3 29 7 20 16H12L3 7Z',
+    main: 'M12 16H20L29 25 25 29 16 20 7 29 3 25Z',
+  },
+  next: { accent: 'M2 11H16V3L30 16H2Z', main: 'M2 16H30L16 29V21H2Z' },
+  back: { accent: 'M30 11H16V3L2 16H30Z', main: 'M30 16H2L16 29V21H30Z' },
+  /** 완료 방패 */
+  done: {
+    main: 'M16 2 29 7V17L16 30 3 17V7ZM8 15 14 21 25 10 22 7 14 15 11 12Z',
+    accent: 'M8 15 14 21 25 10 22 7 14 15 11 12Z',
+  },
+  /** 에이전트의 제안 */
+  spark: { accent: 'M16 2V30L12 20 2 16 12 12Z', main: 'M16 2 20 12 30 16 20 20 16 30Z' },
+  /** 직접 쓰기 */
+  write: { main: 'M22 2 30 10 13 27 5 19Z', accent: 'M5 19 13 27 2 30Z' },
+  /** 다음 시대로 가는 문 */
+  gate: {
+    main: 'M3 30V13L10 3H22L29 13V30H23V15L19 9H13L9 15V30Z',
+    accent: 'M9 30V15L13 9H19L23 15V30Z',
+  },
+  /** 석기: 모닥불 */
+  eraStone: {
+    accent: 'M17 2 24 13 21 22H11L8 14 12 8 14 12Z',
+    main: 'M11 22H21L30 26V30H2V26Z',
+  },
+  /** 농경: 이삭 */
+  eraFarming: {
+    accent: 'M16 2 21 8 16 14 11 8ZM16 14V23L6 17V9Z',
+    main: 'M16 14 26 9V17L16 23ZM14 22 16 23 18 22V30H14Z',
+  },
+  /** 중세: 성탑 */
+  eraMedieval: {
+    accent: 'M5 4H11V9H14V4H16V30H8V15H5Z',
+    main: 'M16 4H18V9H21V4H27V15H24V30H16Z',
+  },
+  /** 산업: 공장과 굴뚝 */
+  eraIndustrial: { main: 'M2 30V18L12 11V18L22 11V30Z', accent: 'M22 3H28L30 30H22Z' },
+  /** 현대: 집 */
+  eraModern: {
+    main: 'M5 15H27V30H20V20H12V30H5Z',
+    accent: 'M16 3 30 15H2ZM12 20H20V30H12Z',
+  },
+  /** 우주: 로켓 */
+  eraSpace: {
+    accent: 'M16 2V23H10V11ZM22 15 28 24V28L22 23Z',
+    main: 'M16 2 22 11V23H16ZM10 15V23L4 28V24ZM12 23H20L16 30Z',
+  },
+} satisfies Record<string, { main: string; accent: string }>
+
+export type IconName = keyof typeof icons
+export const iconNames = Object.keys(icons) as IconName[]
+
+const iconVariants = cva('size-6 shrink-0', {
+  variants: {
+    tone: {
+      forest: '[--icon-accent:var(--color-leaf)] [--icon-main:var(--color-moss-deep)]',
+      paper: '[--icon-accent:var(--color-parchment)] [--icon-main:var(--color-leaf)]',
+      ember: '[--icon-accent:var(--color-glow)] [--icon-main:var(--color-clay)]',
+      muted: '[--icon-accent:var(--color-parchment-edge)] [--icon-main:var(--color-ink-soft)]',
+    },
+  },
+  defaultVariants: { tone: 'forest' },
+})
+
+type IconProps = Omit<React.ComponentProps<'svg'>, 'name' | 'children'> &
+  VariantProps<typeof iconVariants> & { name: IconName }
+
+/** 뜻은 옆의 글자나 버튼 이름으로 전달하므로 스크린 리더에서는 숨긴다. */
+export function Icon({ name, tone, className, ...props }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 32 32"
+      aria-hidden="true"
+      data-slot="icon"
+      className={cn(iconVariants({ tone }), className)}
+      {...props}
+    >
+      <path className="fill-(--icon-main)" fillRule="evenodd" d={icons[name].main} />
+      <path className="fill-(--icon-accent)" d={icons[name].accent} />
+    </svg>
+  )
+}

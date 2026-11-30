@@ -16,6 +16,15 @@ async function openOnboarding(page: Page) {
   await expect(page).toHaveURL(/onboarding/);
 }
 
+async function readiness(page: Page) {
+  await page.getByRole('button', { name: '상태 확인하기', exact: true }).click();
+  const answers = page.getByRole('button', { name: '전혀 아니다', exact: true });
+  await expect(answers).toHaveCount(9);
+  for (const answer of await answers.all()) await answer.click();
+  await page.getByRole('button', { name: '응답 저장하고 이어가기' }).click();
+  await page.getByRole('button', { name: '지금은 안전해요. 이어갈게요' }).click();
+}
+
 async function connect(page: Page) {
   await openOnboarding(page);
   await page.getByRole('button', { name: '건너뛰기', exact: true }).click();
@@ -24,6 +33,7 @@ async function connect(page: Page) {
   await page.getByRole('button', { name: '다음', exact: true }).click();
   await page.getByRole('button', { name: '내 속도를 지키며 꾸준히 실력을 쌓고 싶어요.' }).click();
   await page.getByRole('button', { name: '이 가치로 첫 목표 정하기' }).click();
+  await readiness(page);
   await expect(page).toHaveURL(/goals/);
 }
 
@@ -47,6 +57,9 @@ test('API: 실제 그래프 승인 대기 복원 → 단계 완료 → 보상과
   await expect(page.getByRole('button', { name: '읽고 요약하기 완료', exact: true })).toHaveCount(
     0,
   );
+  await page.getByRole('button', { name: '세계 실천 기록 보기', exact: true }).click();
+  await expect(page.getByText('가치에 연결한 과업 3회 중 1회를 실천했어요.')).toBeVisible();
+  await page.getByRole('button', { name: '세계 실천 기록 닫기', exact: true }).click();
   await page.getByRole('button', { name: '활동 후 느낌 기록', exact: true }).click();
   await page.getByRole('button', { name: '4', exact: true }).first().click();
   const saved = page.waitForResponse((r) => r.url().endsWith('/api/goals/experience') && r.ok());
@@ -124,9 +137,28 @@ test('일정과 세계: 바쁜 시간 복원 → 과업 분할 → 단계 보상
   await page.getByRole('button', { name: '마감이 가까운 일부터' }).click();
   await page.getByRole('button', { name: '입력 마치기' }).click();
   await page.getByRole('button', { name: '할 일 나눠 보기' }).click();
+  await expect(page.getByText('여기까지 하면 오늘의 실천을 마쳐요.')).toBeVisible();
+  await expect(page.getByText('첫 슬라이드에 제목이 보여요.')).toBeVisible();
+  await expect(page.getByRole('button', { name: /이 단계만 더 작게/ })).toHaveCount(2);
+  const approved = page.waitForResponse(
+    (r) =>
+      r.url().endsWith('/api/goals/resume') &&
+      r.ok() &&
+      r.request().postDataJSON().decision.action === 'approve',
+  );
   await page.getByRole('button', { name: '이 계획으로 정하기' }).click();
-  await page.getByRole('button', { name: '발표 준비 · 1단계 완료', exact: true }).click();
-  await page.getByRole('button', { name: '발표 준비 · 2단계 완료', exact: true }).click();
+  const { steps } = (await (await approved).json()).goal_workspace.plans[0];
+  const crossesMidnight = await page.evaluate(
+    ([first, second]) => new Date(first).toDateString() !== new Date(second).toDateString(),
+    [steps[0].start, steps[1].start] as [string, string],
+  );
+  await page
+    .getByRole('button', { name: '첫 슬라이드에 발표 제목 한 줄 쓰기 완료', exact: true })
+    .click();
+  if (crossesMidnight) await page.getByRole('button', { name: '다음 날', exact: true }).click();
+  await page
+    .getByRole('button', { name: '다음 슬라이드에 발표할 요점 세 줄 적기 완료', exact: true })
+    .click();
   await page.getByRole('tab', { name: '성장', exact: true }).click();
   await expect(page.getByText('지금까지 완료한 단계 2개')).toBeVisible();
   await expect(page.getByText('100 XP', { exact: true })).toBeVisible();
@@ -146,6 +178,7 @@ test('가치 보류 뒤 복귀 · 장면 추천 · 같은 목표로 다음 실�
   await page.getByRole('button', { name: '가치 정하기 이어가기' }).click();
   await page.getByRole('button', { name: '고마운 마음을 미루지 않고 표현하고 싶어요.' }).click();
   await page.getByRole('button', { name: '이 가치로 첫 목표 정하기' }).click();
+  await readiness(page);
   await page.getByLabel('최근의 한 장면 (선택)').fill('친구와 자주 점심을 먹어요.');
   await page.getByRole('button', { name: '첫 과업 제안받기' }).click();
   await expect(page.getByText('평소 하는 일 · 친구와 자주 점심을 먹어요')).toBeVisible();
@@ -268,6 +301,7 @@ test('첫날 입력한 루틴과 마감 과업을 제안에 전달하고, 고른
   await page.getByRole('button', { name: '다음', exact: true }).click();
   await page.getByRole('button', { name: '내 속도를 지키며 꾸준히 실력을 쌓고 싶어요.' }).click();
   await page.getByRole('button', { name: '이 가치로 첫 목표 정하기' }).click();
+  await readiness(page);
   const goal = page.waitForResponse((r) => r.url().endsWith('/api/goals/start'));
   await page.getByRole('button', { name: '첫 과업 제안받기' }).click();
   const started = await goal;
@@ -333,6 +367,7 @@ test('WebGL을 사용할 수 없어도 지구의 정지 장면에서 행동을 �
     } as typeof getContext;
   });
   await connect(page);
+  await expect(page.getByRole('button', { name: '내가 직접 정하기', exact: true })).toBeVisible();
   await page.goto('/');
   const action = page.getByRole('button', { name: '첫 행동 정하기', exact: true });
   await expect(page.getByText('식어 가는 해안', { exact: true })).toBeVisible();

@@ -24,6 +24,7 @@ export const valueAreas: { value: Profile['values'][number]; label: string; symb
 ];
 export const defaults: Settings = {
   value_profile: null,
+  onboarding_draft: null,
   pet_name: '느루',
   tone: 'calm',
   reduced_motion: false,

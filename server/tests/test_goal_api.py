@@ -6,7 +6,7 @@ from uuid import uuid4
 import httpx
 import pytest
 
-from app.config import Settings
+from app.core.config import Settings
 from app.main import create_app
 
 
@@ -27,6 +27,15 @@ def plan_request(**patch):
     }
 
 
+async def finish_onboarding(client):
+    recorded = await client.post("/api/assessments", json={"request_id": uid(), "answers": [0] * 9})
+    assert recorded.status_code == 200
+    check = await post(client, "start", plan_request())
+    assert check["goal_workspace"]["run"]["interrupts"][0]["reason"] == "CURRENT_SAFETY"
+    consent = await post(client, "resume", decision(check, "continue_safe"))
+    await post(client, "resume", decision(consent, "cancel"))
+
+
 @pytest.fixture
 async def api(tmp_path):
     app = create_app(Settings(data_dir=tmp_path))
@@ -36,6 +45,7 @@ async def api(tmp_path):
     ):
         creds = (await client.post("/api/sessions")).json()
         client.headers["Authorization"] = "Bearer " + creds["access_token"]
+        await finish_onboarding(client)
         yield app, client, creds
 
 
@@ -84,6 +94,10 @@ async def test_contract_approve_complete_rewards_and_common_ack(api):
     state = await confirmed(client)
     event = completion(state)
     first = await post(client, "complete", event)
+    assert (
+        first["goal_workspace"]["next_step"]["step"]["id"]
+        == state["goal_workspace"]["plans"][0]["steps"][1]["id"]
+    )
     again = await post(client, "complete", event)
     assert again["operation"]["replayed"]
     assert len(again["goal_workspace"]["completions"]) == 1
@@ -99,7 +113,7 @@ async def test_contract_approve_complete_rewards_and_common_ack(api):
         response = await client.post("/api/effects/" + effects[0]["effect_id"] + "/ack", json=ack)
         assert response.status_code == 200
         assert response.json()["status"] == "ACKNOWLEDGED"
-    assert app.state.goals.store.history(state["session_id"])[0]["earned"] == 100
+    assert app.state.container.practice.history(state["session_id"])[0]["earned"] == 100
 
 
 async def test_resume_replay_and_fingerprint(api):
@@ -150,7 +164,8 @@ async def test_calendar_change_requires_new_confirmation(api):
         },
     )
     state = await post(client, "resume", decision(state))
-    assert state["goal_workspace"]["run"]["interrupts"][0]["reason"] == "CALENDAR_CHANGED"
+    prompt = state["goal_workspace"]["run"]["interrupts"][0]
+    assert prompt["reason"] == "CALENDAR_CHANGED" and "일정이 바뀌" in prompt["guidance"]
     assert not state["goal_workspace"]["plans"]
 
 
@@ -203,6 +218,7 @@ async def test_restart_restores_approval_and_request_receipts(tmp_path):
     ):
         credentials = (await client.post("/api/sessions")).json()
         client.headers["Authorization"] = "Bearer " + credentials["access_token"]
+        await finish_onboarding(client)
         waiting = await post(client, "start", plan_request())
     app2 = create_app(Settings(data_dir=tmp_path))
     async with (
@@ -217,7 +233,7 @@ async def test_restart_restores_approval_and_request_receipts(tmp_path):
         state = await post(client, "resume", decision(restored))
         assert len(state["goal_workspace"]["plans"]) == 1
         assert (await client.delete("/api/session")).status_code == 204
-        assert not app2.state.goals.store.db.execute("SELECT * FROM drafts").fetchall()
+        assert not app2.state.container.goals.connection.execute("SELECT * FROM drafts").fetchall()
 
 
 async def test_recover_receipt_after_checkpoint_advanced(api):
@@ -226,7 +242,7 @@ async def test_recover_receipt_after_checkpoint_advanced(api):
     choose = decision(waiting)
     await post(client, "resume", choose)
     # A response-loss retry must not apply the approval to a subsequent interrupt.
-    app.state.goals.store.db.execute(
+    app.state.container.goals.connection.execute(
         "UPDATE host_requests SET response=NULL WHERE user=? AND id=?",
         (credentials["session_id"], choose["request_id"]),
     )
@@ -243,7 +259,7 @@ async def test_return_after_response_loss_does_not_clear_new_support(api):
         "message": "괜찮아요. 다시 시작할게요.",
     }
     await post(client, "support-return", body)
-    app.state.goals.store.db.execute(
+    app.state.container.goals.connection.execute(
         "UPDATE host_requests SET response=NULL WHERE user=? AND id=?",
         (creds["session_id"], body["request_id"]),
     )

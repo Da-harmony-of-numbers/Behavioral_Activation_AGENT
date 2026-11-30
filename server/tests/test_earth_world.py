@@ -1,7 +1,6 @@
 from datetime import UTC, datetime
 
-from goal_workflow import earth
-from goal_workflow.store import SQLiteStore
+from standalone import Standalone
 
 
 def instant(day):
@@ -9,10 +8,12 @@ def instant(day):
 
 
 def test_closed_weeks_repeat_and_explicit_departure(tmp_path):
-    store = SQLiteStore(tmp_path / "earth.db")
-    db = store.db
+    store = Standalone(tmp_path / "earth.db")
+    db, earth = store.db, store.earth
     user = "voyager"
     earth.begin(db, user, "Asia/Seoul")
+
+    db.execute("UPDATE earth_voyages SET policy_version=1 WHERE user=?", (user,))
 
     def opportunity(day, done, previous=None, value=True, ident=None):
         key = ident or str(day)
@@ -56,6 +57,10 @@ def test_closed_weeks_repeat_and_explicit_departure(tmp_path):
     for day in range(8, 12):
         opportunity(day, day != 11)
     assert view(15)["qualifying_week"]["done"] == 3
+    assert not view(15)["departure_ready"]
+    opportunity(12, True)
+    opportunity(13, True)
+    assert view(15)["required_tasks"] == 5
     assert earth.depart(db, user, 2, "8", instant(15))
     for day in (15, 16, 17, 18, 22, 23, 24, 25):
         opportunity(day, day not in (24, 25))

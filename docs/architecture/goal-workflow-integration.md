@@ -65,8 +65,8 @@ API 모드에서 홈은 목표·일정 화면으로 연결됩니다.
 
 ## 참고
 
-- [현재 그래프 코드](../../server/goal_workflow/graph.py)
-- [서버 연결 코드](../../server/app/goal_service.py)
+- [부모 그래프](../../server/app/domains/workflow/engine/main_graph.py) · [상세 계획 서브그래프](../../server/app/domains/workflow/engine/detail_graph.py)
+- [서버 연결 코드](../../server/app/domains/workflow/service.py)
 - [새 화면](../../mobile/src/components/GoalWorkspace.tsx)
 - [다이어그램](../../diagrams/README.md)
 - [LangGraph interrupt 공식 문서](https://docs.langchain.com/oss/python/langgraph/interrupts)

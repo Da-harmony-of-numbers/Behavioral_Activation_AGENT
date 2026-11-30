@@ -1,35 +1,34 @@
 flowchart TB
-    Entry(["START"]):::terminal
-    SafetyGuardNode["안전 확인"]:::code
+SafetyGuardNode["입력 안전 확인"]:::code
+    ReadinessCheckNode["가치와 상태 확인"]:::gate
     StageRouterNode["요청 분류"]:::code
-    ScheduleContextNode["일정·여건 확인"]:::gate
-    HabitSetupNode["습관 선택"]:::gate
-    DailyMissionNode["오늘의 행동 제안"]:::agent
-    ScheduleProposalNode["실행 시간 제안"]:::agent
+    HabitSetupNode["첫 목표와 행동 선택"]:::gate
+    ScheduleContextNode["시간과 여건 확인"]:::gate
+    DailyMissionNode["오늘 할 한 가지 행동"]:::agent
+    ScheduleProposalNode["실천할 시각 또는 계기"]:::agent
+    DetailRequestNode["상세 계획 조건 확인"]:::gate
+    DetailedPlanSubgraph["PLAN: 첫 행동과 완료 기준 제안"]:::code
+    DetailDraftNode["상세 결과 확인"]:::code
     UserConfirmationNode["사용자 승인"]:::gate
-    PlanCommitNode["계획 확정·저장"]:::code
-    ReviewAndAdjustNode["회고·조정·질문"]:::agent
-    Support["외부 지원 · enter_support()"]:::support
-    Exit(["END"]):::terminal
-    Entry --> SafetyGuardNode
-    SafetyGuardNode -->|일반 입력| StageRouterNode
-    SafetyGuardNode -->|지원 경로| Support
-    Support --> Exit
-    StageRouterNode -->|계획 요청| ScheduleContextNode
-    StageRouterNode -->|회고·질문| ReviewAndAdjustNode
-    ReviewAndAdjustNode -->|다시 계획| ScheduleContextNode
-    ScheduleContextNode -->|첫 사용·습관 변경| HabitSetupNode
-    HabitSetupNode -->|선택| DailyMissionNode
-    ScheduleContextNode -->|기존 습관| DailyMissionNode
-    DailyMissionNode --> ScheduleProposalNode
-    ScheduleProposalNode -->|시간 후보 확보| UserConfirmationNode
+    PlanCommitNode["계획 확정"]:::code
+    ReviewAndAdjustNode["회고와 다음 실천"]:::agent
+    Support["외부 지원 안내"]:::support
+    SafetyGuardNode --> ReadinessCheckNode --> StageRouterNode
+    SafetyGuardNode -.-> Support
+    ReadinessCheckNode -.-> Support
+    StageRouterNode -->|첫 목표| HabitSetupNode
+    StageRouterNode -->|기존 습관| DailyMissionNode
+    StageRouterNode --> ScheduleContextNode --> HabitSetupNode
+    StageRouterNode -->|회고| ReviewAndAdjustNode
+    HabitSetupNode --> DailyMissionNode --> ScheduleProposalNode --> UserConfirmationNode
+    StageRouterNode -->|전체 계획 요청| DetailRequestNode
+    UserConfirmationNode -->|과업 나누기 또는 특정 단계 축소| DetailRequestNode
+    DetailRequestNode --> DetailedPlanSubgraph --> DetailDraftNode
+    DetailDraftNode -->|가능| UserConfirmationNode
+    DetailDraftNode -->|조건 보완| DetailRequestNode
+    UserConfirmationNode -->|첫 행동 축소 또는 시간 변경| ScheduleProposalNode
     UserConfirmationNode -->|승인| PlanCommitNode
-    UserConfirmationNode -->|시간 변경| ScheduleProposalNode
-    UserConfirmationNode -->|행동 축소| DailyMissionNode
-    PlanCommitNode -->|일정 변경| ScheduleProposalNode
-    UserConfirmationNode -->|휴식·취소| Exit
-    PlanCommitNode -->|저장| Exit
-    ReviewAndAdjustNode -->|기록·휴식·답변| Exit
+    ReviewAndAdjustNode -->|다음 실천| DailyMissionNode
 
 classDef code fill:#ffffff,stroke:#2584a0,color:#111111,stroke-width:2px
 classDef agent fill:#ffffff,stroke:#8666bd,color:#111111,stroke-width:2px

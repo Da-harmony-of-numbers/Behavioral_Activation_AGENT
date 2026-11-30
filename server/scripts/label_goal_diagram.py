@@ -1,4 +1,4 @@
-"""Create the bilingual Mermaid source from the Korean figure and registered habit nodes."""
+"""Create the bilingual Mermaid source from the Korean figure and registered Main Workflow nodes."""
 
 import json
 import re
@@ -7,7 +7,7 @@ from pathlib import Path
 
 def main():
     diagrams = Path(__file__).resolve().parents[2] / "diagrams"
-    native = json.loads((diagrams / "native/habit-workflow.json").read_text())
+    native = json.loads((diagrams / "native/main-workflow.json").read_text())
     names = {node["id"] for node in native["nodes"] if not node["id"].startswith("__")}
     source = (diagrams / "sources/01_node_workflow.mmd").read_text()
     for name in sorted(names):
