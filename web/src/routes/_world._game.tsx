@@ -22,8 +22,9 @@ import { RecordsList } from '@/features/records/records-list'
 import { HelpButton } from '@/features/support/help-button'
 import { SupportCard } from '@/features/support/support-card'
 import { useSupportFirst } from '@/features/support/use-support-first'
+import { useEraView } from '@/features/world/dev-era'
+import { DevEraControls } from '@/features/world/dev-era-controls'
 import { EraBadge } from '@/features/world/era-badge'
-import { eraProgress } from '@/features/world/progress'
 
 export const Route = createFileRoute('/_world/_game')({
   loader: async ({ context }) => {
@@ -53,7 +54,7 @@ function GameScreen({ game }: { game: Game }) {
   const navigate = Route.useNavigate()
   const path = useLocation({ select: (location) => location.pathname })
   const { world, stage, support, player } = game
-  const { era, unlocked } = eraProgress(world)
+  const { era, unlocked } = useEraView(world)
   const close = () => void navigate({ to: '/' })
 
   useSupportFirst(support)
@@ -108,6 +109,7 @@ function GameScreen({ game }: { game: Game }) {
               </Link>
             </Button>
             <DevReset />
+            <DevEraControls current={world.number} />
           </GameSheet>
         ) : path === '/profile' ? (
           <GameSheet

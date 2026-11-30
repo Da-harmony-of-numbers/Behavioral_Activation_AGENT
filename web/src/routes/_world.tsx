@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { createFileRoute, Outlet, useLocation } from '@tanstack/react-router'
 import { gameQuery } from '@/features/game/game-query'
-import { eraProgress } from '@/features/world/progress'
+import { useEraView } from '@/features/world/dev-era'
 import { WorldView } from '@/features/world/world-view'
 
 /**
@@ -16,7 +16,7 @@ function WorldLayout() {
   const { data: game } = useQuery(gameQuery)
   const covered = useLocation({ select: (location) => location.pathname === '/support' })
   const started = game?.onboarding === 'done'
-  const { era, unlocked } = eraProgress(started ? game.world : beginning)
+  const { era, unlocked } = useEraView(started ? game.world : beginning)
   return (
     <>
       <WorldView era={era} unlocked={unlocked} paused={covered} />
