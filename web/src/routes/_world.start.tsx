@@ -3,17 +3,23 @@ import { createFileRoute, redirect } from '@tanstack/react-router'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect } from 'react'
 import { StepTitle } from '@/components/game/step-title'
+import { Button } from '@/components/ui/button'
+import { Icon } from '@/components/ui/icon'
 import { gameQuery } from '@/features/game/game-query'
 import type { Game, Profile, Stage } from '@/features/game/schemas'
+import { useTutorial } from '@/features/game/tutorial-store'
 import { AREAS } from '@/features/onboarding/areas'
+import { HelperVoice } from '@/features/onboarding/helper-voice'
 import { ProfileFlow } from '@/features/onboarding/profile-flow'
 import { StartFrame } from '@/features/onboarding/start-frame'
+import { TUTORIAL_SCRIPT } from '@/features/onboarding/tutorial-script'
 import { ReadinessIntro } from '@/features/quest/check-stages'
 import { QuestStage } from '@/features/quest/quest-stage'
 import { stageKey } from '@/features/quest/quest-summary'
-import { HelpButton } from '@/features/support/help-button'
 import { SupportCard } from '@/features/support/support-card'
 import { useSupportFirst } from '@/features/support/use-support-first'
+import { LookEditor } from '@/features/world/people/look-editor'
+import { usePeople } from '@/features/world/people/people-store'
 import { stepSlide } from '@/lib/motion'
 
 /** 첫 계획을 승인하기 전까지의 모든 단계. 보여줄 단계는 서버가 정한다. */
@@ -47,9 +53,9 @@ function StartPage() {
   if (done) return null
   const first =
     game?.onboarding === 'area' ? 'area' : game?.onboarding === 'value' ? 'resume' : 'basics'
-  if (game?.support.hold) return <StartFrame help={<HelpButton />} notice={<SupportCard />} />
+  if (game?.support.hold) return <StartFrame notice={<SupportCard />} />
   return (
-    <StartFrame help={<HelpButton />}>
+    <StartFrame>
       {game?.onboarding === 'readiness' || game?.onboarding === 'first_plan' ? (
         <FirstGoal game={game} />
       ) : (
@@ -64,14 +70,30 @@ function StartPage() {
   )
 }
 
-/** 상태 확인부터 첫 계획 승인까지. 진행 중이던 단계가 있으면 그 단계부터 보여준다. */
+/** 첫 목표부터 첫 계획 승인까지. 진행 중이던 단계가 있으면 그 단계부터 보여준다. */
 function FirstGoal({ game }: { game: Game }) {
   const { stage, player } = game
   const intro = game.onboarding === 'readiness' && stage.kind === 'idle'
+  // 조력자가 앞뒤로 안내한다. 상태 확인 문항은 공식 서식 원문 그대로 QuestStage가 보여준다.
+  const name = game.profile.name
+  // 첫 사람이 되면 첫 행동을 정하기 전에 내 캐릭터를 먼저 꾸민다.
+  // 서버가 상태 확인을 켠 경우 안전 확인이 게임 연출보다 먼저이므로, 확인 문항이 끝난 뒤에 꾸민다.
+  const dressed = usePeople((state) => state.avatar.ready)
+  const checking = stage.kind === 'screening' || stage.kind === 'safety'
+  const dressing = !intro && !checking && !dressed
+  const scene = intro
+    ? TUTORIAL_SCRIPT.readiness(name)
+    : dressing
+      ? TUTORIAL_SCRIPT.dress(name)
+      : checking
+        ? TUTORIAL_SCRIPT.screening()
+        : TUTORIAL_SCRIPT.firstPlan(name)
+  const setStage = useTutorial((state) => state.setStage)
+  useEffect(() => setStage(scene.stage), [scene.stage, setStage])
   return (
     <AnimatePresence mode="wait" initial={false} custom={1}>
       <motion.section
-        key={intro ? 'intro' : stageKey(stage)}
+        key={intro ? 'intro' : dressing ? 'dress' : stageKey(stage)}
         custom={1}
         variants={stepSlide}
         initial="hidden"
@@ -79,18 +101,44 @@ function FirstGoal({ game }: { game: Game }) {
         exit="gone"
         className="flex flex-col gap-4"
       >
-        <StepTitle>{intro ? '지금 상태를 먼저 확인할게요' : titleOf(stage)}</StepTitle>
-        {intro ? (
-          <ReadinessIntro timezone={game.timezone} />
-        ) : (
-          <QuestStage
-            game={game}
-            sceneQuestion={player ? AREAS[player.area].scene : ''}
-            editable={false}
-          />
-        )}
+        <HelperVoice key={scene.id} scene={scene}>
+          {dressing ? (
+            <DressUp />
+          ) : (
+            <>
+              <StepTitle>{intro ? '첫 목표 정하기' : titleOf(stage)}</StepTitle>
+              {intro ? (
+                <ReadinessIntro timezone={game.timezone} />
+              ) : (
+                <QuestStage
+                  game={game}
+                  sceneQuestion={player ? AREAS[player.area].scene : ''}
+                  editable={false}
+                />
+              )}
+            </>
+          )}
+        </HelperVoice>
       </motion.section>
     </AnimatePresence>
+  )
+}
+
+/** 처음으로 내 캐릭터를 꾸민다. 얼굴은 앞으로 만날 마을 사람들도 함께 쓴다. */
+function DressUp() {
+  const avatar = usePeople((state) => state.avatar)
+  const setFace = usePeople((state) => state.setFace)
+  const setStyle = usePeople((state) => state.setStyle)
+  const finish = usePeople((state) => state.finishAvatar)
+  return (
+    <>
+      <StepTitle note="모두 나중에 다시 바꿀 수 있어요.">내 모습 꾸미기</StepTitle>
+      <LookEditor look={avatar} onFace={setFace} onStyle={setStyle} />
+      <Button block onClick={finish}>
+        이 모습으로 할게요
+        <Icon name="next" tone="paper" />
+      </Button>
+    </>
   )
 }
 

@@ -6,8 +6,8 @@ import { Icon } from '@/components/ui/icon'
 import { paperCard } from '@/lib/motion'
 
 type StartFrameProps = {
-  /** 모든 단계에서 같은 자리에 두는 도움 버튼 */
-  help: React.ReactNode
+  /** 오른쪽 위에 둘 것 */
+  help?: React.ReactNode
   /** 카드 대신 화면 가운데 칸에 놓을 것 */
   notice?: React.ReactNode
   children?: React.ReactNode

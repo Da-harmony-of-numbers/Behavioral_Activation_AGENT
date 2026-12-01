@@ -2,6 +2,8 @@ import { MapControls } from '@react-three/drei'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { NoToneMapping, type OrthographicCamera, PCFShadowMap } from 'three'
+import { castItems } from '../people/cast'
+import { usePeople } from '../people/people-store'
 import type { Era } from '../schemas'
 import { useWorldStore } from '../world-store'
 import type { Blocked } from './actor'
@@ -10,6 +12,7 @@ import { Ground } from './ground'
 import { type Insets, Miniature } from './miniature'
 import { Nature } from './nature'
 import { StarStream } from './star-stream'
+import { useReducedMotion } from './use-reduced-motion'
 import { EXIT_SECONDS, WorldItem } from './world-item'
 
 /** 화면이 커져도 한 번에 그리는 픽셀 수가 이보다 많아지지 않게 해상도를 낮춘다. */
@@ -101,11 +104,15 @@ function useBlocked(era: Era, unlocked: number): Blocked {
 /** 이전 단계로 돌아가면 없어지는 것들이 사라지는 움직임을 마칠 때까지 그려 둔다(ms). */
 const LEAVE_MS = (EXIT_SECONDS + 0.5) * 1000 + 100
 
-function Items({ era, unlocked, still }: { era: Era; unlocked: number; still: boolean }) {
+type ItemsProps = { era: Era; unlocked: number; still: boolean; cast: boolean }
+
+function Items({ era, unlocked, still, cast }: ItemsProps) {
   const markShown = useWorldStore((state) => state.markShown)
   // 처음 열었을 때는 연출하지 않고, 보고 있는 동안 늘어난 것만 하나씩 나타나게 한다.
   const [seen] = useState(() => {
     const { shown } = useWorldStore.getState()
+    // 튜토리얼처럼 처음부터 보여줄 변화가 있는 시대는 첫 단계부터 연출한다.
+    if (era.reveal) return 0
     return shown?.era === era.id ? Math.min(shown.unlocked, unlocked) : unlocked
   })
   useEffect(() => markShown(era.id, unlocked), [era.id, unlocked, markShown])
@@ -120,17 +127,36 @@ function Items({ era, unlocked, still }: { era: Era; unlocked: number; still: bo
     return () => clearTimeout(timer)
   }, [unlocked, drawn, still])
   const blocked = useBlocked(era, unlocked)
-  const shared = { palette: era.palette, departure: era.departure, still, blocked }
+  const shared = {
+    palette: era.palette,
+    departure: era.departure,
+    still,
+    blocked,
+    selectable: cast,
+  }
+  // 땅이 있는 시대에는 내 캐릭터와 미션 동료가 마을의 빈자리에 선다.
+  const companions = usePeople((state) => state.companions)
+  const villagers = useMemo(
+    () => (cast && era.cruise === 0 ? castItems(blocked, companions) : []),
+    [cast, era.cruise, blocked, companions],
+  )
   return (
     <>
       {era.base.map((item, i) => (
-        <WorldItem key={i} item={item} appearAfter={null} {...shared} />
+        <WorldItem
+          key={i}
+          item={item}
+          spot={`${era.id}:base-${i}`}
+          appearAfter={null}
+          {...shared}
+        />
       ))}
       {era.upgrades.slice(0, Math.max(unlocked, drawn)).flatMap((upgrade, step) =>
         upgrade.items.map((item, i) => (
           <WorldItem
             key={`${step}-${i}`}
             item={item}
+            spot={`${era.id}:${step}-${i}`}
             // 한 단계에서 생기는 것들이 하나씩 차례로 자리를 잡는다.
             appearAfter={step >= seen ? 0.35 + i * 0.3 : null}
             // 사라질 때는 나중에 생긴 것부터 빠르게 차례로 빠진다.
@@ -141,6 +167,9 @@ function Items({ era, unlocked, still }: { era: Era; unlocked: number; still: bo
           />
         )),
       )}
+      {villagers.map((item) => (
+        <WorldItem key={item.model} item={item} appearAfter={0.2} {...shared} />
+      ))}
     </>
   )
 }
@@ -160,19 +189,6 @@ function FirstFrame({ onReady }: { onReady: () => void }) {
   return null
 }
 
-function useReducedMotion() {
-  const [reduced, setReduced] = useState(
-    () => window.matchMedia('(prefers-reduced-motion: reduce)').matches,
-  )
-  useEffect(() => {
-    const query = window.matchMedia('(prefers-reduced-motion: reduce)')
-    const update = () => setReduced(query.matches)
-    query.addEventListener('change', update)
-    return () => query.removeEventListener('change', update)
-  }, [])
-  return reduced
-}
-
 type WorldCanvasProps = {
   era: Era
   unlocked: number
@@ -180,6 +196,8 @@ type WorldCanvasProps = {
   /** 다른 화면이 세계를 덮고 있으면 멈춘다. */
   paused: boolean
   onReady: (eraId: Era['id']) => void
+  /** 내 캐릭터와 미션 동료를 세운다. 처음 시작하는 동안에는 세우지 않는다. */
+  cast: boolean
 }
 
 export default function WorldCanvas({
@@ -188,6 +206,7 @@ export default function WorldCanvas({
   insets,
   paused,
   onReady,
+  cast,
 }: WorldCanvasProps) {
   const still = useReducedMotion()
   return (
@@ -218,7 +237,7 @@ export default function WorldCanvas({
           still={still}
         />
       )}
-      <Items key={`items-${era.id}`} era={era} unlocked={unlocked} still={still} />
+      <Items key={`items-${era.id}`} era={era} unlocked={unlocked} still={still} cast={cast} />
       <FirstFrame key={`ready-${era.id}`} onReady={() => onReady(era.id)} />
       <Miniature {...insets} />
       {/* 시점은 고정하고 확대·축소만 할 수 있다. 드래그해도 움직이지 않는다. */}

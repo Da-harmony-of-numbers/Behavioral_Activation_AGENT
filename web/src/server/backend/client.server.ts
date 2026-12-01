@@ -66,4 +66,16 @@ export const backend = {
   completeStep: command('/api/goals/complete', s.goalCompletionRequestSchema),
   moveWorld: command('/api/goals/world', s.earthRequestSchema),
   returnFromSupport: command('/api/goals/support-return', s.supportReturnRequestSchema),
+  draftCompanion: (token: string, body: z.input<typeof s.companionRequestSchema>) =>
+    request('/api/companions/draft', s.companionDraftSchema, {
+      method: 'POST',
+      token,
+      body: s.companionRequestSchema.parse(body),
+    }),
+  companionQuote: (token: string, body: z.input<typeof s.quoteRequestSchema>) =>
+    request('/api/companions/quote', s.quoteSchema, {
+      method: 'POST',
+      token,
+      body: s.quoteRequestSchema.parse(body),
+    }),
 }

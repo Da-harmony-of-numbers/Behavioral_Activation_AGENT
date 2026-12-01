@@ -2,6 +2,7 @@ import { useSuspenseQuery } from '@tanstack/react-query'
 import { createFileRoute, Link, redirect, useLocation, useRouter } from '@tanstack/react-router'
 import { AnimatePresence } from 'motion/react'
 import { useEffect } from 'react'
+import { z } from 'zod'
 import { toast } from 'sonner'
 import { GameSheet } from '@/components/game/game-sheet'
 import { Panel } from '@/components/game/panel'
@@ -19,12 +20,13 @@ import { QuestBar } from '@/features/quest/quest-bar'
 import { QuestStage } from '@/features/quest/quest-stage'
 import { stageKey } from '@/features/quest/quest-summary'
 import { RecordsList } from '@/features/records/records-list'
-import { HelpButton } from '@/features/support/help-button'
 import { SupportCard } from '@/features/support/support-card'
 import { useSupportFirst } from '@/features/support/use-support-first'
 import { useEraView } from '@/features/world/dev-era'
 import { DevEraControls } from '@/features/world/dev-era-controls'
 import { EraBadge } from '@/features/world/era-badge'
+import { useMissionCompanions } from '@/features/world/people/companions'
+import { PeopleList, PersonCard } from '@/features/world/people/person-card'
 import { hasVessel } from '@/features/world/progress'
 import { playLaunch, useWorldStore } from '@/features/world/world-store'
 
@@ -58,15 +60,28 @@ function GameScreen({ game }: { game: Game }) {
   const { world, stage, support, player } = game
   const { era, unlocked } = useEraView(world)
   const close = () => void navigate({ to: '/' })
+  const who = useLocation({
+    select: (location) => peopleSearch.safeParse(location.search).data?.who,
+  })
 
   useSupportFirst(support)
+  // 진행 중인 미션에 함께할 동료를 에이전트에게 부탁한다.
+  useMissionCompanions(game)
+  // 세계에서 사람을 누르면 그 사람의 카드를 연다. 카드가 열려 있는 동안 발밑에 고리를 그린다.
+  const selected = useWorldStore((state) => state.selected)
+  useEffect(() => {
+    if (!selected) return
+    useWorldStore.getState().select(null)
+    void navigate({ to: '/people', search: { who: selected } })
+  }, [selected, navigate])
+  const focused = path === '/people' ? (who ?? null) : null
+  useEffect(() => useWorldStore.getState().focus(focused), [focused])
 
   return (
     <ScreenFrame
       top={
         <div className="flex items-center justify-between gap-3">
           <EraBadge world={world} />
-          <HelpButton />
         </div>
       }
       bottom={<TabBar />}
@@ -140,15 +155,37 @@ function GameScreen({ game }: { game: Game }) {
             {support.hold ? (
               <Resting />
             ) : (
-              <ProfileFlow
-                profile={game.profile}
-                timezone={game.timezone}
-                first="basics"
-                mode="edit"
-                onSaved={() => {
-                  toast.success('내 정보를 저장했어요.')
-                  close()
-                }}
+              <>
+                <ProfileFlow
+                  profile={game.profile}
+                  timezone={game.timezone}
+                  first="basics"
+                  mode="edit"
+                  onSaved={() => {
+                    toast.success('내 정보를 저장했어요.')
+                    close()
+                  }}
+                />
+                <CrisisLine />
+              </>
+            )}
+          </GameSheet>
+        ) : path === '/people' ? (
+          <GameSheet
+            key={`people-${who ?? 'list'}`}
+            title={who ? '가까이 보기' : '마을 사람들'}
+            description={
+              who
+                ? '눌러서 꾸미고, 함께하는 미션을 확인해요.'
+                : '내 캐릭터와 미션을 함께하는 동료예요.'
+            }
+            onClose={close}
+          >
+            {who ? (
+              <PersonCard game={game} who={who} onClose={close} />
+            ) : (
+              <PeopleList
+                onPick={(next) => void navigate({ to: '/people', search: { who: next } })}
               />
             )}
           </GameSheet>
@@ -171,6 +208,9 @@ function GameScreen({ game }: { game: Game }) {
   )
 }
 
+/** 사람 카드 주소의 search */
+const peopleSearch = z.object({ who: z.string().max(80).optional() })
+
 function Resting() {
   return (
     <>
@@ -187,6 +227,19 @@ function Resting() {
   )
 }
 
+/** 내 정보 맨 아래에 작게 두는 위기 연락처 */
+function CrisisLine() {
+  return (
+    <p className="text-base text-ink-soft">
+      마음이 많이 힘들 땐 자살예방상담전화{' '}
+      <a href="tel:109" className="underline underline-offset-4">
+        109
+      </a>
+      에 언제든 전화할 수 있어요.
+    </p>
+  )
+}
+
 function GameError() {
   const router = useRouter()
   return (
@@ -198,12 +251,6 @@ function GameError() {
         </p>
         <Button block onClick={() => void router.invalidate()}>
           다시 시도하기
-        </Button>
-        <Button variant="secondary" block tilt={false} asChild>
-          <Link to="/support">
-            <Icon name="help" tone="ember" />
-            도움이 필요해요
-          </Link>
         </Button>
       </Panel>
     </main>

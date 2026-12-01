@@ -4,7 +4,8 @@ import type { WorldProgress } from '@/features/game/schemas'
 import { useEraView } from './dev-era'
 import type { EraId } from './schemas'
 
-const eraIcons: Record<EraId, IconName> = {
+/** 세계 시대의 아이콘. 튜토리얼 시대는 배지를 보여주지 않으므로 석기 아이콘으로 대신한다. */
+const eraIcons: Partial<Record<EraId, IconName>> = {
   stone: 'eraStone',
   farming: 'eraFarming',
   medieval: 'eraMedieval',
@@ -28,7 +29,7 @@ export function EraBadge({ world }: { world: WorldProgress }) {
   return (
     <div className="surface-glass flex min-h-11 min-w-0 items-center gap-2.5 rounded-full py-1 pr-5 pl-3">
       <Icon
-        name={eraIcons[era.id]}
+        name={eraIcons[era.id] ?? 'eraStone'}
         // 모닥불은 불 색이어야 알아볼 수 있다.
         tone={era.id === 'stone' ? 'ember' : 'forest'}
         className="size-7"

@@ -10,21 +10,21 @@ import { localDay } from '@/lib/time'
 import { PHQ9 } from './phq9'
 import { useDecision } from './use-decision'
 
-/** 상태 확인을 시작하기 전이나 나중으로 미룬 뒤에 보여준다. */
+/** 첫 목표를 정하기 전이나 나중으로 미룬 뒤에 보여준다. */
 export function ReadinessIntro({ timezone }: { timezone: string }) {
   const check = useCommand(useServerFn(checkReadiness))
   return (
     <>
       <p className="text-lg">
-        첫 목표를 정하기 전에 최근 2주 동안 어떻게 지냈는지 확인해요. 앞에서 정한 내용은 저장해
-        두었으니 지금 답하기 어려우면 나중에 다시 와도 괜찮아요.
+        앞에서 정한 내용으로 첫 행동을 찾아볼게요. 모두 저장해 두었으니 지금 하기 어려우면
+        나중에 다시 와도 괜찮아요.
       </p>
       <Button
         block
         disabled={check.pending}
         onClick={() => void check.run({ day: localDay(timezone) })}
       >
-        {check.pending ? '준비하고 있어요' : '상태 확인하기'}
+        {check.pending ? '준비하고 있어요' : '첫 행동 찾기'}
         <Icon name="next" tone="paper" />
       </Button>
     </>

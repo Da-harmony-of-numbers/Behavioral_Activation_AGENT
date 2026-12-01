@@ -1,8 +1,10 @@
 import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import { type AnimationAction, AnimationMixer, type Group, MathUtils } from 'three'
+import type { Look } from '../people/looks'
 import type { At, ItemOf } from '../schemas'
 import { type Grade, useKit } from './kit'
+import { PersonBody } from './person'
 import { seeded } from './scatter'
 import { strideLength } from './stride'
 
@@ -13,24 +15,61 @@ const ROAM = 1.3
 const STROLL = 0.7
 /** 걷거나 쉬는 데 쓰지 않는, 무언가를 하는 클립 */
 const RESTING = new Set(['walk', 'idle', 'sit'])
+/** 직접 그리는 사람이 할 수 있는 행동 */
+const PERSON_ACTS = ['interact-left', 'interact-right', 'emote-yes']
 
 /** 그 자리에 서거나 지나갈 수 없으면 true */
 export type Blocked = (at: At) => boolean
 
-type ActorProps = { item: ItemOf<'actor'>; grade: Grade; still: boolean; blocked?: Blocked }
+type Actor = ItemOf<'actor'>
+type ActorProps = {
+  item: Actor
+  grade: Grade
+  still: boolean
+  blocked?: Blocked
+  /** 사람이면 그릴 생김새. 없으면 모델(동물)을 쓴다. */
+  look?: Look
+  onSelect?: () => void
+  selected?: boolean
+}
 type Goal = { at: At; act: string; wait: number; face?: number }
+/** 행동을 바꿀 때 부른다. 걷기는 빠르기 비율을 함께 준다. */
+type Play = (name: string, speed?: number) => void
 
-/**
- * 모델의 클립을 전환하며 저마다 움직인다.
- *   정해진 곳(stops)을 차례로 들르고, 들른 곳에서 가끔 다른 행동을 한다.
- *   머무는 곳이 한 곳뿐이면 그 둘레를 제멋대로 거닐다가, 이것저것 하다가, 제자리로 돌아온다.
- * 사람마다 다른 난수를 써서 같은 박자로 움직이지 않는다.
- */
-export function Actor({ item, grade, still, blocked }: ActorProps) {
+/** 사람은 직접 그린 몸으로, 동물은 Kenney 모델의 클립으로 움직인다. */
+export function Actor(props: ActorProps) {
+  return props.look ? <PersonActor {...props} look={props.look} /> : <KitActor {...props} />
+}
+
+function PersonActor({
+  item,
+  still,
+  blocked,
+  look,
+  onSelect,
+  selected,
+}: ActorProps & { look: Look }) {
+  const act = useRef({ name: item.stops[0]!.act, walking: false })
+  const root = useWander(item, still, blocked, PERSON_ACTS, true, (name) => {
+    act.current = { name, walking: name === 'walk' }
+  })
+  const first = item.stops[0]!
+  return (
+    <group
+      ref={root}
+      position={[first.at[0], 0, first.at[1]]}
+      rotation-y={MathUtils.degToRad(first.face ?? 45)}
+      scale={item.height}
+    >
+      <PersonBody look={look} act={act} still={still} onSelect={onSelect} selected={selected} />
+    </group>
+  )
+}
+
+function KitActor({ item, grade, still, blocked }: ActorProps) {
   const ids = useMemo(() => [item.model], [item.model])
   const { object, size, clips } = useKit(ids, grade)[0]!
   const scale = item.height / size.y
-  const root = useRef<Group>(null)
 
   const pace = useMemo(() => {
     const walk = clips.find((clip) => clip.name === 'walk')
@@ -45,16 +84,85 @@ export function Actor({ item, grade, still, blocked }: ActorProps) {
     [clips],
   )
   const canWalk = useMemo(() => clips.some((clip) => clip.name === 'walk'), [clips])
+  const first = item.stops[0]!
+  const mixer = useRef<AnimationMixer | null>(null)
+  const current = useRef<AnimationAction | null>(null)
+  const playing = useRef({ name: first.act, speed: 1 })
 
+  const play: Play = (name, speed = 1) => {
+    playing.current = { name, speed }
+    const clip = clips.find((c) => c.name === name) ?? clips.find((c) => c.name === 'idle')
+    if (!mixer.current || !clip) return
+    const next = mixer.current.clipAction(clip)
+    next.timeScale = name === 'walk' ? pace * speed : 1
+    if (next === current.current) return
+    next.reset().setEffectiveWeight(1)
+    if (current.current) {
+      next.fadeIn(FADE)
+      current.current.fadeOut(FADE)
+    }
+    next.play()
+    current.current = next
+  }
+  const root = useWander(item, still, blocked, acts, canWalk, play)
+
+  // 믹서를 만들고 지우는 일을 한곳에서 해서, 다시 연결돼도 지운 믹서를 쓰지 않게 한다.
+  useEffect(() => {
+    const created = new AnimationMixer(object)
+    mixer.current = created
+    play(playing.current.name, playing.current.speed)
+    // 여러 마리가 똑같이 움직이지 않도록 시작 시점을 어긋나게 한다.
+    const offset = Math.abs(first.at[0] * 1.7 + first.at[1] * 2.3)
+    if (current.current) current.current.time = offset % current.current.getClip().duration
+    // 움직임을 줄여도 기본 자세로 남지 않게 한 번은 적용한다.
+    created.update(0)
+    return () => {
+      created.stopAllAction()
+      created.uncacheRoot(object)
+      mixer.current = null
+      current.current = null
+    }
+    // play는 매번 새로 만들어지지만 모델이 바뀔 때만 다시 준비하면 된다.
+  }, [object, clips])
+
+  useFrame((_, frame) => {
+    if (!still) mixer.current?.update(Math.min(frame, 0.1))
+  })
+
+  return (
+    <group
+      ref={root}
+      position={[first.at[0], 0, first.at[1]]}
+      rotation-y={MathUtils.degToRad(first.face ?? 45)}
+      scale={scale}
+    >
+      <primitive object={object} />
+    </group>
+  )
+}
+
+/**
+ * 저마다 움직이는 규칙.
+ *   정해진 곳(stops)을 차례로 들르고, 들른 곳에서 가끔 다른 행동을 한다.
+ *   머무는 곳이 한 곳뿐이면 그 둘레를 제멋대로 거닐다가, 이것저것 하다가, 제자리로 돌아온다.
+ * 사람마다 다른 난수를 써서 같은 박자로 움직이지 않는다. 몸을 붙일 그룹을 돌려준다.
+ */
+function useWander(
+  item: Actor,
+  still: boolean,
+  blocked: Blocked | undefined,
+  acts: string[],
+  canWalk: boolean,
+  play: Play,
+) {
+  const root = useRef<Group>(null)
   const first = item.stops[0]!
   const random = useMemo(
     () =>
       seeded(Math.round(Math.abs(first.at[0] * 977 + first.at[1] * 613)) + item.model.length),
     [first.at, item.model],
   )
-  const mixer = useRef<AnimationMixer | null>(null)
   const life = useRef({
-    current: null as AnimationAction | null,
     walking: false,
     stop: 0,
     step: 1,
@@ -65,23 +173,6 @@ export function Actor({ item, grade, still, blocked }: ActorProps) {
     wait: first.wait * (0.4 + Math.abs(Math.sin(first.at[0] * 3.1 + first.at[1])) * 1.2),
     heading: MathUtils.degToRad(first.face ?? 45),
   })
-
-  function play(name: string, speed = 1) {
-    const clip =
-      clips.find((item) => item.name === name) ?? clips.find((item) => item.name === 'idle')
-    const { current } = life.current
-    if (!mixer.current || !clip) return
-    const next = mixer.current.clipAction(clip)
-    next.timeScale = name === 'walk' ? pace * speed : 1
-    if (next === current) return
-    next.reset().setEffectiveWeight(1)
-    if (current) {
-      next.fadeIn(FADE)
-      current.fadeOut(FADE)
-    }
-    next.play()
-    life.current.current = next
-  }
 
   /** 지금 서 있는 곳에서 갈 수 있는, 제자리 둘레의 빈 곳 */
   function roamSpot(from: At): At | null {
@@ -95,7 +186,7 @@ export function Actor({ item, grade, still, blocked }: ActorProps) {
     return null
   }
 
-  /** 머물던 곳을 떠나 다음에 무엇을 할지 고른다. */
+  /** 머물던 곳을 떠나 다음에 무엇을 할지 고른다. 걸어가야 하면 true */
   function nextGoal(body: Group) {
     const state = life.current
     const here: At = [body.position.x, body.position.z]
@@ -142,26 +233,6 @@ export function Actor({ item, grade, still, blocked }: ActorProps) {
     return false
   }
 
-  // 믹서를 만들고 지우는 일을 한곳에서 해서, 다시 연결돼도 지운 믹서를 쓰지 않게 한다.
-  useEffect(() => {
-    const state = life.current
-    const created = new AnimationMixer(object)
-    mixer.current = created
-    play(state.walking ? 'walk' : state.goal.act)
-    // 여러 명이 똑같이 움직이지 않도록 시작 시점을 어긋나게 한다.
-    const offset = Math.abs(first.at[0] * 1.7 + first.at[1] * 2.3)
-    if (state.current) state.current.time = offset % state.current.getClip().duration
-    // 움직임을 줄여도 기본 자세(팔 벌린 모습)로 남지 않게 한 번은 적용한다.
-    created.update(0)
-    return () => {
-      created.stopAllAction()
-      created.uncacheRoot(object)
-      mixer.current = null
-      state.current = null
-    }
-    // play는 매번 새로 만들어지지만 모델이 바뀔 때만 다시 준비하면 된다.
-  }, [object, clips])
-
   useFrame((_, frame) => {
     const body = root.current
     if (!body || still) return
@@ -201,19 +272,8 @@ export function Actor({ item, grade, still, blocked }: ActorProps) {
       }
     }
     body.rotation.y += angleBetween(body.rotation.y, state.heading) * (1 - Math.exp(-9 * delta))
-    mixer.current?.update(delta)
   })
-
-  return (
-    <group
-      ref={root}
-      position={[first.at[0], 0, first.at[1]]}
-      rotation-y={MathUtils.degToRad(first.face ?? 45)}
-      scale={scale}
-    >
-      <primitive object={object} />
-    </group>
-  )
+  return root
 }
 
 /**

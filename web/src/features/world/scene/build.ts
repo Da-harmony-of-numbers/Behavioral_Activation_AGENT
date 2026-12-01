@@ -35,6 +35,10 @@ export const BUILD_RULES: [pattern: string, style: BuildStyle][] = [
   ['fence', 'unroll'],
   ['lamp', 'sprout'],
   ['fire', 'pop'],
+  // 튜토리얼의 생물: 빛기둥 속에서 새 모습으로 진화한다. 물풀과 산호는 자라난다.
+  ['creature:kelp', 'sprout'],
+  ['creature:coral', 'sprout'],
+  ['creature:*', 'materialize'],
   // 시대를 대표하는 건축물
   ['monument:dolmen', 'drop'],
   ['monument:stonecircle', 'raise'],
@@ -320,6 +324,8 @@ export function buildKey(item: Item) {
       return `part:${item.part}`
     case 'monument':
       return `monument:${item.kind}`
+    case 'creature':
+      return `creature:${item.kind}`
     default:
       return item.type
   }

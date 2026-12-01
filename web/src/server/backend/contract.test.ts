@@ -39,6 +39,8 @@ const responses = {
   Preferences: s.preferencesSchema,
   ValueProfile: s.valueProfileSchema,
   OnboardingDraft: s.onboardingDraftSchema,
+  CompanionDraft: s.companionDraftSchema,
+  Quote: s.quoteSchema,
 }
 
 const requests = {
@@ -55,6 +57,8 @@ const requests = {
   GoalCompletionRequest: s.goalCompletionRequestSchema,
   EarthRequest: s.earthRequestSchema,
   SupportReturnRequest: s.supportReturnRequestSchema,
+  CompanionRequest: s.companionRequestSchema,
+  QuoteRequest: s.quoteRequestSchema,
 }
 
 describe('백엔드 OpenAPI 계약', () => {

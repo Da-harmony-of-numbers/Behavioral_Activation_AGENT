@@ -2,6 +2,7 @@ import { Panel } from '@/components/game/panel'
 import { ScreenFrame } from '@/components/game/screen-frame'
 import { Button } from '@/components/ui/button'
 import { eras } from './eras'
+import { TUTORIAL_ERAS } from './eras/tutorial'
 import { hasVessel } from './progress'
 import type { EraId } from './schemas'
 import { playLaunch, useWorldStore } from './world-store'
@@ -15,12 +16,16 @@ type EraLabProps = {
   onChange: (next: { era?: EraId; step?: number }) => void
 }
 
+/** 튜토리얼 장면부터 마지막 시대까지 차례로 넘겨 본다. */
+const tutorial = Object.values(TUTORIAL_ERAS)
+const all = [...tutorial, ...eras]
+
 export function EraLab({ eraId, step, bare, onChange }: EraLabProps) {
   const index = Math.max(
     0,
-    eras.findIndex((item) => item.id === eraId),
+    all.findIndex((item) => item.id === eraId),
   )
-  const era = eras[index]!
+  const era = all[index]!
   const total = era.upgrades.length
   const unlocked = Math.min(step ?? total, total)
   const sight = era.upgrades[unlocked - 1]?.sight
@@ -38,21 +43,23 @@ export function EraLab({ eraId, step, bare, onChange }: EraLabProps) {
                   variant="secondary"
                   size="compact"
                   disabled={index === 0}
-                  onClick={() => onChange({ era: eras[index - 1]!.id, step: undefined })}
+                  onClick={() => onChange({ era: all[index - 1]!.id, step: undefined })}
                 >
                   이전 시대
                 </Button>
                 <p className="text-center text-lg" role="status">
                   {era.name}
                   <span className="block text-sm text-ink-soft">
-                    {index + 1}번째 세계 · {eras.length}개 중
+                    {index < tutorial.length
+                      ? `튜토리얼 ${index + 1} · ${tutorial.length}개 중`
+                      : `${index - tutorial.length + 1}번째 세계 · ${eras.length}개 중`}
                   </span>
                 </p>
                 <Button
                   variant="secondary"
                   size="compact"
-                  disabled={index === eras.length - 1}
-                  onClick={() => onChange({ era: eras[index + 1]!.id, step: undefined })}
+                  disabled={index === all.length - 1}
+                  onClick={() => onChange({ era: all[index + 1]!.id, step: undefined })}
                 >
                   다음 시대
                 </Button>

@@ -343,6 +343,113 @@
         "title": "CheckinView",
         "type": "object"
       },
+      "CompanionDraft": {
+        "additionalProperties": false,
+        "properties": {
+          "greeting": {
+            "maxLength": 90,
+            "minLength": 1,
+            "title": "Greeting",
+            "type": "string"
+          },
+          "hair": {
+            "enum": [
+              "short",
+              "long",
+              "bun",
+              "curly",
+              "cap"
+            ],
+            "title": "Hair",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 12,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "outfit": {
+            "enum": [
+              "red",
+              "orange",
+              "yellow",
+              "green",
+              "blue",
+              "purple",
+              "pink",
+              "brown"
+            ],
+            "title": "Outfit",
+            "type": "string"
+          },
+          "prop": {
+            "enum": [
+              "none",
+              "book",
+              "ball",
+              "flower",
+              "cup",
+              "broom",
+              "pencil",
+              "bag",
+              "headphones"
+            ],
+            "title": "Prop",
+            "type": "string"
+          },
+          "role": {
+            "maxLength": 24,
+            "minLength": 1,
+            "title": "Role",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "role",
+          "greeting",
+          "hair",
+          "outfit",
+          "prop"
+        ],
+        "title": "CompanionDraft",
+        "type": "object"
+      },
+      "CompanionRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "area": {
+            "anyOf": [
+              {
+                "enum": [
+                  "RELATIONSHIPS",
+                  "EDUCATION_CAREER",
+                  "RECREATION",
+                  "MIND_BODY_SPIRIT",
+                  "DAILY_RESPONSIBILITIES"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Area"
+          },
+          "title": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "title": "CompanionRequest",
+        "type": "object"
+      },
       "DailyRequest": {
         "additionalProperties": false,
         "properties": {
@@ -2839,6 +2946,51 @@
         "title": "Profile",
         "type": "object"
       },
+      "Quote": {
+        "additionalProperties": false,
+        "properties": {
+          "text": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "Quote",
+        "type": "object"
+      },
+      "QuoteRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "role": {
+            "maxLength": 24,
+            "minLength": 1,
+            "title": "Role",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "role",
+          "day"
+        ],
+        "title": "QuoteRequest",
+        "type": "object"
+      },
       "RecordDetails": {
         "additionalProperties": false,
         "properties": {
@@ -3951,6 +4103,118 @@
           }
         },
         "summary": "Checkins"
+      }
+    },
+    "/api/companions/draft": {
+      "post": {
+        "operationId": "companion_draft_api_companions_draft_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompanionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompanionDraft"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Companion Draft"
+      }
+    },
+    "/api/companions/quote": {
+      "post": {
+        "operationId": "companion_quote_api_companions_quote_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuoteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Quote"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Companion Quote"
       }
     },
     "/api/daily": {

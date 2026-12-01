@@ -293,6 +293,21 @@ export const itemSchema = z.discriminatedUnion('type', [
     size: length,
     face,
   }),
+  /**
+   * 튜토리얼에서 진화하는 생물. 제자리에서 헤엄치듯 떠오르고 흔들린다.
+   * 모양은 scene/creatures.ts에서 그린다.
+   */
+  z.object({
+    type: z.literal('creature'),
+    kind: z.enum(['protist', 'fish', 'amphibian', 'reptile', 'mammal', 'ape', 'kelp', 'coral']),
+    at: atSchema,
+    size: length,
+    face,
+    /** 바닥에서 떠 있는 높이. 물속 생물은 떠서 헤엄친다. */
+    lift: z.number().min(0).default(0),
+    /** 둘레를 천천히 맴도는 반지름. 0이면 제자리에 있다. */
+    roam: z.number().min(0).default(0),
+  }),
   z.object({ type: z.literal('fire'), at: atSchema, size: length, overlay }),
   z.object({
     type: z.literal('tree'),
@@ -383,6 +398,14 @@ export const eraIdSchema = z.enum([
   'stars',
   'edge',
   'end',
+  // 튜토리얼: 물속의 첫 생명에서 석기 시대 직전까지
+  'protist',
+  'fish',
+  'amphibian',
+  'reptile',
+  'mammal',
+  'ape',
+  'human',
 ])
 export type EraId = z.infer<typeof eraIdSchema>
 
@@ -396,6 +419,8 @@ export const eraSchema = z.object({
   departure: z.enum(['up', 'right']).default('up'),
   /** 우주를 나아가는 빠르기. 0보다 크면 별빛이 배 아래로 흘러 지나가고 엔진이 늘 켜져 있다. */
   cruise: z.number().min(0).default(0),
+  /** 화면을 처음 열 때도 단계에서 생기는 것을 연출한다. 튜토리얼에서 진화하는 모습을 보여줄 때 쓴다. */
+  reveal: z.boolean().default(false),
   patches: z.array(patchSchema),
   /** 시대에 도착했을 때 이미 있는 것 */
   base: z.array(itemSchema),

@@ -2,8 +2,11 @@ import { useFrame } from '@react-three/fiber'
 import { type ReactNode, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { type Group, MathUtils } from 'three'
 import type { Era, Item, ItemOf, Palette } from '../schemas'
+import { isPerson, personKey, useLookOf } from '../people/look-of'
+import { useWorldStore } from '../world-store'
 import { Actor, type Blocked } from './actor'
 import { Burst, Comet, Glow, Motes, Orb, Sparkles } from './ambient'
+import { CreatureBody } from './creatures'
 import { BUILDS, type BuildStyle, buildOf } from './build'
 import { Beam, Scaffold } from './build-effects'
 import { Fire, Smoke } from './effects'
@@ -36,6 +39,34 @@ function Rotor({ size, palette, still }: { size: number; palette: Palette; still
         <meshLambertMaterial vertexColors />
       </mesh>
     </group>
+  )
+}
+
+type VillagerProps = {
+  item: ItemOf<'actor'>
+  spot: string
+  still: boolean
+  blocked?: Blocked
+  grade: Palette['kit']
+  selectable: boolean
+}
+
+/** 직접 그리는 마을 사람. 눌러서 고르면 그 사람의 카드가 열린다. */
+function Villager({ item, spot, still, blocked, grade, selectable }: VillagerProps) {
+  const key = personKey(item.model, spot)
+  const look = useLookOf(item.model, key)
+  const selected = useWorldStore((state) => state.focused === key)
+  const select = useWorldStore((state) => state.select)
+  return (
+    <Actor
+      item={item}
+      grade={grade}
+      still={still}
+      blocked={blocked}
+      look={look}
+      selected={selected}
+      onSelect={selectable ? () => select(key) : undefined}
+    />
   )
 }
 
@@ -118,7 +149,11 @@ export const EXIT_SECONDS = 0.7
 
 /** 바닥에서 떠 있는 높이 */
 const liftOf = (item: Item) =>
-  item.type === 'model' || item.type === 'block' || item.type === 'part' || item.type === 'orb'
+  item.type === 'model' ||
+  item.type === 'block' ||
+  item.type === 'part' ||
+  item.type === 'orb' ||
+  item.type === 'creature'
     ? item.lift
     : 0
 
@@ -135,6 +170,10 @@ type WorldItemProps = {
   leaving?: number | null
   /** 사람과 동물이 돌아다니다 부딪히면 안 되는 곳 */
   blocked?: Blocked
+  /** 사람이면 시대 안의 자리. 꾸민 모습과 고른 사람을 알아보는 데 쓴다. */
+  spot?: string
+  /** 사람을 눌러서 고를 수 있는가. 게임 화면에서만 고른다. */
+  selectable?: boolean
   still: boolean
 }
 
@@ -149,6 +188,8 @@ export function WorldItem({
   appearAfter,
   leaving = null,
   blocked,
+  spot = '',
+  selectable = false,
   still,
 }: WorldItemProps) {
   const body = useRef<Group>(null)
@@ -236,7 +277,18 @@ export function WorldItem({
           <group position={[-x, 0, -z]}>
             <Suspense fallback={null}>
               {item.type === 'actor' ? (
-                <Actor item={item} grade={grade} still={still} blocked={blocked} />
+                isPerson(item.model) ? (
+                  <Villager
+                    item={item}
+                    spot={spot}
+                    still={still}
+                    blocked={blocked}
+                    grade={grade}
+                    selectable={selectable}
+                  />
+                ) : (
+                  <Actor item={item} grade={grade} still={still} blocked={blocked} />
+                )
               ) : (
                 <Vehicle item={item} grade={grade} still={still} />
               )}
@@ -320,6 +372,7 @@ export function WorldItem({
           {item.type === 'motes' && <Motes item={item} {...ambient} />}
           {item.type === 'landmark' && <Landmark item={item} {...ambient} />}
           {item.type === 'orb' && <Orb item={item} still={still} />}
+          {item.type === 'creature' && <CreatureBody item={item} still={still} />}
           {item.type === 'model' && (
             <LoadIn still={still}>{fly(<KitModel item={item} grade={grade} />)}</LoadIn>
           )}

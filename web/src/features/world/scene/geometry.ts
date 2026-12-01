@@ -117,6 +117,15 @@ export function boxOf(item: Item, measure: Measure = roughly): Box | null {
       const [w, d] = rotated(length, width, item.face)
       return boxAt(item.at, w, height, d, item.lift + bottom)
     }
+    case 'creature':
+      // 둘레의 나무와 풀이 생물을 가리지 않게 자리를 비워 둔다.
+      return boxAt(
+        item.at,
+        item.size * 1.3 + item.roam * 2,
+        item.size,
+        item.size * 1.3 + item.roam * 2,
+        item.lift,
+      )
     case 'monument': {
       // 돌아가는 바퀴와 날개까지 넣은 크기
       const [w, h, d] = MONUMENT_SHAPE[item.kind].map((k) => k * item.size)

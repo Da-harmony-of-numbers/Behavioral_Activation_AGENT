@@ -8,6 +8,7 @@ from app.container import open_container
 from app.core.config import Settings
 from app.core.errors import Conflict, DomainError
 from app.domains.activity.controller import router as activity
+from app.domains.companion.controller import router as companion
 from app.domains.notification.controller import router as notification
 from app.domains.planning.controller import router as planning
 from app.domains.practice.controller import router as practice
@@ -30,6 +31,7 @@ ROUTERS = [
     practice,
     world,
     support,
+    companion,
 ]
 
 
@@ -44,7 +46,9 @@ def create_app(settings: Settings | None = None, *, roles=None):
 
     @asynccontextmanager
     async def lifespan(app):
-        async with open_container(settings.data_dir, roles) as container:
+        async with open_container(
+            settings.data_dir, roles, care_checks=settings.care_checks
+        ) as container:
             app.state.container = container
             yield
 
