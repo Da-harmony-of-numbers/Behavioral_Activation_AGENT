@@ -142,10 +142,21 @@ export const workspaceSchema = z.object({
   support_epoch: z.number().int().default(0),
 })
 
+/** 문자와 음성이 함께 쓰는 대화의 한 마디. 음성 기록의 id는 통화의 item ID로 만든다. */
+export const messageViewSchema = z.object({
+  id: z.string(),
+  role: z.string(),
+  content: z.string(),
+  created_at: z.string(),
+})
+
 export const sessionViewSchema = z.object({
   support_hold: z.boolean(),
   support_reason: z.string().nullable(),
-  experience: z.object({ settings: preferencesSchema }),
+  experience: z.object({
+    settings: preferencesSchema,
+    conversations: z.array(messageViewSchema).default([]),
+  }),
   goal_workspace: workspaceSchema.nullish(),
 })
 export type SessionView = z.infer<typeof sessionViewSchema>
@@ -197,7 +208,7 @@ export const goalProfileSchema = z.object({
 
 export const goalRequestSchema = z.object({
   request_id: id,
-  intent: z.enum(['HABIT', 'HABIT_CHECK', 'HABIT_SETUP', 'HABIT_REVIEW']),
+  intent: z.enum(['HABIT', 'HABIT_CHECK', 'HABIT_SETUP', 'HABIT_REVIEW', 'CHAT']),
   local_day: localDay,
   // 시간 배치는 아직 화면에서 받지 않는다. 계기(cue)로 실천하는 흐름만 사용한다.
   calendar_known: z.literal(false),
@@ -205,6 +216,19 @@ export const goalRequestSchema = z.object({
   energy: z.enum(['low', 'regular']).optional(),
   profile: goalProfileSchema.optional(),
   habit_entry: habitEntrySchema.optional(),
+})
+
+export const utteranceSchema = z.object({
+  id: z
+    .string()
+    .regex(/^[\w-]+$/)
+    .max(100),
+  /** 사용자가 말을 시작해 끊긴 답. 기록에는 남지만 다음 대화의 맥락에서는 빠진다. */
+  role: z.enum(['user', 'assistant', 'assistant_interrupted']),
+  text: z.string().min(1).max(2000),
+})
+export const utterancesRequestSchema = z.object({
+  utterances: z.array(utteranceSchema).min(1).max(20),
 })
 
 export const decisionSchema = z.object({

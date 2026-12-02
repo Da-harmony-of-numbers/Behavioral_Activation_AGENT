@@ -1,3 +1,5 @@
+from uuid import uuid4
+
 import httpx
 import pytest
 from test_goal_api import plan_request, post
@@ -34,3 +36,17 @@ async def test_off_text_does_not_open_support(unchecked):
         ),
     )
     assert not state["support_hold"]
+
+
+async def test_off_keeps_spinoza_chat_support(unchecked):
+    state = await post(unchecked, "start", plan_request(intent="CHAT", message="요즘 죽고 싶어요"))
+    assert state["support_hold"]
+
+
+async def test_off_keeps_explicit_help(unchecked):
+    state = await unchecked.post(
+        "/api/events",
+        json={"event_id": str(uuid4()), "kind": "help", "source": "app"},
+    )
+    assert state.status_code == 200
+    assert state.json()["support_hold"]

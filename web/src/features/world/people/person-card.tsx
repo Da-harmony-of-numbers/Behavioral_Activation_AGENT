@@ -52,6 +52,11 @@ function PlayerCard() {
   return (
     <div className="stagger-in flex flex-col gap-3">
       <p className="text-lg">나의 모습이에요. 얼굴을 바꾸면 마을 사람들도 나를 닮아 가요.</p>
+      <Button block asChild>
+        <Link to="/talk">
+          <Icon name="talk" tone="paper" />내 캐릭터와 대화하기
+        </Link>
+      </Button>
       <LookEditor look={avatar} onFace={setFace} onStyle={setStyle} />
     </div>
   )

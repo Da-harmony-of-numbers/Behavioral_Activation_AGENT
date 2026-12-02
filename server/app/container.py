@@ -43,13 +43,15 @@ from app.domains.support.safety import (
     safety_reason,
 )
 from app.domains.support.service import SupportService
+from app.domains.voice.realtime import RealtimeCalls
+from app.domains.voice.service import VoiceService
 from app.domains.wellbeing.repository import ReadinessRepository, WellbeingRepository
 from app.domains.wellbeing.service import WellbeingService
 from app.domains.workflow.adapter import ServiceGoalRecords
 from app.domains.workflow.engine.providers import DemoRoles, RoleProvider
 from app.domains.workflow.engine.runner import GoalWorkflow
 from app.domains.workflow.repository import ConversationRepository, ThreadRepository
-from app.domains.workflow.service import WorkflowService
+from app.domains.workflow.service import WorkflowService, recent_turns
 from app.domains.workflow.threads import ThreadService
 from app.domains.workspace.service import WorkspaceService
 from app.domains.world.earth import Earth
@@ -65,13 +67,15 @@ class Container:
         goals: GoalsDatabase,
         saver: BaseCheckpointSaver,
         roles: RoleProvider,
+        realtime: RealtimeCalls | None = None,
+        voice: dict | None = None,
+        *,
         care_checks: bool = True,
     ):
         self.database = database
         self.goals = goals
-        # 돌봄 확인을 끄면 입력을 보고 지원 모드에 들어가지 않는다.
-        support_reason = safety_reason if care_checks else _never
-        goal_reason = goal_support_reason if care_checks else _never
+        support_reason = safety_reason if care_checks else _conversation_or_help
+        goal_reason = goal_support_reason if care_checks else _conversation_or_help
         notifications = NotificationRepository()
         support_reviews = SupportRepository()
 
@@ -114,13 +118,18 @@ class Container:
 
         self.companions = CompanionService(roles, self.support)
         self.threads = ThreadService(goals, ThreadRepository(), self.planning, self.support)
+        conversations = ConversationRepository()
+
+        def recent(user):
+            # The graph is built before WorkflowService, so it reads the shared repository directly.
+            with database.read() as db:
+                return recent_turns(conversations.messages(db, user))
+
         records = ServiceGoalRecords(
-            self.threads, self.support, self.wellbeing, self.planning, self.practice
+            self.threads, self.support, self.wellbeing, self.planning, self.practice, recent
         )
         self.engine = GoalWorkflow(records, saver, roles, safety_check=support_reason)
-        self.workflow = WorkflowService(
-            database, ConversationRepository(), self.threads, self.engine
-        )
+        self.workflow = WorkflowService(database, conversations, self.threads, self.engine)
         self.workspace = WorkspaceService(
             self.sessions,
             self.activity,
@@ -130,6 +139,15 @@ class Container:
             self.practice,
             self.world,
             self.workflow,
+        )
+
+        self.voice = VoiceService(
+            realtime or RealtimeCalls(None),
+            self.workspace,
+            self.workflow,
+            self.support,
+            safety_reason,
+            **(voice or {}),
         )
 
         operations = AppliedOperations(database, AppliedOperationRepository())
@@ -185,19 +203,42 @@ class Container:
         )
 
 
-def _never(_payload: dict) -> None:
+def _conversation_or_help(payload: dict) -> str | None:
+    # The optional questionnaire and ordinary mission inputs follow the demo setting.
+    # A chat message or an explicit request for help still reaches the support handler.
+    if payload.get("intent") in {"CHAT", "HABIT_CHAT", "SUPPORT"}:
+        return goal_support_reason(payload)
+    decision = payload.get("decision") or payload
+    if (
+        decision.get("action") in {"support", "urgent_help", "HELP"}
+        or payload.get("kind") == "help"
+    ):
+        return safety_reason(payload)
     return None
 
 
 @asynccontextmanager
 async def open_container(
-    data_dir: Path, roles: RoleProvider | None = None, *, care_checks: bool = True
+    data_dir: Path,
+    roles: RoleProvider | None = None,
+    realtime: RealtimeCalls | None = None,
+    voice: dict | None = None,
+    *,
+    care_checks: bool = True,
 ):
     """Open app.db, goal-checkpoints.db and goals.db, and close them on exit."""
     database = AppDatabase(data_dir)
     async with AsyncSqliteSaver.from_conn_string(str(data_dir / "goal-checkpoints.db")) as saver:
         goals = GoalsDatabase(data_dir / "goals.db")
         try:
-            yield Container(database, goals, saver, roles or DemoRoles(), care_checks)
+            yield Container(
+                database,
+                goals,
+                saver,
+                roles or DemoRoles(),
+                realtime,
+                voice,
+                care_checks=care_checks,
+            )
         finally:
             goals.close()

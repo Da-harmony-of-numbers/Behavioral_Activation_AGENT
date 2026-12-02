@@ -39,6 +39,7 @@ const responses = {
   Preferences: s.preferencesSchema,
   ValueProfile: s.valueProfileSchema,
   OnboardingDraft: s.onboardingDraftSchema,
+  MessageView: s.messageViewSchema,
   CompanionDraft: s.companionDraftSchema,
   Quote: s.quoteSchema,
 }
@@ -57,6 +58,8 @@ const requests = {
   GoalCompletionRequest: s.goalCompletionRequestSchema,
   EarthRequest: s.earthRequestSchema,
   SupportReturnRequest: s.supportReturnRequestSchema,
+  Utterance: s.utteranceSchema,
+  UtterancesRequest: s.utterancesRequestSchema,
   CompanionRequest: s.companionRequestSchema,
   QuoteRequest: s.quoteRequestSchema,
 }

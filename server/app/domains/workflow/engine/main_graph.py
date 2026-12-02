@@ -737,7 +737,13 @@ async def review(state, runtime: Runtime[Context]):
         reply = await advise(
             ctx,
             "habit",
-            {"task": "습관에 대한 짧은 질문", "habit": h.get("title"), "message": r["message"]},
+            {
+                "task": "습관에 대한 짧은 질문",
+                "habit": h.get("title"),
+                "message": r["message"],
+                # Text and voice share one conversation, so the reply continues from it.
+                "recent": ctx.records.recent_messages(ctx.user)[-8:],
+            },
             Insight,
             Insight(summary="오늘 해볼 행동이나 실천하면서 어려웠던 점을 알려 주세요."),
             history_tool(ctx, h["id"]) if h else None,

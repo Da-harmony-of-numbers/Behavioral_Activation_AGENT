@@ -54,6 +54,39 @@ const command =
   (token: string, body: z.input<T>) =>
     request(path, s.sessionViewSchema, { method: 'POST', token, body: schema.parse(body) })
 
+/** 음성 통화를 연다. 브라우저의 WebRTC offer를 보내고 answer를 받는다. 본문은 JSON이 아니라 SDP다. */
+async function voiceCall(token: string, offer: string): Promise<string> {
+  let result: Response
+  try {
+    result = await fetch(readEnv().BACKEND_URL + '/api/voice/calls', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/sdp', Authorization: `Bearer ${token}` },
+      body: offer,
+      signal: AbortSignal.timeout(30_000),
+    })
+  } catch {
+    throw new BackendError(0, 'CONNECTION_ERROR', '서버에 연결하지 못했어요.')
+  }
+  const text = await result.text()
+  if (!result.ok) {
+    const known = s.errorSchema.safeParse(
+      (() => {
+        try {
+          return JSON.parse(text)
+        } catch {
+          return null
+        }
+      })(),
+    )
+    throw new BackendError(
+      result.status,
+      known.success ? known.data.error.code : 'VOICE_CONNECTION_FAILED',
+      known.success ? known.data.error.message : '음성 연결을 만들지 못했어요.',
+    )
+  }
+  return text
+}
+
 export const backend = {
   createSession: () => request('/api/sessions', s.sessionCreatedSchema, { method: 'POST' }),
   state: (token: string) =>
@@ -66,6 +99,8 @@ export const backend = {
   completeStep: command('/api/goals/complete', s.goalCompletionRequestSchema),
   moveWorld: command('/api/goals/world', s.earthRequestSchema),
   returnFromSupport: command('/api/goals/support-return', s.supportReturnRequestSchema),
+  saveUtterances: command('/api/voice/utterances', s.utterancesRequestSchema),
+  voiceCall,
   draftCompanion: (token: string, body: z.input<typeof s.companionRequestSchema>) =>
     request('/api/companions/draft', s.companionDraftSchema, {
       method: 'POST',

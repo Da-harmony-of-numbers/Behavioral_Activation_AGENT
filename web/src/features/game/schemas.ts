@@ -117,6 +117,15 @@ export type Profile = z.infer<typeof profileSchema>
 export const playerSchema = profileSchema.extend({ area: areaSchema })
 export type Player = z.infer<typeof playerSchema>
 
+/** 대화의 한 마디. interrupted는 사용자가 끼어들어 끝까지 말하지 못한 캐릭터의 답이다. */
+export const chatMessageSchema = z.object({
+  id: z.string(),
+  from: z.enum(['user', 'character']),
+  text: z.string(),
+  interrupted: z.boolean(),
+})
+export type ChatMessage = z.infer<typeof chatMessageSchema>
+
 export const gameSchema = z.object({
   timezone: z.string(),
   today: z.string(),
@@ -132,6 +141,7 @@ export const gameSchema = z.object({
   world: worldProgressSchema,
   stage: stageSchema,
   records: z.array(recordSchema),
+  conversation: z.array(chatMessageSchema),
 })
 export type Game = z.infer<typeof gameSchema>
 

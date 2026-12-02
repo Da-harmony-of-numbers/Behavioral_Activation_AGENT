@@ -1,7 +1,7 @@
 import type { z } from 'zod'
 import { localDay } from '@/lib/time'
 import type { planSchema, scheduledStepSchema, SessionView } from '@/server/backend/schemas'
-import type { Game, Quest, Stage } from './schemas'
+import type { ChatMessage, Game, Quest, Stage } from './schemas'
 
 type Plan = z.infer<typeof planSchema>
 type Step = z.infer<typeof scheduledStepSchema>
@@ -94,6 +94,19 @@ function toStage(view: SessionView, today: string): Stage {
   }
 }
 
+const SPEAKER: Record<string, Pick<ChatMessage, 'from' | 'interrupted'>> = {
+  user: { from: 'user', interrupted: false },
+  assistant: { from: 'character', interrupted: false },
+  assistant_interrupted: { from: 'character', interrupted: true },
+}
+
+function toConversation(view: SessionView): ChatMessage[] {
+  return view.experience.conversations.flatMap((m) => {
+    const speaker = SPEAKER[m.role]
+    return speaker ? [{ id: m.id, text: m.content, ...speaker }] : []
+  })
+}
+
 /** 백엔드 SessionView를 화면에 필요한 값으로만 줄인다. 진행도는 계산하지 않고 그대로 옮긴다. */
 export function toGame(view: SessionView, now = new Date()): Game {
   const { settings } = view.experience
@@ -136,6 +149,7 @@ export function toGame(view: SessionView, now = new Date()): Game {
       carry: (earth?.choices ?? []).map((c) => ({ planId: c.plan_id, title: c.title })),
     },
     stage: toStage(view, today),
+    conversation: toConversation(view),
     records: (ws?.completions ?? []).map((c) => {
       const step = steps.get(`${c.plan}:${c.step}`)
       return {

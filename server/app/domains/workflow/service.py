@@ -10,6 +10,14 @@ from .engine.runner import GoalWorkflow
 from .repository import ConversationRepository
 from .threads import ThreadService
 
+CHAT = {"CHAT", "HABIT_CHAT"}
+
+
+def recent_turns(messages: list[dict], limit: int = 12) -> list[dict]:
+    """The latest finished turns of text and voice, oldest first. Interrupted replies are left out."""
+    turns = [m for m in messages if m["role"] in {"user", "assistant"}]
+    return [{"role": m["role"], "content": m["content"]} for m in turns[-limit:]]
+
 
 class WorkflowService:
     def __init__(
@@ -28,9 +36,11 @@ class WorkflowService:
         # Record the thread before inference, so app restart can recover a timed-out run.
         thread = self.engine.thread_id(sid, payload["request_id"])
         self.threads.claim(sid, thread, payload)
-        self.threads.set_current(sid, thread)
+        # A chat runs beside the plan. It must not replace a plan that is waiting for an answer.
+        if payload["intent"] not in CHAT:
+            self.threads.set_current(sid, thread)
         view = await self.engine.start(sid, payload)
-        if payload["intent"] in {"CHAT", "HABIT_CHAT"} and view["status"] == "REPLIED":
+        if payload["intent"] in CHAT and view["status"] == "REPLIED":
             self._save_messages(sid, payload, view["result"]["reply"])
 
     async def resume(self, sid: str, payload: dict, receipt: GoalReceipt):
@@ -70,6 +80,16 @@ class WorkflowService:
     def messages(self, sid: str) -> list[dict]:
         with self.database.read() as db:
             return self.conversations.messages(db, sid)
+
+    def recent_messages(self, sid: str, limit: int = 12) -> list[dict]:
+        return recent_turns(self.messages(sid), limit)
+
+    def save_utterances(self, sid: str, utterances: list[dict]):
+        """Save final voice transcripts once each, keyed by the call's item ID."""
+        with self.database.tx() as db:
+            for item in utterances:
+                message_id = f"{sid}:voice:{item['id']}"
+                self.conversations.add(db, message_id, sid, item["role"], item["text"], now())
 
     def erase_messages(self, db: Connection, sid: str):
         self.conversations.erase(db, sid)

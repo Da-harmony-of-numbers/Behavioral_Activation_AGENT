@@ -10,6 +10,8 @@ import { ScreenFrame } from '@/components/game/screen-frame'
 import { TabBar } from '@/components/game/tab-bar'
 import { Button } from '@/components/ui/button'
 import { Icon } from '@/components/ui/icon'
+import { useChat } from '@/features/chat/chat-store'
+import { TalkSheet } from '@/features/chat/talk-sheet'
 import { DevReset } from '@/features/game/dev-reset'
 import { gameQuery } from '@/features/game/game-query'
 import type { Game } from '@/features/game/schemas'
@@ -27,6 +29,7 @@ import { DevEraControls } from '@/features/world/dev-era-controls'
 import { EraBadge } from '@/features/world/era-badge'
 import { useMissionCompanions } from '@/features/world/people/companions'
 import { PeopleList, PersonCard } from '@/features/world/people/person-card'
+import { PlayerPortrait } from '@/features/world/people/portrait'
 import { hasVessel } from '@/features/world/progress'
 import { playLaunch, useWorldStore } from '@/features/world/world-store'
 
@@ -60,6 +63,10 @@ function GameScreen({ game }: { game: Game }) {
   const { world, stage, support, player } = game
   const { era, unlocked } = useEraView(world)
   const close = () => void navigate({ to: '/' })
+  const back = useChat((s) => s.back)
+  const setBack = useChat((s) => s.setBack)
+  // 대화를 닫으면 보던 탭으로 돌아간다.
+  useEffect(() => setBack(path), [path, setBack])
   const who = useLocation({
     select: (location) => peopleSearch.safeParse(location.search).data?.who,
   })
@@ -72,9 +79,10 @@ function GameScreen({ game }: { game: Game }) {
   useEffect(() => {
     if (!selected) return
     useWorldStore.getState().select(null)
-    void navigate({ to: '/people', search: { who: selected } })
+    if (selected === 'player') void navigate({ to: '/talk' })
+    else void navigate({ to: '/people', search: { who: selected } })
   }, [selected, navigate])
-  const focused = path === '/people' ? (who ?? null) : null
+  const focused = path === '/talk' ? 'player' : path === '/people' ? (who ?? null) : null
   useEffect(() => useWorldStore.getState().focus(focused), [focused])
 
   return (
@@ -82,12 +90,27 @@ function GameScreen({ game }: { game: Game }) {
       top={
         <div className="flex items-center justify-between gap-3">
           <EraBadge world={world} />
+          <Link
+            to="/people"
+            className="surface-glass flex min-h-11 items-center gap-1.5 rounded-full px-4 text-lg text-ink outline-none focus-visible:ring-3 focus-visible:ring-ring"
+          >
+            <Icon name="people" />
+            사람들
+          </Link>
         </div>
       }
       bottom={<TabBar />}
     >
       <AnimatePresence initial={false}>
-        {path === '/today' ? (
+        {path === '/talk' ? (
+          <TalkSheet
+            key="talk"
+            portrait={<PlayerPortrait />}
+            game={game}
+            era={era}
+            onClose={() => void navigate({ to: back })}
+          />
+        ) : path === '/today' ? (
           // 단계가 바뀌면 새 종이로 바꾼다.
           <GameSheet
             key={`today-${support.hold ? 'hold' : stageKey(stage)}`}

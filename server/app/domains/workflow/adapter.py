@@ -1,3 +1,5 @@
+from collections.abc import Callable
+
 from app.core.errors import Conflict
 from app.domains.planning.schemas import Window
 from app.domains.planning.service import PlanningService
@@ -18,12 +20,14 @@ class ServiceGoalRecords:
         wellbeing: WellbeingService,
         planning: PlanningService,
         practice: PracticeService,
+        recent: Callable[[str], list[dict]] = lambda user: [],
     ):
         self.threads = threads
         self.support = support
         self.wellbeing = wellbeing
         self.planning = planning
         self.practice = practice
+        self.recent = recent
 
     def claim(self, user: str, thread: str, request: dict) -> bool:
         return self.threads.claim(user, thread, request)
@@ -75,6 +79,9 @@ class ServiceGoalRecords:
             raise Conflict("SUPPORT_HOLD")
         self.threads.own(user, thread)
         return self.planning.commit(user, thread, draft)
+
+    def recent_messages(self, user: str) -> list[dict]:
+        return self.recent(user)
 
     def done(self, user: str, task: dict) -> bool:
         return self.practice.done(user, task)

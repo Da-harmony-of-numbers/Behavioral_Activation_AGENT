@@ -1,5 +1,6 @@
 from pathlib import Path
 
+from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -8,5 +9,12 @@ class Settings(BaseSettings):
     data_dir: Path = Path("data")
     habit_model: str | None = None
     cors_origins: str = "http://localhost:8081,http://127.0.0.1:8081"
-    # 우울 설문(PHQ-9)·안전 확인·지원 모드. 끄면 설문을 묻지 않고 입력으로 지원 모드에 들어가지 않는다.
+    # Voice calls. Without a key the app offers text chat only.
+    openai_api_key: str | None = Field(
+        default=None, validation_alias=AliasChoices("BA_OPENAI_API_KEY", "OPENAI_API_KEY")
+    )
+    realtime_model: str = "gpt-realtime-2.1"
+    realtime_voice: str = "marin"
+    realtime_transcription: str = "gpt-4o-mini-transcribe"
+    # Optional onboarding and periodic checks; chat safety is always active.
     care_checks: bool = False

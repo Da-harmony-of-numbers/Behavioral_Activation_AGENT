@@ -22,6 +22,7 @@ app/
     world/           plaza.py and earth.py rules; begin, link, depart
     workflow/        start and resume, threads; ports.py and adapter.py connect the graph
       engine/        LangGraph code: Main Workflow, its optional PLAN subgraph, role providers
+    voice/           WebRTC call setup, shared text transcripts and support checks
     workspace/       read model for GET /api/state and /api/export
 ```
 
@@ -58,3 +59,10 @@ Run from server: `uv sync --frozen`, `uv run ruff check .`, `uv run ruff format 
 If public API models change, regenerate docs/contracts/openapi.json and mobile/src/api/schema.d.ts together.
 Function names set the published operation IDs, and docstrings on handlers and models would appear in the contract.
 If graph topology changes, regenerate diagrams/native with scripts.export_goal_graphs.
+
+## Player avatar voice
+
+- Wire the voice service in `app/container.py`. Keep `BA_OPENAI_API_KEY` or `OPENAI_API_KEY` on the server. Use a synthetic account for a live call.
+- `POST /api/voice/calls` checks session ownership and the support hold, then exchanges the browser SDP for a Realtime answer. Configure the model, voice and transcription with `BA_REALTIME_MODEL`, `BA_REALTIME_VOICE` and `BA_REALTIME_TRANSCRIPTION`.
+- `POST /api/voice/utterances` checks the user's transcript for support signals and writes final turns to the shared conversation. Deduplicate by session and Realtime item ID. Exclude interrupted replies from subsequent model context.
+- Use the mock Realtime transport in automated tests. Keep live calls explicit and separate from CI. Never log keys, credential headers, SDP bodies, audio or transcripts.

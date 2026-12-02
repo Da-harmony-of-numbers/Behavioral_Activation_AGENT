@@ -10,9 +10,10 @@ type Tab = { to: LinkProps['to']; label: string; icon: IconName }
 const tabs: Tab[] = [
   { to: '/', label: '세계', icon: 'world' },
   { to: '/today', label: '오늘', icon: 'today' },
+  // 가운데의 대화. 입을 벌린 얼굴로 말을 걸 수 있다는 것을 보여준다.
+  { to: '/talk', label: '대화', icon: 'talk' },
   { to: '/growth', label: '성장', icon: 'growth' },
   { to: '/records', label: '기록', icon: 'records' },
-  { to: '/people', label: '사람들', icon: 'people' },
 ]
 
 /** 한 번에 하나만 열리므로 탭을 붙이고, 선택 표시가 고른 탭으로 미끄러진다. */
@@ -44,8 +45,15 @@ export function TabBar() {
                 <motion.span
                   animate={isActive ? { y: -1, scale: 1.12 } : { y: 0, scale: 1 }}
                   transition={spring}
+                  className="relative isolate"
                 >
-                  <Icon name={icon} tone={isActive ? 'paper' : 'muted'} />
+                  {to === '/talk' && !isActive && (
+                    <span className="absolute -inset-1.5 -z-10 rounded-full bg-leaf/40" />
+                  )}
+                  <Icon
+                    name={icon}
+                    tone={isActive ? 'paper' : to === '/talk' ? 'forest' : 'muted'}
+                  />
                 </motion.span>
                 {label}
               </span>

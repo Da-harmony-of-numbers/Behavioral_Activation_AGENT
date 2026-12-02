@@ -1,4 +1,6 @@
+import { ClientOnly } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
+import { usePeople } from './people-store'
 import { cn } from '@/lib/utils'
 import { BLUSH, HAIR_COLOR, INK, type Look, OUTFIT, SKIN } from './looks'
 
@@ -188,4 +190,13 @@ function Prop({ prop, cloth }: { prop: Look['style']['prop']; cloth: string }) {
     default:
       return null
   }
+}
+
+export function PlayerPortrait() {
+  const avatar = usePeople((s) => s.avatar)
+  return (
+    <ClientOnly>
+      <Portrait look={avatar} className="size-full" />
+    </ClientOnly>
+  )
 }

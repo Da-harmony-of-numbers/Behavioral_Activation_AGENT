@@ -46,6 +46,17 @@
       scale: 1.07;
     }
   }
+  /* 듣거나 생각하는 동안의 아주 작은 숨쉬기. 말할 때는 목소리 크기가 움직임을 정한다. */
+  --animate-breathe: breathe 3.4s ease-in-out infinite;
+  @keyframes breathe {
+    0%,
+    100% {
+      transform: scale(1, 1);
+    }
+    50% {
+      transform: scale(1.006, 1.012);
+    }
+  }
   --animate-rise: rise 0.5s cubic-bezier(0.22, 1.1, 0.36, 1) backwards;
   @keyframes rise {
     from {

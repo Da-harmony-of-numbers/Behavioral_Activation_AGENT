@@ -14,11 +14,15 @@ import { Route as LabRouteImport } from './routes/lab'
 import { Route as WorldGameRouteImport } from './routes/_world._game'
 import { Route as WorldStartRouteImport } from './routes/_world.start'
 import { Route as WorldSupportRouteImport } from './routes/_world.support'
+import { Route as LabChatRouteImport } from './routes/lab_.chat'
+import { Route as LabPeopleRouteImport } from './routes/lab_.people'
 import { Route as LabUiRouteImport } from './routes/lab_.ui'
 import { Route as WorldGameIndexRouteImport } from './routes/_world._game.index'
 import { Route as WorldGameGrowthRouteImport } from './routes/_world._game.growth'
+import { Route as WorldGamePeopleRouteImport } from './routes/_world._game.people'
 import { Route as WorldGameProfileRouteImport } from './routes/_world._game.profile'
 import { Route as WorldGameRecordsRouteImport } from './routes/_world._game.records'
+import { Route as WorldGameTalkRouteImport } from './routes/_world._game.talk'
 import { Route as WorldGameTodayRouteImport } from './routes/_world._game.today'
 
 const WorldRoute = WorldRouteImport.update({
@@ -44,6 +48,16 @@ const WorldSupportRoute = WorldSupportRouteImport.update({
   path: '/support',
   getParentRoute: () => WorldRoute,
 } as any)
+const LabChatRoute = LabChatRouteImport.update({
+  id: '/lab_/chat',
+  path: '/lab/chat',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LabPeopleRoute = LabPeopleRouteImport.update({
+  id: '/lab_/people',
+  path: '/lab/people',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LabUiRoute = LabUiRouteImport.update({
   id: '/lab_/ui',
   path: '/lab/ui',
@@ -59,6 +73,11 @@ const WorldGameGrowthRoute = WorldGameGrowthRouteImport.update({
   path: '/growth',
   getParentRoute: () => WorldGameRoute,
 } as any)
+const WorldGamePeopleRoute = WorldGamePeopleRouteImport.update({
+  id: '/people',
+  path: '/people',
+  getParentRoute: () => WorldGameRoute,
+} as any)
 const WorldGameProfileRoute = WorldGameProfileRouteImport.update({
   id: '/profile',
   path: '/profile',
@@ -67,6 +86,11 @@ const WorldGameProfileRoute = WorldGameProfileRouteImport.update({
 const WorldGameRecordsRoute = WorldGameRecordsRouteImport.update({
   id: '/records',
   path: '/records',
+  getParentRoute: () => WorldGameRoute,
+} as any)
+const WorldGameTalkRoute = WorldGameTalkRouteImport.update({
+  id: '/talk',
+  path: '/talk',
   getParentRoute: () => WorldGameRoute,
 } as any)
 const WorldGameTodayRoute = WorldGameTodayRouteImport.update({
@@ -80,10 +104,14 @@ export interface FileRoutesByFullPath {
   '/lab': typeof LabRoute
   '/start': typeof WorldStartRoute
   '/support': typeof WorldSupportRoute
+  '/lab/chat': typeof LabChatRoute
+  '/lab/people': typeof LabPeopleRoute
   '/lab/ui': typeof LabUiRoute
   '/growth': typeof WorldGameGrowthRoute
+  '/people': typeof WorldGamePeopleRoute
   '/profile': typeof WorldGameProfileRoute
   '/records': typeof WorldGameRecordsRoute
+  '/talk': typeof WorldGameTalkRoute
   '/today': typeof WorldGameTodayRoute
 }
 export interface FileRoutesByTo {
@@ -91,10 +119,14 @@ export interface FileRoutesByTo {
   '/lab': typeof LabRoute
   '/start': typeof WorldStartRoute
   '/support': typeof WorldSupportRoute
+  '/lab/chat': typeof LabChatRoute
+  '/lab/people': typeof LabPeopleRoute
   '/lab/ui': typeof LabUiRoute
   '/growth': typeof WorldGameGrowthRoute
+  '/people': typeof WorldGamePeopleRoute
   '/profile': typeof WorldGameProfileRoute
   '/records': typeof WorldGameRecordsRoute
+  '/talk': typeof WorldGameTalkRoute
   '/today': typeof WorldGameTodayRoute
 }
 export interface FileRoutesById {
@@ -104,10 +136,14 @@ export interface FileRoutesById {
   '/_world/_game': typeof WorldGameRouteWithChildren
   '/_world/start': typeof WorldStartRoute
   '/_world/support': typeof WorldSupportRoute
+  '/lab_/chat': typeof LabChatRoute
+  '/lab_/people': typeof LabPeopleRoute
   '/lab_/ui': typeof LabUiRoute
   '/_world/_game/growth': typeof WorldGameGrowthRoute
+  '/_world/_game/people': typeof WorldGamePeopleRoute
   '/_world/_game/profile': typeof WorldGameProfileRoute
   '/_world/_game/records': typeof WorldGameRecordsRoute
+  '/_world/_game/talk': typeof WorldGameTalkRoute
   '/_world/_game/today': typeof WorldGameTodayRoute
   '/_world/_game/': typeof WorldGameIndexRoute
 }
@@ -118,10 +154,14 @@ export interface FileRouteTypes {
     | '/lab'
     | '/start'
     | '/support'
+    | '/lab/chat'
+    | '/lab/people'
     | '/lab/ui'
     | '/growth'
+    | '/people'
     | '/profile'
     | '/records'
+    | '/talk'
     | '/today'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -129,10 +169,14 @@ export interface FileRouteTypes {
     | '/lab'
     | '/start'
     | '/support'
+    | '/lab/chat'
+    | '/lab/people'
     | '/lab/ui'
     | '/growth'
+    | '/people'
     | '/profile'
     | '/records'
+    | '/talk'
     | '/today'
   id:
     | '__root__'
@@ -141,10 +185,14 @@ export interface FileRouteTypes {
     | '/_world/_game'
     | '/_world/start'
     | '/_world/support'
+    | '/lab_/chat'
+    | '/lab_/people'
     | '/lab_/ui'
     | '/_world/_game/growth'
+    | '/_world/_game/people'
     | '/_world/_game/profile'
     | '/_world/_game/records'
+    | '/_world/_game/talk'
     | '/_world/_game/today'
     | '/_world/_game/'
   fileRoutesById: FileRoutesById
@@ -152,6 +200,8 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   WorldRoute: typeof WorldRouteWithChildren
   LabRoute: typeof LabRoute
+  LabChatRoute: typeof LabChatRoute
+  LabPeopleRoute: typeof LabPeopleRoute
   LabUiRoute: typeof LabUiRoute
 }
 
@@ -192,6 +242,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WorldSupportRouteImport
       parentRoute: typeof WorldRoute
     }
+    '/lab_/chat': {
+      id: '/lab_/chat'
+      path: '/lab/chat'
+      fullPath: '/lab/chat'
+      preLoaderRoute: typeof LabChatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/lab_/people': {
+      id: '/lab_/people'
+      path: '/lab/people'
+      fullPath: '/lab/people'
+      preLoaderRoute: typeof LabPeopleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/lab_/ui': {
       id: '/lab_/ui'
       path: '/lab/ui'
@@ -213,6 +277,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WorldGameGrowthRouteImport
       parentRoute: typeof WorldGameRoute
     }
+    '/_world/_game/people': {
+      id: '/_world/_game/people'
+      path: '/people'
+      fullPath: '/people'
+      preLoaderRoute: typeof WorldGamePeopleRouteImport
+      parentRoute: typeof WorldGameRoute
+    }
     '/_world/_game/profile': {
       id: '/_world/_game/profile'
       path: '/profile'
@@ -227,6 +298,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WorldGameRecordsRouteImport
       parentRoute: typeof WorldGameRoute
     }
+    '/_world/_game/talk': {
+      id: '/_world/_game/talk'
+      path: '/talk'
+      fullPath: '/talk'
+      preLoaderRoute: typeof WorldGameTalkRouteImport
+      parentRoute: typeof WorldGameRoute
+    }
     '/_world/_game/today': {
       id: '/_world/_game/today'
       path: '/today'
@@ -239,16 +317,20 @@ declare module '@tanstack/react-router' {
 
 interface WorldGameRouteChildren {
   WorldGameGrowthRoute: typeof WorldGameGrowthRoute
+  WorldGamePeopleRoute: typeof WorldGamePeopleRoute
   WorldGameProfileRoute: typeof WorldGameProfileRoute
   WorldGameRecordsRoute: typeof WorldGameRecordsRoute
+  WorldGameTalkRoute: typeof WorldGameTalkRoute
   WorldGameTodayRoute: typeof WorldGameTodayRoute
   WorldGameIndexRoute: typeof WorldGameIndexRoute
 }
 
 const WorldGameRouteChildren: WorldGameRouteChildren = {
   WorldGameGrowthRoute: WorldGameGrowthRoute,
+  WorldGamePeopleRoute: WorldGamePeopleRoute,
   WorldGameProfileRoute: WorldGameProfileRoute,
   WorldGameRecordsRoute: WorldGameRecordsRoute,
+  WorldGameTalkRoute: WorldGameTalkRoute,
   WorldGameTodayRoute: WorldGameTodayRoute,
   WorldGameIndexRoute: WorldGameIndexRoute,
 }
@@ -274,6 +356,8 @@ const WorldRouteWithChildren = WorldRoute._addFileChildren(WorldRouteChildren)
 const rootRouteChildren: RootRouteChildren = {
   WorldRoute: WorldRouteWithChildren,
   LabRoute: LabRoute,
+  LabChatRoute: LabChatRoute,
+  LabPeopleRoute: LabPeopleRoute,
   LabUiRoute: LabUiRoute,
 }
 export const routeTree = rootRouteImport
