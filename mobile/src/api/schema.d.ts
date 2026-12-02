@@ -72,6 +72,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/companions/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Companion Draft */
+        post: operations["companion_draft_api_companions_draft_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/companions/quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Companion Quote */
+        post: operations["companion_quote_api_companions_quote_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/daily": {
         parameters: {
             query?: never;
@@ -659,6 +693,37 @@ export interface components {
             mood: number | null;
             /** Note */
             note: string;
+        };
+        /** CompanionDraft */
+        CompanionDraft: {
+            /** Greeting */
+            greeting: string;
+            /**
+             * Hair
+             * @enum {string}
+             */
+            hair: "short" | "long" | "bun" | "curly" | "cap";
+            /** Name */
+            name: string;
+            /**
+             * Outfit
+             * @enum {string}
+             */
+            outfit: "red" | "orange" | "yellow" | "green" | "blue" | "purple" | "pink" | "brown";
+            /**
+             * Prop
+             * @enum {string}
+             */
+            prop: "none" | "book" | "ball" | "flower" | "cup" | "broom" | "pencil" | "bag" | "headphones";
+            /** Role */
+            role: string;
+        };
+        /** CompanionRequest */
+        CompanionRequest: {
+            /** Area */
+            area?: ("RELATIONSHIPS" | "EDUCATION_CAREER" | "RECREATION" | "MIND_BODY_SPIRIT" | "DAILY_RESPONSIBILITIES") | null;
+            /** Title */
+            title: string;
         };
         /** DailyRequest */
         DailyRequest: {
@@ -1572,6 +1637,23 @@ export interface components {
             /** Values */
             values: ("relationships" | "health" | "space" | "enjoyment" | "learning" | "mind")[];
         };
+        /** Quote */
+        Quote: {
+            /** Text */
+            text: string;
+        };
+        /** QuoteRequest */
+        QuoteRequest: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Role */
+            role: string;
+            /** Title */
+            title: string;
+        };
         /** RecordDetails */
         RecordDetails: {
             /** Actual Minutes */
@@ -2051,6 +2133,76 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SessionView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    companion_draft_api_companions_draft_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompanionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompanionDraft"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    companion_quote_api_companions_quote_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuoteRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Quote"];
                 };
             };
             /** @description Validation Error */

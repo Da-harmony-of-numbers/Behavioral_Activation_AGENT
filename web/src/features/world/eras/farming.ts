@@ -1,4 +1,4 @@
-import { animal, type EraInput, model, person, tree } from '../schemas'
+import { animal, type EraInput, model, monument, person, tree } from '../schemas'
 
 /**
  * 두 흙길(x = 2.6, z = 2.6)이 네 구역을 나눈다.
@@ -106,6 +106,7 @@ export const farming: EraInput = {
         { type: 'crops', at: [5.4, -0.2], size: [3.2, 3.8], crop: 'wheat' },
         { type: 'crops', at: [5.4, -4.6], size: [3.2, 4], crop: 'wheat' },
         person('female-f', [{ at: [3.5, -0.8], act: 'interact-right', face: 90 }]),
+        monument('scarecrow', [3.3, -2.4], 1, 90),
       ],
     },
     {
@@ -146,7 +147,12 @@ export const farming: EraInput = {
           accent: true,
         },
         model('fantasy-town-kit/cart', [-2.7, -2.7], 1.5, 90),
+        monument('silo', [-6.3, -8.7], 1.3),
       ],
+    },
+    {
+      name: '지구라트',
+      items: [monument('ziggurat', [-3.2, -10.6], 2.6)],
     },
   ],
   nature: { seed: 23, round: 150, pine: 40, rocks: 34, bushes: 130, tufts: 240 },

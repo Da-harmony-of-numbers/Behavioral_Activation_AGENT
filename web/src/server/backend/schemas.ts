@@ -249,3 +249,34 @@ export const supportReturnRequestSchema = z.object({
   support_epoch: z.number().int().min(0),
   message: z.string().min(1).max(2000),
 })
+
+/** 미션 동료: 에이전트가 미션을 보고 만든 마을 사람과 그날의 한마디. 서버는 저장하지 않는다. */
+export const companionRequestSchema = z.object({
+  title: z.string().min(1).max(120),
+  area: lifeAreaSchema.nullable().optional(),
+})
+export const companionDraftSchema = z.object({
+  name: z.string().min(1).max(12),
+  role: z.string().min(1).max(24),
+  greeting: z.string().min(1).max(90),
+  hair: z.enum(['short', 'long', 'bun', 'curly', 'cap']),
+  outfit: z.enum(['red', 'orange', 'yellow', 'green', 'blue', 'purple', 'pink', 'brown']),
+  prop: z.enum([
+    'none',
+    'book',
+    'ball',
+    'flower',
+    'cup',
+    'broom',
+    'pencil',
+    'bag',
+    'headphones',
+  ]),
+})
+export type CompanionDraft = z.infer<typeof companionDraftSchema>
+export const quoteRequestSchema = z.object({
+  title: z.string().min(1).max(120),
+  role: z.string().min(1).max(24),
+  day: z.iso.date(),
+})
+export const quoteSchema = z.object({ text: z.string().min(1).max(100) })

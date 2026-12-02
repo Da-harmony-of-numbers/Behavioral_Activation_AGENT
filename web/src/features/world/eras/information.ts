@@ -1,4 +1,4 @@
-import { animal, type EraInput, model, person, tree } from '../schemas'
+import { animal, type EraInput, model, monument, person, tree } from '../schemas'
 
 /**
  * 현대의 거리를 그대로 이어받는다.
@@ -147,19 +147,8 @@ export const information: EraInput = {
       ],
     },
     {
-      name: '스마트 하우스',
-      items: [
-        {
-          type: 'house',
-          at: [0.8, 6.6],
-          size: [2.4, 2.2],
-          front: 'x',
-          floors: 2,
-          roof: 'flat',
-          accent: true,
-          extras: ['solar', 'planters'],
-        },
-      ],
+      name: '방송 송신탑',
+      items: [monument('radiotower', [0.8, 6.6], 1.6)],
     },
     {
       name: '길 건너 사무실',
@@ -176,6 +165,10 @@ export const information: EraInput = {
         { type: 'lamp', at: [8, 1] },
         { type: 'lamp', at: [8, 9.6] },
       ],
+    },
+    {
+      name: '풍력 발전기',
+      items: [monument('turbine', [-9.6, -4.4], 1.2), monument('turbine', [-9.6, -1.3], 1.2)],
     },
   ],
   nature: { seed: 11, round: 140, pine: 30, rocks: 10, bushes: 90, tufts: 140 },

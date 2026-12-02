@@ -1,4 +1,4 @@
-import { animal, type EraInput, model, person, tree } from '../schemas'
+import { animal, type EraInput, model, monument, person, tree } from '../schemas'
 
 /**
  * x축 방향 (화면에서 왼쪽 위 → 오른쪽 아래)
@@ -143,46 +143,16 @@ export const modern: EraInput = {
       ],
     },
     {
-      name: '동네 연구소',
-      items: [
-        {
-          type: 'house',
-          at: [9.9, 3.8],
-          size: [2.6, 3],
-          front: 'x',
-          floors: 2,
-          roof: 'flat',
-          extras: ['solar', 'planters'],
-        },
-      ],
+      name: '벽돌 공장',
+      items: [monument('factory', [9.9, 3.8], 2.2, 90)],
     },
     {
-      name: '통신탑',
-      items: [
-        {
-          type: 'house',
-          at: [-4.7, -9.2],
-          size: [2.2, 2.2],
-          front: 'z',
-          floors: 3,
-          roof: 'flat',
-          extras: ['antenna'],
-        },
-      ],
+      name: '철탑',
+      items: [monument('irontower', [-4.7, -9.2], 2.2)],
     },
     {
-      name: '길 건너 집',
-      items: [
-        {
-          type: 'house',
-          at: [9.9, 7.6],
-          size: [2.3, 2.4],
-          front: 'x',
-          floors: 1,
-          accent: true,
-          extras: ['chimney'],
-        },
-      ],
+      name: '관람차',
+      items: [monument('ferris', [9.9, 7.6], 3.2)],
     },
     {
       name: '달리는 차들',
@@ -222,17 +192,9 @@ export const modern: EraInput = {
       ],
     },
     {
-      name: '도시의 불빛',
+      name: '시계탑과 도시의 불빛',
       items: [
-        {
-          type: 'house',
-          at: [-9.7, -9.5],
-          size: [2.4, 2.4],
-          front: 'x',
-          floors: 4,
-          roof: 'flat',
-          accent: true,
-        },
+        monument('clocktower', [-9.7, -9.5], 1.6),
         {
           type: 'house',
           at: [-1.5, -9.2],

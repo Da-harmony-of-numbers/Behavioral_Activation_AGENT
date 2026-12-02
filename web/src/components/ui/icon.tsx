@@ -79,8 +79,8 @@ const icons = {
     accent: 'M2 9H10V23H2ZM22 9H30V23H22Z',
     main: 'M10 13H22V19H10ZM15 4H17V13H15Z',
   },
-  /** 붉은 행성: 가운데를 가로지르는 먼지 띠 */
-  eraMars: {
+  /** 태양계 끝: 띠를 두른 바깥 행성 */
+  eraSolar: {
     main: 'M11 3H21L29 11V14H3V11ZM3 18H29V21L21 29H11L3 21Z',
     accent: 'M3 14H29V18H3Z',
   },
@@ -94,10 +94,20 @@ const icons = {
     main: 'M4 24 16 2 28 24 16 18Z',
     accent: 'M4 24 16 18 28 24 16 30Z',
   },
-  /** 달 궤도: 빛을 받은 반쪽과 그늘진 반쪽 */
-  eraMoon: {
-    main: 'M11 3H16V29H11L3 21V11Z',
-    accent: 'M16 3H21L29 11V21L21 29H16Z',
+  /** 우리은하: 밝은 중심에서 두 갈래로 휘어 나가는 팔 */
+  eraGalaxy: {
+    main: 'M16 3 24 7 20 12 16 12 12 16 7 11ZM16 29 8 25 12 20 16 20 20 16 25 21Z',
+    accent: 'M16 12 20 12 20 16 16 20 12 20 12 16Z',
+  },
+  /** 마을 사람들: 나란히 선 두 사람 */
+  people: {
+    main: 'M8 4H16V12H8ZM4 14H20V28H4Z',
+    accent: 'M21 7H28V14H21ZM20 16H30V28H20Z',
+  },
+  /** 세상의 끝: 지평선 위로 솟은 빛의 결정 */
+  eraEnd: {
+    main: 'M2 22H30L26 28H6Z',
+    accent: 'M16 4 22 22H10Z',
   },
 } satisfies Record<string, { main: string; accent: string }>
 

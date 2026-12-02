@@ -1,4 +1,4 @@
-import { animal, type At, type EraInput, model, person, tree } from '../schemas'
+import { animal, type At, type EraInput, model, monument, person, tree } from '../schemas'
 
 /** 성은 한 칸이 1.5인 4×4 격자다. [0, 0]이 가장 뒤쪽, [3, 3]이 카메라와 가장 가까운 모서리다. */
 const UNIT = 1.5
@@ -65,22 +65,10 @@ export const medieval: EraInput = {
     castle(cell(0, 2), ['wall']),
     castle(cell(1, 0), ['wall'], 90),
     castle(cell(2, 0), ['wall'], 90),
-    {
-      type: 'house',
-      at: [4.3, -1.2],
-      size: [2.4, 2.4],
-      front: 'z',
-      floors: 2,
-      extras: ['timber'],
-    },
-    {
-      type: 'house',
-      at: [-1.2, 4.3],
-      size: [2.4, 2.4],
-      front: 'x',
-      floors: 2,
-      extras: ['timber', 'chimney'],
-    },
+    // 마을 한가운데의 대성당
+    monument('cathedral', [4.3, -1.2], 2.6),
+    // 종을 울리는 시계탑
+    monument('clocktower', [-1.2, 4.3], 1.3),
     { type: 'field', at: [9, 9], size: [3, 2.8] },
     { type: 'crops', at: [9, 9], size: [3, 2.8], crop: 'greens' },
     tree([-1.8, 7.4], 2.3),

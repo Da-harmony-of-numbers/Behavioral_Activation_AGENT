@@ -1,4 +1,4 @@
-import { animal, type At, type EraInput, model, person, tree } from '../schemas'
+import { animal, type At, type EraInput, model, monument, person, tree } from '../schemas'
 import { vessel as rocket } from './vessel'
 
 /**
@@ -142,9 +142,9 @@ export const space: EraInput = {
       ],
     },
     {
-      name: '관제 안테나',
+      name: '전파 망원경',
       items: [
-        model('space-kit/satelliteDish_large', [-6, -9.8], 1.8, 45),
+        monument('telescope', [-6.2, -10], 1.9),
         gantry(3),
         model('space-kit/machine_wireless', [-0.6, 2.2], 0.9, 45),
       ],
@@ -229,16 +229,7 @@ export const space: EraInput = {
       items: [
         { type: 'lamp', at: [-4.2, -7.6] },
         { type: 'lamp', at: [-8.8, -10] },
-        {
-          type: 'house',
-          at: [9.6, 8.6],
-          size: [2.2, 2.4],
-          front: 'x',
-          floors: 2,
-          roof: 'flat',
-          accent: true,
-          extras: ['antenna', 'planters'],
-        },
+        monument('controltower', [9.6, 8.6], 1.4),
       ],
     },
   ],

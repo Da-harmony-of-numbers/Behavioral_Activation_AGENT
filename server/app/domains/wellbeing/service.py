@@ -25,6 +25,8 @@ class WellbeingService:
         readiness: ReadinessRepository,
         sessions: SessionService,
         support: SupportService,
+        *,
+        care_checks: bool = True,
     ):
         self.database = database
         self.goals = goals
@@ -32,6 +34,7 @@ class WellbeingService:
         self.readiness = readiness
         self.sessions = sessions
         self.support = support
+        self.care_checks = care_checks
 
     def check_in(self, db: Connection, session: dict, payload: dict) -> str:
         if payload["suggest_activity"]:
@@ -73,6 +76,8 @@ class WellbeingService:
             return self.repository.assessments(db, sid)
 
     def screening_due(self, assessments: list[dict]) -> bool:
+        if not self.care_checks:
+            return False
         return not assessments or datetime.fromisoformat(
             assessments[0]["created_at"]
         ) < datetime.now(UTC) - timedelta(days=7)
@@ -80,6 +85,9 @@ class WellbeingService:
     # Readiness
 
     def readiness_status(self, user: str) -> str:
+        # 돌봄 확인을 끄면 설문 없이 바로 계획으로 간다.
+        if not self.care_checks:
+            return "ready"
         return self._status(user, self._latest_assessment(user))
 
     def is_ready(self, user: str) -> bool:

@@ -23,10 +23,20 @@ import {
 type StepProps = { form: Form; update: (patch: Partial<Form>) => void }
 type AreaStepProps = StepProps & { area: Area }
 
+/** 이름과 자주 반복되는 순간. 내 정보를 고칠 때는 한 화면에 함께 보여준다. */
 export function BasicsStep({ form, update }: StepProps) {
   return (
     <>
-      <StepTitle note="모두 선택 사항이에요. 비워 두고 넘어가도 돼요.">
+      <NameStep form={form} update={update} />
+      <RoutineStep form={form} update={update} />
+    </>
+  )
+}
+
+export function NameStep({ form, update }: StepProps) {
+  return (
+    <>
+      <StepTitle note="선택 사항이에요. 비워 두고 넘어가도 돼요.">
         어떻게 불러드릴까요?
       </StepTitle>
       <Field label="이름이나 별명">
@@ -40,6 +50,13 @@ export function BasicsStep({ form, update }: StepProps) {
           />
         )}
       </Field>
+    </>
+  )
+}
+
+export function RoutineStep({ form, update }: StepProps) {
+  return (
+    <>
       <div className="flex flex-col gap-2">
         <p id="routine-label" className="text-lg">
           하루에서 자주 반복되는 순간이 있나요?

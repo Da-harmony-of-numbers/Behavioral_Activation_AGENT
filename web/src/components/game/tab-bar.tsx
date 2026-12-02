@@ -12,13 +12,14 @@ const tabs: Tab[] = [
   { to: '/today', label: '오늘', icon: 'today' },
   { to: '/growth', label: '성장', icon: 'growth' },
   { to: '/records', label: '기록', icon: 'records' },
+  { to: '/people', label: '사람들', icon: 'people' },
 ]
 
 /** 한 번에 하나만 열리므로 탭을 붙이고, 선택 표시가 고른 탭으로 미끄러진다. */
 export function TabBar() {
   return (
     <Panel padding="none" className="p-1.5">
-      <nav aria-label="주요 화면" className="grid grid-cols-4">
+      <nav aria-label="주요 화면" className="grid grid-cols-5">
         {tabs.map(({ to, label, icon }) => (
           <Link
             key={to}

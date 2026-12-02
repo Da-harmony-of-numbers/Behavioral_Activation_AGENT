@@ -1,7 +1,10 @@
 import { useQuery } from '@tanstack/react-query'
 import { createFileRoute, Outlet, useLocation } from '@tanstack/react-router'
 import { gameQuery } from '@/features/game/game-query'
+import { useTutorial } from '@/features/game/tutorial-store'
 import { useEraView } from '@/features/world/dev-era'
+import { SightCaption } from '@/features/world/sight-caption'
+import { tutorialView } from '@/features/world/tutorial-view'
 import { WorldView } from '@/features/world/world-view'
 
 /**
@@ -16,10 +19,13 @@ function WorldLayout() {
   const { data: game } = useQuery(gameQuery)
   const covered = useLocation({ select: (location) => location.pathname === '/support' })
   const started = game?.onboarding === 'done'
-  const { era, unlocked } = useEraView(started ? game.world : beginning)
+  const stage = useTutorial((state) => state.stage)
+  const view = useEraView(started ? game.world : beginning)
+  // 첫 계획을 승인하기 전에는 물속의 첫 생명부터 진화하는 튜토리얼 장면을 보여준다.
+  const { era, unlocked } = started ? view : tutorialView(stage)
   return (
     <>
-      <WorldView era={era} unlocked={unlocked} paused={covered} />
+      <WorldView era={era} unlocked={unlocked} paused={covered} cast={started} />
       {/* 시대가 바뀌면 제목을 한 번 보여준다. */}
       {started && !covered && (
         <div
@@ -31,6 +37,8 @@ function WorldLayout() {
           <p className="mt-2 text-xl">{era.tagline}</p>
         </div>
       )}
+      {/* 단계가 늘어 하늘에 새 천체가 보이면 이름과 거리를 알려 준다. */}
+      {started && !covered && <SightCaption era={era} unlocked={unlocked} />}
       <Outlet />
     </>
   )

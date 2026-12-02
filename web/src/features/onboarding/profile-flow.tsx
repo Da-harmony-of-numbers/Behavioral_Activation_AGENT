@@ -1,17 +1,19 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useServerFn } from '@tanstack/react-start'
 import { AnimatePresence, motion } from 'motion/react'
-import { type ReactNode, useState } from 'react'
+import { type ReactNode, useEffect, useState } from 'react'
 import { StepTitle } from '@/components/game/step-title'
 import { Button } from '@/components/ui/button'
 import { Icon } from '@/components/ui/icon'
 import { saveArea, saveBasics, saveProfile } from '@/features/game/game.functions'
 import { gameQuery } from '@/features/game/game-query'
 import type { Profile } from '@/features/game/schemas'
+import { useTutorial } from '@/features/game/tutorial-store'
 import { useCommand } from '@/features/game/use-command'
 import { stepSlide } from '@/lib/motion'
 import { localDay } from '@/lib/time'
 import { AREAS } from './areas'
+import { HelperVoice } from './helper-voice'
 import { looksLikeAction } from './looks-like-action'
 import {
   CUSTOM,
@@ -23,14 +25,23 @@ import {
   valueOf,
 } from './profile-form'
 import { type Page, useProfileForm } from './profile-form-store'
-import { ActionStep, AreaStep, BasicsStep, PreferenceStep, ValueStep } from './profile-steps'
+import {
+  ActionStep,
+  AreaStep,
+  BasicsStep,
+  NameStep,
+  PreferenceStep,
+  RoutineStep,
+  ValueStep,
+} from './profile-steps'
+import { TUTORIAL_SCRIPT } from './tutorial-script'
 
 type ProfileFlowProps = {
   profile: Profile
   timezone: string
   /** 처음 보여줄 화면. resume은 저장한 영역에서 이어갈지 묻는다. */
   first: Page | 'resume'
-  /** 시작할 때는 저장한 뒤 바로 상태를 확인하고, 고칠 때는 저장만 한다. */
+  /** 시작할 때는 저장한 뒤 바로 첫 행동을 찾고, 고칠 때는 저장만 한다. */
   mode: 'start' | 'edit'
   onSaved?: () => void
 }
@@ -50,6 +61,9 @@ export function ProfileFlow({ profile, timezone, first, mode, onSaved }: Profile
   const [failed, setFailed] = useState(false)
   const [keep, setKeep] = useState<boolean | null>(null)
   const [reason, setReason] = useState('')
+  // 처음 시작할 때는 이름과 하루의 순간을 따로 묻는다.
+  const [part, setPart] = useState<'name' | 'routine'>('name')
+  const setStage = useTutorial((state) => state.setStage)
 
   const form = { ...formOf(profile), ...changes }
   const { area } = form
@@ -65,6 +79,26 @@ export function ProfileFlow({ profile, timezone, first, mode, onSaved }: Profile
         ? 'value'
         : wanted
 
+  // 처음 시작할 때는 조력자가 단계마다 말을 건네고, 단계마다 생물이 한 번씩 진화한다.
+  const scene =
+    mode !== 'start'
+      ? null
+      : page === 'basics'
+        ? part === 'name'
+          ? TUTORIAL_SCRIPT.name()
+          : TUTORIAL_SCRIPT.routine(form.name)
+        : page === 'area' || page === 'resume'
+          ? TUTORIAL_SCRIPT.area(form.name)
+          : page === 'value' || page === 'action'
+            ? TUTORIAL_SCRIPT.value(form.name)
+            : page === 'preference'
+              ? TUTORIAL_SCRIPT.preference(form.name)
+              : null
+  const stage = scene?.stage
+  useEffect(() => {
+    if (stage) setStage(stage)
+  }, [stage, setStage])
+
   function go(next: Page | null, way: 1 | -1 = 1) {
     setFailed(false)
     move(next, way)
@@ -78,7 +112,9 @@ export function ProfileFlow({ profile, timezone, first, mode, onSaved }: Profile
   }
 
   async function submit() {
-    if (page === 'basics') {
+    if (page === 'basics' && mode === 'start' && part === 'name') {
+      setPart('routine')
+    } else if (page === 'basics') {
       const { name } = form
       if (await saved(basics.run({ name, routine: routineOf(form) }))) go('area')
     } else if (page === 'area') {
@@ -132,7 +168,22 @@ export function ProfileFlow({ profile, timezone, first, mode, onSaved }: Profile
 
   let body: ReactNode
   let buttons: ReactNode
-  if (page === 'basics') {
+  if (page === 'basics' && mode === 'start') {
+    if (part === 'name') {
+      body = <NameStep form={form} update={update} />
+      buttons = next(form.name.trim() ? '다음' : '건너뛰기')
+    } else {
+      body = <RoutineStep form={form} update={update} />
+      buttons = (
+        <>
+          {next(routineOf(form) ? '다음' : '건너뛰기')}
+          <Button variant="ghost" block disabled={pending} onClick={() => setPart('name')}>
+            이전
+          </Button>
+        </>
+      )
+    }
+  } else if (page === 'basics') {
     body = <BasicsStep form={form} update={update} />
     buttons = next(form.name.trim() || routineOf(form) ? '다음' : '건너뛰기')
   } else if (page === 'area') {
@@ -210,7 +261,7 @@ export function ProfileFlow({ profile, timezone, first, mode, onSaved }: Profile
     body = <PreferenceStep form={form} update={update} area={area} />
     buttons = (
       <>
-        {next(mode === 'start' ? '저장하고 상태 확인하기' : '저장하기', !needsAnswer(form))}
+        {next(mode === 'start' ? '저장하고 첫 행동 찾기' : '저장하기', !needsAnswer(form))}
         {back('value', '수정하기')}
       </>
     )
@@ -219,7 +270,7 @@ export function ProfileFlow({ profile, timezone, first, mode, onSaved }: Profile
   return (
     <AnimatePresence mode="wait" initial={false} custom={direction}>
       <motion.form
-        key={page}
+        key={page === 'basics' ? `basics-${part}` : page}
         custom={direction}
         variants={stepSlide}
         initial="hidden"
@@ -231,8 +282,17 @@ export function ProfileFlow({ profile, timezone, first, mode, onSaved }: Profile
           void submit()
         }}
       >
-        {body}
-        <div className="mt-1 flex flex-col gap-2">{buttons}</div>
+        {scene ? (
+          <HelperVoice key={scene.id} scene={scene}>
+            {body}
+            <div className="mt-1 flex flex-col gap-2">{buttons}</div>
+          </HelperVoice>
+        ) : (
+          <>
+            {body}
+            <div className="mt-1 flex flex-col gap-2">{buttons}</div>
+          </>
+        )}
       </motion.form>
     </AnimatePresence>
   )

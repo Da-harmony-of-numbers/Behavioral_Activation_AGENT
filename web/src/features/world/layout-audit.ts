@@ -14,12 +14,18 @@ import {
 const label = (item: Item) => {
   const name = 'model' in item ? item.model : 'models' in item ? item.models[0] : item.type
   const at =
-    'at' in item ? item.at : item.type === 'actor' ? item.stops[0]!.at : item.lane.offset
+    'at' in item
+      ? item.at
+      : item.type === 'actor'
+        ? item.stops[0]!.at
+        : item.type === 'comet'
+          ? item.from
+          : item.lane.offset
   return `${name}(${at})`
 }
 
 const building = (item: Item) =>
-  ['house', 'hut', 'windmill', 'well', 'dome', 'stack', 'block'].includes(item.type)
+  ['house', 'hut', 'windmill', 'well', 'dome', 'stack', 'block', 'monument'].includes(item.type)
 
 /** 시대를 완성한 모습에서 겹침·관통·가려짐을 찾는다. 빈 배열이면 통과다. */
 export function auditLayout(era: Era, measure: Measure) {
@@ -134,12 +140,13 @@ export function auditLayout(era: Era, measure: Measure) {
   for (const upgrade of era.upgrades) {
     let inFrame = false
     for (const item of upgrade.items) {
-      if (item.type === 'vehicle') {
+      const own = boxOf(item, measure)
+      // 지나가는 것과 바닥에 번지는 빛은 가려질 일이 없고 화면 어딘가에 늘 보인다.
+      if (item.type === 'vehicle' || item.type === 'comet' || (!own && item.type !== 'actor')) {
         inFrame = true
         continue
       }
       const spots = item.type === 'actor' ? item.stops.map((s) => s.at) : [item.at]
-      const own = boxOf(item, measure)
       // 공중에 띄운 것은 바닥이 아니라 실제로 떠 있는 높이에서 본다.
       const bottom = own?.minY ?? 0
       const height = item.type === 'actor' ? item.height : own!.maxY - bottom

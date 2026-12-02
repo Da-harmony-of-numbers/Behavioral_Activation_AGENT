@@ -1,6 +1,7 @@
 import {
   CylinderGeometry,
   ExtrudeGeometry,
+  IcosahedronGeometry,
   Shape,
   SphereGeometry,
   TorusGeometry,
@@ -8,6 +9,7 @@ import {
 } from 'three'
 import type { Item, ItemOf, Palette } from '../schemas'
 import { FENCE_THICKNESS, FLOOR_HEIGHT as FLOOR, PART_MID, THATCH_EAVES } from './geometry'
+import { buildMonument } from './monuments'
 import { Solid } from './solid'
 
 /** 따로 움직이는 부분의 위치 (물체 기준) */
@@ -641,6 +643,92 @@ function part(item: ItemOf<'part'>, p: Palette) {
           p.roof,
         )
       break
+    case 'tank': {
+      // 둥근 연료 탱크와 가운데 띠, 작은 표시등
+      const r = size / 2
+      s.add(new SphereGeometry(r, 10, 7), [0, M, 0], p.wall)
+      s.add(new TorusGeometry(r * 1.01, 0.05, 4, 20), [0, M, 0], p.trunk, {
+        turn: [Math.PI / 2, 0, 0],
+      })
+      s.add(new IcosahedronGeometry(0.07, 0), [r * 0.62, M + r * 0.42, r * 0.62], p.glow, {
+        glow: true,
+      })
+      break
+    }
+    case 'leg': {
+      // 몸통에서 바깥(+x) 아래로 뻗은 착륙 다리와 발판
+      const drop = 0.6
+      s.box([Math.hypot(L, drop), 0.1, 0.1], [0, M - drop / 2 - 0.05, 0], p.roof, {
+        turn: [0, 0, -Math.atan2(drop, L)],
+      })
+      s.box([L * 0.6, 0.06, 0.06], [-L * 0.15, M - 0.16, 0], p.trim, { turn: [0, 0, -0.12] })
+      s.cylinder(0.22, 0.17, 0.08, [L / 2, M - drop - 0.12, 0], p.wallAccent)
+      break
+    }
+    case 'sail': {
+      // 빛을 받아 나아가는 얇은 돛: 빛나는 틀과 대각선 살, 그 사이의 막
+      s.box([L, 0.03, size], [0, M - 0.015, 0], p.marking)
+      for (const z of [-1, 1])
+        s.box([L, 0.05, 0.05], [0, M, z * (size / 2 - 0.025)], p.glow, { glow: true })
+      for (const x of [-1, 1])
+        s.box([0.05, 0.05, size], [x * (L / 2 - 0.025), M, 0], p.glow, { glow: true })
+      for (const sign of [-1, 1])
+        s.box([Math.hypot(L, size), 0.04, 0.04], [0, M, 0], p.trim, {
+          turn: [0, sign * Math.atan2(size, L), 0],
+        })
+      break
+    }
+    case 'crystal': {
+      // x축을 따라 양끝이 뾰족한 육각 결정과 허리의 빛띠
+      const r = size / 2
+      for (const dir of [-1, 1])
+        s.add(new CylinderGeometry(0, r, L / 2, 6), [(dir * L) / 4, M, 0], p.wall, {
+          turn: [0, 0, (-dir * Math.PI) / 2],
+        })
+      s.add(new CylinderGeometry(r * 1.03, r * 1.03, 0.07, 6), [0, M, 0], p.glow, {
+        turn: [0, 0, Math.PI / 2],
+        glow: true,
+      })
+      break
+    }
+    case 'wheel': {
+      // 누워서 도는 거주 고리: 굵은 고리, 바깥의 창 띠, 네 개의 바퀴살과 축
+      const R = size / 2 - 0.2
+      s.add(new TorusGeometry(R, 0.2, 6, 28), [0, M, 0], p.wall, { turn: [Math.PI / 2, 0, 0] })
+      s.add(new TorusGeometry(R + 0.2, 0.035, 4, 36), [0, M, 0], p.glow, {
+        turn: [Math.PI / 2, 0, 0],
+        glow: true,
+      })
+      for (const turn of [0, Math.PI / 2])
+        s.box([R * 2, 0.09, 0.09], [0, M - 0.045, 0], p.roof, { turn: [0, turn, 0] })
+      s.cylinder(0.3, 0.3, 0.3, [0, M - 0.15, 0], p.trim)
+      break
+    }
+    case 'halo': {
+      // 누워서 도는 가는 빛 고리와 그 위의 마디
+      s.add(new TorusGeometry(size / 2, 0.05, 4, 44), [0, M, 0], p.glow, {
+        turn: [Math.PI / 2, 0, 0],
+        glow: true,
+      })
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2
+        s.box(
+          [0.14, 0.14, 0.14],
+          [(Math.cos(a) * size) / 2, M - 0.07, (Math.sin(a) * size) / 2],
+          p.roof,
+          { turn: [0, -a, 0] },
+        )
+      }
+      break
+    }
+    case 'spire': {
+      // 위로 가늘어지는 육각 빛 탑과 꼭대기의 빛나는 결정
+      const r = size * 0.25
+      s.add(new CylinderGeometry(r * 1.15, r * 1.25, 0.1, 6), [0, 0.05, 0], p.trim)
+      s.add(new CylinderGeometry(r * 0.15, r, L * 0.82, 6), [0, 0.1 + L * 0.41, 0], p.wall)
+      s.add(new IcosahedronGeometry(r * 0.7, 0), [0, L * 0.9, 0], p.glow, { glow: true })
+      break
+    }
     case 'dish': {
       s.cylinder(0.05, 0.07, size * 0.45, [0, M, 0], p.roof, 6)
       s.add(
@@ -670,6 +758,7 @@ const structureTypes = [
   'dome',
   'lamp',
   'part',
+  'monument',
 ] as const
 export type StructureItem = ItemOf<(typeof structureTypes)[number]>
 
@@ -700,5 +789,7 @@ export function buildStructure(item: StructureItem, palette: Palette) {
       return lamp(item, palette).build()
     case 'part':
       return part(item, palette).build()
+    case 'monument':
+      return buildMonument(item, palette).build()
   }
 }

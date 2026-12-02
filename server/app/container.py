@@ -20,6 +20,7 @@ from app.core.idempotency.repository import (
 )
 from app.domains.activity.repository import ActivityRepository
 from app.domains.activity.service import ActivityService
+from app.domains.companion.service import CompanionService
 from app.domains.notification.outbox import Outbox
 from app.domains.notification.repository import NotificationRepository
 from app.domains.notification.service import NotificationService
@@ -64,9 +65,13 @@ class Container:
         goals: GoalsDatabase,
         saver: BaseCheckpointSaver,
         roles: RoleProvider,
+        care_checks: bool = True,
     ):
         self.database = database
         self.goals = goals
+        # 돌봄 확인을 끄면 입력을 보고 지원 모드에 들어가지 않는다.
+        support_reason = safety_reason if care_checks else _never
+        goal_reason = goal_support_reason if care_checks else _never
         notifications = NotificationRepository()
         support_reviews = SupportRepository()
 
@@ -88,6 +93,7 @@ class Container:
             ReadinessRepository(),
             self.sessions,
             self.support,
+            care_checks=care_checks,
         )
         self.activity = ActivityService(database, ActivityRepository(), self.sessions, self.outbox)
         self.notifications = NotificationService(
@@ -106,11 +112,12 @@ class Container:
             goals, self.plaza, self.earth, self.sessions, self.planning, self.practice
         )
 
+        self.companions = CompanionService(roles, self.support)
         self.threads = ThreadService(goals, ThreadRepository(), self.planning, self.support)
         records = ServiceGoalRecords(
             self.threads, self.support, self.wellbeing, self.planning, self.practice
         )
-        self.engine = GoalWorkflow(records, saver, roles, safety_check=safety_reason)
+        self.engine = GoalWorkflow(records, saver, roles, safety_check=support_reason)
         self.workflow = WorkflowService(
             database, ConversationRepository(), self.threads, self.engine
         )
@@ -141,7 +148,7 @@ class Container:
             operations,
             self.sessions,
             self.workspace,
-            support_reason=safety_reason,
+            support_reason=support_reason,
             enter_support=self.support.enter,
             available_on_hold=APP_AVAILABLE_ON_HOLD,
             kept_with_hold=APP_KEPT_WITH_HOLD,
@@ -154,7 +161,7 @@ class Container:
             ensure_user=self.planning.ensure_user,
             session=self.sessions.get,
             state=self.workspace.state,
-            support_reason=goal_support_reason,
+            support_reason=goal_reason,
             enter_support=self.support.enter_from_goal,
             available_on_hold=GOAL_AVAILABLE_ON_HOLD,
         )
@@ -178,13 +185,19 @@ class Container:
         )
 
 
+def _never(_payload: dict) -> None:
+    return None
+
+
 @asynccontextmanager
-async def open_container(data_dir: Path, roles: RoleProvider | None = None):
+async def open_container(
+    data_dir: Path, roles: RoleProvider | None = None, *, care_checks: bool = True
+):
     """Open app.db, goal-checkpoints.db and goals.db, and close them on exit."""
     database = AppDatabase(data_dir)
     async with AsyncSqliteSaver.from_conn_string(str(data_dir / "goal-checkpoints.db")) as saver:
         goals = GoalsDatabase(data_dir / "goals.db")
         try:
-            yield Container(database, goals, saver, roles or DemoRoles())
+            yield Container(database, goals, saver, roles or DemoRoles(), care_checks)
         finally:
             goals.close()

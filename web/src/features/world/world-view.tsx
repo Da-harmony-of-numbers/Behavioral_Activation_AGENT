@@ -32,13 +32,19 @@ class SceneBoundary extends Component<
   }
 }
 
-type WorldViewProps = { era: Era; unlocked: number; paused?: boolean }
+type WorldViewProps = {
+  era: Era
+  unlocked: number
+  paused?: boolean
+  /** 내 캐릭터와 미션 동료를 마을에 세운다. */
+  cast?: boolean
+}
 
 /**
  * 화면 맨 뒤의 세계. 화면을 옮겨도 다시 만들지 않도록 _world.tsx에서 한 번만 그린다.
  * 3D는 브라우저에서만 불러오고, 실패해도 나머지 화면은 그대로 쓸 수 있다.
  */
-export function WorldView({ era, unlocked, paused = false }: WorldViewProps) {
+export function WorldView({ era, unlocked, paused = false, cast = false }: WorldViewProps) {
   const failed = useWorldStore((state) => state.sceneFailed)
   const markFailed = useWorldStore((state) => state.markSceneFailed)
   const [readyEra, setReadyEra] = useState<Era['id'] | null>(null)
@@ -58,6 +64,7 @@ export function WorldView({ era, unlocked, paused = false }: WorldViewProps) {
                 unlocked={unlocked}
                 insets={FRAME}
                 paused={paused}
+                cast={cast}
                 onReady={setReadyEra}
               />
             </Suspense>

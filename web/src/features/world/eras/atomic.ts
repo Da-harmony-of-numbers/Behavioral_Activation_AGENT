@@ -1,4 +1,4 @@
-import { animal, type EraInput, model, person, tree } from '../schemas'
+import { animal, type EraInput, model, monument, person, tree } from '../schemas'
 
 /**
  * 강가의 연구 마을. 강은 뒤쪽 x = -9.6을 따라 흐르고, 차도는 앞쪽 x = 7.2를 따라 달린다.
@@ -76,7 +76,7 @@ export const atomic: EraInput = {
     },
     {
       name: '첫 냉각탑',
-      items: [model('city-kit-industrial/chimney-large', [-6.9, -1.2], 3)],
+      items: [monument('coolingtower', [-7, -1.2], 1.8)],
     },
     {
       name: '광장의 이웃',
@@ -86,9 +86,9 @@ export const atomic: EraInput = {
       ],
     },
     {
-      name: '연구소 돔',
+      name: '원자로',
       items: [
-        { type: 'dome', at: [-4.6, -8.6], size: 3.2, garden: false },
+        monument('reactor', [-4.6, -8.6], 2.8),
         person('female-b', [{ at: [-3.2, -3.4], act: 'emote-yes', face: 225 }]),
       ],
     },
@@ -112,7 +112,7 @@ export const atomic: EraInput = {
     },
     {
       name: '두 번째 냉각탑',
-      items: [model('city-kit-industrial/chimney-large', [-6.9, -3.6], 3)],
+      items: [monument('coolingtower', [-7, -3.6], 1.8)],
     },
     {
       name: '짐 실은 트럭',
@@ -129,18 +129,8 @@ export const atomic: EraInput = {
       ],
     },
     {
-      name: '과학자의 집',
-      items: [
-        {
-          type: 'house',
-          at: [10.2, 3.4],
-          size: [2.2, 2.4],
-          front: 'x',
-          floors: 2,
-          accent: true,
-          extras: ['chimney'],
-        },
-      ],
+      name: '원자 조형물',
+      items: [monument('atomium', [10.2, 3.4], 1.8)],
     },
     {
       name: '큰 공장',

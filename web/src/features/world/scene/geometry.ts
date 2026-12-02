@@ -1,4 +1,4 @@
-import type { At, Era, Item, ItemOf, Patch } from '../schemas'
+import type { At, Era, Item, ItemOf, Patch, MonumentKind } from '../schemas'
 
 /** 카메라가 있는 방향. 항상 원점을 본다. */
 export const CAMERA = [30, 33, 30] as const
@@ -44,7 +44,21 @@ export function boxOf(item: Item, measure: Measure = roughly): Box | null {
   switch (item.type) {
     case 'actor':
     case 'vehicle':
+    // 빛과 입자는 자리를 차지하지 않는다.
+    case 'glow':
+    case 'sparkles':
+    case 'motes':
+    case 'comet':
+    case 'landmark':
       return null
+    case 'orb':
+      return boxAt(
+        item.at,
+        item.size * (item.ring ? 1.8 : 1),
+        item.size,
+        item.size * (item.ring ? 1.8 : 1),
+        item.lift,
+      )
     case 'model': {
       const [x, y, z] = measure(item.model)
       const scale = item.size / Math.max(x, y, z)
@@ -103,11 +117,53 @@ export function boxOf(item: Item, measure: Measure = roughly): Box | null {
       const [w, d] = rotated(length, width, item.face)
       return boxAt(item.at, w, height, d, item.lift + bottom)
     }
+    case 'creature':
+      // 둘레의 나무와 풀이 생물을 가리지 않게 자리를 비워 둔다.
+      return boxAt(
+        item.at,
+        item.size * 1.3 + item.roam * 2,
+        item.size,
+        item.size * 1.3 + item.roam * 2,
+        item.lift,
+      )
+    case 'monument': {
+      // 돌아가는 바퀴와 날개까지 넣은 크기
+      const [w, h, d] = MONUMENT_SHAPE[item.kind].map((k) => k * item.size)
+      const [x, z] = rotated(w!, d!, item.face)
+      return boxAt(item.at, x, h!, z)
+    }
     case 'fire':
       return boxAt(item.at, item.size * 0.6, item.size, item.size * 0.6)
     case 'tree':
       return boxAt(item.at, item.size * 0.66, item.size, item.size * 0.66)
   }
+}
+
+/**
+ * 대표 건축물의 [x 방향 폭, 높이, z 방향 폭]을 size에 대한 비율로 적는다. 돌리기 전 모양이다.
+ * 모양을 바꾸면 이 표도 함께 맞춰야 배치 검사가 겹침을 찾는다.
+ */
+export const MONUMENT_SHAPE: Record<MonumentKind, [number, number, number]> = {
+  dolmen: [1, 0.62, 0.72],
+  stonecircle: [1, 0.6, 1],
+  totem: [1.8, 3.4, 1],
+  silo: [1, 2.35, 1],
+  scarecrow: [1.2, 1.9, 0.4],
+  ziggurat: [1, 1, 1],
+  keep: [1.1, 2, 1.1],
+  cathedral: [1, 1.8, 0.95],
+  clocktower: [1.1, 3.4, 1.1],
+  irontower: [1, 3.3, 1],
+  ferris: [0.5, 1.16, 1.06],
+  factory: [1, 1.3, 0.72],
+  radiotower: [0.7, 3.7, 0.7],
+  turbine: [0.4, 2.95, 1.9],
+  coolingtower: [1, 1.3, 1],
+  reactor: [1, 1.1, 1],
+  atomium: [1, 1.5, 1],
+  pylon: [1, 2.5, 0.5],
+  telescope: [1, 1.15, 1],
+  controltower: [0.8, 2.4, 0.8],
 }
 
 /** 정거장 부품을 잇는 통로·트러스의 중심 높이. 모듈 높이의 가운데쯤이다. */
@@ -145,6 +201,21 @@ export function partShape({ part, length, size, hatch }: ItemOf<'part'>) {
       return [length, size, 0.12, 0] as const
     case 'ring':
       return [0.2, size, size, at(size)] as const
+    case 'tank':
+    case 'crystal':
+      return [part === 'tank' ? size : length, size, size, at(size)] as const
+    case 'leg':
+      // 몸통 높이에서 바깥 아래로 뻗은 다리와 발판
+      return [length, 0.8, 0.4, PART_MID - 0.72] as const
+    case 'sail':
+      return [length, 0.08, size, at(0.08)] as const
+    case 'wheel':
+      return [size, 0.42, size, at(0.42)] as const
+    case 'halo':
+      return [size, 0.14, size, at(0.14)] as const
+    case 'spire':
+      // length가 높이다. 얹을 곳 위에 선다.
+      return [size * 0.5, length, size * 0.5, 0] as const
   }
 }
 
