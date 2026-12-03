@@ -110,7 +110,16 @@ export function step(state: VoiceState, event: RealtimeEvent): [VoiceState, Effe
       const id = event.response?.id
       if (!id) return [state, effects]
       const fresh: Reply = { id, item: null, text: '', final: null, playing: false }
-      return [{ ...state, reply: fresh, caption: '', preset: 'calm' }, effects]
+      const next: VoiceState = { ...state, reply: fresh, caption: '', preset: 'calm' }
+      // 도구를 부른 뒤에는 앞 답의 소리가 끝나기 전에 다음 답이 시작되고, 재생 완료는 마지막 답에만 온다.
+      // 다 만들어진 앞 답은 여기서 기록한다.
+      const finished =
+        reply && !state.dropped.includes(reply.id) ? reply.final?.trim() : undefined
+      if (!reply || !finished) return [next, effects]
+      return [
+        save(next, { id: reply.item ?? reply.id, role: 'assistant', text: finished }, effects),
+        effects,
+      ]
     }
 
     case 'response.output_audio_transcript.delta': {

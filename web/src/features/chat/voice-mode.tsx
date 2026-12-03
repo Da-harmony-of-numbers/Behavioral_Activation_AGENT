@@ -60,26 +60,29 @@ export function VoiceMode({ game, era, portrait, onText }: VoiceModeProps) {
     )
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-5 pt-1 pb-5">
-      <CharacterStage
-        portrait={portrait}
-        phase={phase}
-        preset={preset}
-        level={level}
-        ground={era.palette.ground}
-      />
-      <p
-        className="relative rounded-control px-4 py-3 text-center text-lg leading-snug surface-cut [--surface:var(--color-paper)]"
-        aria-live="polite"
-      >
-        {caption
-          ? `“${caption}”`
-          : phase === 'connecting'
-            ? '연결하고 있어요.'
-            : '편하게 말씀하세요. 듣고 있어요.'}
-      </p>
-      <ProposalCards game={game} />
-      <div className="grid grid-cols-2 gap-3">
+    <div className="flex min-h-0 flex-1 flex-col">
+      {/* 제안 카드와 긴 자막은 스크롤하고, 마이크와 통화 종료는 항상 보이게 둔다. */}
+      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-5 pt-1 pb-3">
+        <CharacterStage
+          portrait={portrait}
+          phase={phase}
+          preset={preset}
+          level={level}
+          ground={era.palette.ground}
+        />
+        <p
+          className="relative rounded-control px-4 py-3 text-center text-lg leading-snug surface-cut [--surface:var(--color-paper)]"
+          aria-live="polite"
+        >
+          {caption
+            ? `“${caption}”`
+            : phase === 'connecting'
+              ? '연결하고 있어요.'
+              : '편하게 말씀하세요. 듣고 있어요.'}
+        </p>
+        <ProposalCards game={game} />
+      </div>
+      <div className="grid shrink-0 grid-cols-2 gap-3 px-5 pt-2 pb-5">
         <Button
           variant="secondary"
           size="compact"

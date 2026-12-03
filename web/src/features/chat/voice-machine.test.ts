@@ -110,6 +110,39 @@ describe('음성 통화 상태', () => {
     expect(saved).toEqual([{ id: 'a', role: 'assistant', text: '반가워요.' }])
   })
 
+  it('도구를 부른 뒤 다음 답이 이어져도 앞 답을 기록한다', () => {
+    const { saved } = run([
+      ...reply('r1', 'a1', '잠깐만요, 작게 나눠 볼게요.'),
+      {
+        type: 'response.output_audio_transcript.done',
+        response_id: 'r1',
+        item_id: 'a1',
+        transcript: '잠깐만요, 작게 나눠 볼게요.',
+      },
+      {
+        type: 'response.function_call_arguments.done',
+        response_id: 'r1',
+        name: 'propose_action',
+        call_id: 'c1',
+        arguments: JSON.stringify({ title: '친구 이름 부르기', minutes: 3 }),
+      },
+      { type: 'response.done', response: { id: 'r1', status: 'completed' } },
+      ...reply('r2', 'a2', '이름부터 불러 봐요.'),
+      {
+        type: 'response.output_audio_transcript.done',
+        response_id: 'r2',
+        item_id: 'a2',
+        transcript: '이름부터 불러 봐요.',
+      },
+      // 재생 완료는 마지막 답에만 온다.
+      { type: 'output_audio_buffer.stopped', response_id: 'r2' },
+    ])
+    expect(saved).toEqual([
+      { id: 'a1', role: 'assistant', text: '잠깐만요, 작게 나눠 볼게요.' },
+      { id: 'a2', role: 'assistant', text: '이름부터 불러 봐요.' },
+    ])
+  })
+
   it('같은 자막이 다시 와도 한 번만 저장한다', () => {
     const event: RealtimeEvent = {
       type: 'conversation.item.input_audio_transcription.completed',
