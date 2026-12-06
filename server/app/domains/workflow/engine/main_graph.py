@@ -18,6 +18,7 @@ from .agents import (
     Mission,
     SlotChoice,
     advise,
+    barrier_review,
     first_action,
     history_tool,
     slots_tool,
@@ -37,6 +38,8 @@ class HabitState(TypedDict, total=False):
     mission: dict
     practice: dict
     repeat_of: str | None
+    replaces: str | None
+    talk: list[dict]
     first_only: bool
     step_edit: dict | None
     detail_origin: dict
@@ -48,6 +51,10 @@ class HabitState(TypedDict, total=False):
     limit: int
     issue: str
     result: dict
+
+
+# A missed-practice review hears at most this many messages before the person decides.
+REVIEW_TURNS = 3
 
 
 def finish(status, **detail):
@@ -472,7 +479,7 @@ def save_draft(ctx, state, task, selected, revision):
         {
             "steps": [selected],
             "tasks": [task],
-            "replaces_plan_id": None,
+            "replaces_plan_id": state.get("replaces"),
             "habit_id": h["id"],
             "mission_day": state["day"],
             "value_practice": bool(h.get("profile", {}).get("values"))
@@ -743,17 +750,40 @@ async def review(state, runtime: Runtime[Context]):
             history_tool(ctx, h["id"]) if h else None,
         )
         return finish("REPLIED", reply=reply.summary)
-    result = await advise(
-        ctx,
-        "habit",
-        {"task": "회고에 답하고 다음 선택 안내", "habit": h["title"], "experience": r["message"]},
-        Insight,
-        Insight(summary="오늘의 경험을 남기거나 다음 행동을 조정해 볼까요?"),
-        history_tool(ctx, h["id"]),
-    )
-    d = ask(
-        "review", ["record", "rest", "replan"], review=result.model_dump(), guidance=result.summary
-    )
+    missed = r.get("outcome") == "missed"
+    talk = state.get("talk") or [{"role": "user", "text": r["message"]}]
+    if missed:
+        result = await barrier_review(ctx, h, talk, history_tool(ctx, h["id"]))
+        actions = ["replan", "record", "rest"]
+        if sum(t["role"] == "user" for t in talk) < REVIEW_TURNS:
+            actions.insert(0, "reply")
+        payload = {**result.model_dump(), "talk": talk}
+    else:
+        result = await advise(
+            ctx,
+            "habit",
+            {
+                "task": "회고에 답하고 다음 선택 안내",
+                "habit": h["title"],
+                "experience": r["message"],
+            },
+            Insight,
+            Insight(summary="오늘의 경험을 남기거나 다음 행동을 조정해 볼까요?"),
+            history_tool(ctx, h["id"]),
+        )
+        actions, payload = ["record", "rest", "replan"], result.model_dump()
+    d = ask("review", actions, review=payload, guidance=result.summary)
+    if d.action == "reply":
+        message = d.changes.get("message")
+        # Ask again instead of failing: an error here would leave this interrupt unanswerable.
+        if not isinstance(message, str) or not message.strip() or len(message) > 500:
+            return {"route": "review", "talk": talk}
+        said = {"role": "user", "text": message.strip()}
+        return {"route": "review", "talk": [*talk, {"role": "agent", "text": result.summary}, said]}
+    # Reflections feed later missions through the history tool, so keep what the person said.
+    experience = "\n".join(t["text"] for t in talk if t["role"] == "user")
+    if missed:
+        experience = f"[하지 못한 날] {experience}"
     if d.action == "replan" and "next_day" in d.changes:
         try:
             day = date.fromisoformat(d.changes["next_day"])
@@ -777,7 +807,7 @@ async def review(state, runtime: Runtime[Context]):
         ctx.records.record_review(
             ctx.user,
             ctx.thread,
-            r["message"],
+            experience,
             result.model_dump(),
             d.action,
             habit=h["id"],
@@ -791,6 +821,8 @@ async def review(state, runtime: Runtime[Context]):
             "repeat_of": source["id"]
             if (practice.action == previous["title"] or d.changes.get("smaller") is True)
             else None,
+            # The new practice takes the place of the one that didn't happen.
+            "replaces": source["id"] if missed else None,
             "exact_start": start,
             "practice": practice.model_dump(),
             "request": {
@@ -804,7 +836,7 @@ async def review(state, runtime: Runtime[Context]):
     ctx.records.record_review(
         ctx.user,
         ctx.thread,
-        r["message"],
+        experience,
         result.model_dump(),
         d.action,
         habit=h["id"],
@@ -849,7 +881,7 @@ def build_main_graph(checkpointer):
         "schedule": ["mission", "context", "confirm", "end"],
         "confirm": ["detail_input", "commit", "schedule", "mission", "end"],
         "commit": ["detail_input", "end", "schedule"],
-        "review": ["context", "mission", "end"],
+        "review": ["review", "context", "mission", "end"],
     }
     for name, fn in nodes.values():
         graph.add_node(name, fn)

@@ -745,7 +745,7 @@ export interface components {
              * Action
              * @enum {string}
              */
-            action: "approve" | "revise" | "cancel" | "select" | "defer" | "update" | "replan" | "record" | "rest" | "reschedule" | "shrink" | "detail" | "first_step" | "minimum" | "shrink_step" | "continue_safe" | "support" | "urgent_help";
+            action: "approve" | "revise" | "cancel" | "select" | "defer" | "update" | "replan" | "reply" | "record" | "rest" | "reschedule" | "shrink" | "detail" | "first_step" | "minimum" | "shrink_step" | "continue_safe" | "support" | "urgent_help";
             /** Changes */
             changes?: {
                 [key: string]: unknown;
@@ -1174,6 +1174,8 @@ export interface components {
              * @enum {string}
              */
             mode: "general" | "rush";
+            /** Outcome */
+            outcome?: ("done" | "missed") | null;
             profile?: components["schemas"]["GoalProfile"];
             /** Replaces Plan Id */
             replaces_plan_id?: string | null;

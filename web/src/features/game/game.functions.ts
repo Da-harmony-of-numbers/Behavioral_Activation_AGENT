@@ -179,6 +179,21 @@ export const reviewQuest = createServerFn({ method: 'POST' })
     ),
   )
 
+export const reportMissed = createServerFn({ method: 'POST' })
+  .validator(s.missedInputSchema)
+  .handler(({ data }) =>
+    attempt(() =>
+      backend.startGoal(requireToken(), {
+        request_id: data.requestId,
+        intent: 'HABIT_REVIEW',
+        outcome: 'missed',
+        local_day: data.day,
+        calendar_known: false,
+        message: data.message,
+      }),
+    ),
+  )
+
 export const decide = createServerFn({ method: 'POST' })
   .validator(s.decisionInputSchema)
   .handler(({ data }) =>

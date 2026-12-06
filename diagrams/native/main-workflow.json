@@ -301,6 +301,12 @@
     },
     {
       "source": "ReviewAndAdjustNode",
+      "target": "ReviewAndAdjustNode",
+      "data": "review",
+      "conditional": true
+    },
+    {
+      "source": "ReviewAndAdjustNode",
       "target": "ScheduleContextNode",
       "data": "context",
       "conditional": true

@@ -83,6 +83,36 @@ describe('toGame', () => {
     expect(result.records).toMatchObject([{ title: 'a 행동', day: '2026-11-29' }])
   })
 
+  it('하지 못한 날의 회고는 대화와 추천 조정을 함께 옮긴다', () => {
+    const review = (extra: object) =>
+      game({
+        habit: { id: 'habit', title: '걷기', minutes: 5 },
+        plans: [plan('a', '2026-11-28')],
+        request: { local_day: '2026-11-28' },
+        run: {
+          thread_id: 't',
+          status: 'WAITING',
+          interrupts: [
+            {
+              interrupt_id: 'i',
+              kind: 'review',
+              actions: ['reply', 'replan', 'record', 'rest'],
+              review: { summary: '기운이 없었군요.', ...extra },
+            },
+          ],
+        },
+      }).stage
+    const talk = [{ role: 'user', text: '기운이 없었어요' }]
+    expect(review({ barrier: 'energy', suggestion: 'shrink', talk })).toMatchObject({
+      kind: 'review',
+      day: '2026-11-28',
+      last: { title: 'a 행동', minutes: 3 },
+      missed: { suggestion: 'shrink', talk },
+    })
+    // 완료한 뒤의 회고에는 대화가 없다.
+    expect(review({})).toMatchObject({ kind: 'review', missed: null })
+  })
+
   it('세계 진행도를 계산하지 않고 백엔드 값 그대로 옮긴다', () => {
     const { world } = game({
       earth: {

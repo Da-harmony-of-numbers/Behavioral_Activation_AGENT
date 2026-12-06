@@ -12,12 +12,13 @@ import { completeQuest } from '@/features/game/game.functions'
 import type { Game, StageOf } from '@/features/game/schemas'
 import { useCommand } from '@/features/game/use-command'
 import { addDays, dayLabel, localDay } from '@/lib/time'
+import { CUES } from './cues'
+import { MissedReport } from './missed-stages'
 import { QuestCard } from './quest-card'
 import { useDecision } from './use-decision'
 
 type Clock = Pick<Game, 'today' | 'timezone'>
 
-const CUES = ['아침에 일어나서', '점심을 먹고 나서', '집에 돌아와서', '잠들기 전', '편한 때']
 /** 생활 리듬과 같은 순간을 뜻하는 계기는 한 번만 보여준다. */
 const SAME_MOMENT: Record<string, string> = { '일어난 뒤': '아침에 일어나서' }
 
@@ -163,6 +164,8 @@ export function ActiveStage({ stage, ...clock }: { stage: StageOf<'active'> } & 
         {complete.pending ? '기록하고 있어요' : early ? '미리 해봤어요' : '해봤어요'}
       </Button>
       <p className="text-center text-sm text-ink-soft">아직이라면 그대로 두어도 괜찮아요.</p>
+      {/* 아직 오지 않은 날의 행동은 돌아볼 것이 없다. */}
+      {!early && <MissedReport day={day ?? clock.today} />}
     </>
   )
 }

@@ -4,6 +4,7 @@ import { gameQuery } from '@/features/game/game-query'
 import type { Game } from '@/features/game/schemas'
 import { ConditionsStage, SafetyStage, ScreeningStage } from './check-stages'
 import { IdleStage } from './idle-stage'
+import { MissedReviewStage } from './missed-stages'
 import {
   ActiveStage,
   ApprovalStage,
@@ -58,6 +59,15 @@ export function QuestStage({ game, sceneQuestion, editable }: QuestStageProps) {
     case 'approval':
       return <ApprovalStage key={stage.interruptId} stage={stage} {...clock} />
     case 'review':
+      if (stage.missed)
+        return (
+          <MissedReviewStage
+            key={stage.interruptId}
+            stage={stage}
+            missed={stage.missed}
+            {...clock}
+          />
+        )
       return <ReviewStage key={stage.interruptId} stage={stage} {...clock} />
   }
 }

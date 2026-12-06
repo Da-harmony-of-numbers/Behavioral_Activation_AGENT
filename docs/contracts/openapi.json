@@ -486,6 +486,7 @@
               "defer",
               "update",
               "replan",
+              "reply",
               "record",
               "rest",
               "reschedule",
@@ -1825,6 +1826,21 @@
             ],
             "title": "Mode",
             "type": "string"
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "enum": [
+                  "done",
+                  "missed"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outcome"
           },
           "profile": {
             "$ref": "#/components/schemas/GoalProfile"

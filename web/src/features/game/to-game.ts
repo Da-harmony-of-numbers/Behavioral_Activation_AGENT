@@ -53,12 +53,14 @@ function toStage(view: SessionView, today: string): Stage {
         const last = ws?.plans.find(
           (p) => day && p.mission_day === day && p.habit_id === ws.habit?.id && !p.retired_at,
         )?.steps[0]
+        const { talk, suggestion } = stop.review ?? {}
         return {
           kind: 'review',
           ...waiting,
           summary: stop.review?.summary ?? null,
           day,
           last: last ? { title: last.title, minutes: last.minutes } : null,
+          missed: talk && suggestion ? { talk, suggestion } : null,
         }
       }
       case 'conditions':

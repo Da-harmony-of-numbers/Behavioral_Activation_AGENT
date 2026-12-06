@@ -494,3 +494,107 @@ async def test_short_day_respects_availability_without_changing_repeat_duration(
         ),
     )
     assert pending(revisit)["draft"]["steps"][0]["minutes"] == 20
+
+
+async def missed_practice(client):
+    """Approve one habit practice for today and report that it didn't happen."""
+    day = req()["windows"][0]["start"][:10]
+    entry = {
+        "mode": "direct",
+        "area": "MIND_BODY_SPIRIT",
+        "value": "몸을 돌보고 싶어요",
+        "action": "점심 먹고 10분 걷기",
+    }
+    setup = await post(
+        client,
+        "start",
+        req(
+            intent="HABIT_SETUP", calendar_known=False, windows=[], local_day=day, habit_entry=entry
+        ),
+    )
+    draft = await post(client, "resume", decision(setup, "select", changes={"minutes": 10}))
+    saved = await post(client, "resume", decision(draft))
+    plan = saved["goal_workspace"]["run"]["result"]["plan"]
+    review = await post(
+        client,
+        "start",
+        req(
+            intent="HABIT_REVIEW",
+            outcome="missed",
+            local_day=day,
+            message="너무 피곤해서 못 했어요",
+        ),
+    )
+    return day, plan, review
+
+
+async def test_missed_practice_review_is_a_bounded_conversation(api):
+    app, client, creds = api
+    day, plan, review = await missed_practice(client)
+    heard = pending(review)
+    assert heard["kind"] == "review"
+    assert heard["actions"] == ["reply", "replan", "record", "rest"]
+    assert heard["review"]["barrier"] == "energy" and heard["review"]["suggestion"] == "shrink"
+    assert heard["review"]["talk"] == [{"role": "user", "text": "너무 피곤해서 못 했어요"}]
+
+    blank = await post(client, "resume", decision(review, "reply", changes={"message": "  "}))
+    assert pending(blank)["review"]["talk"] == heard["review"]["talk"]
+    second = await post(
+        client,
+        "resume",
+        decision(blank, "reply", changes={"message": "점심시간에 일정이 많았어요"}),
+    )
+    assert pending(second)["review"]["suggestion"] == "reschedule"
+    talk = pending(second)["review"]["talk"]
+    assert [t["role"] for t in talk] == ["user", "agent", "user"]
+    assert talk[1]["text"] == heard["review"]["summary"]
+    third = await post(
+        client, "resume", decision(second, "reply", changes={"message": "그래도 해보고 싶어요"})
+    )
+    assert "reply" not in pending(third)["actions"]
+
+    next_day = (datetime.fromisoformat(day) + timedelta(days=1)).date().isoformat()
+    smaller = await post(
+        client,
+        "resume",
+        decision(
+            third,
+            "replan",
+            changes={
+                "next_day": next_day,
+                "action": "신발 신고 현관 나가기",
+                "minutes": 2,
+                "smaller": True,
+            },
+        ),
+    )
+    draft = pending(smaller)["draft"]
+    assert draft["replaces_plan_id"] == plan["id"] and draft["repeat_of"] == plan["id"]
+    assert (
+        draft["mission_day"] == next_day and draft["steps"][0]["title"] == "신발 신고 현관 나가기"
+    )
+    approved = await post(client, "resume", decision(smaller))
+    plans = {p["id"]: p for p in approved["goal_workspace"]["plans"]}
+    assert plans[plan["id"]]["retired_at"] and not plans[draft["id"]]["retired_at"]
+    history = app.state.container.practice.habit_history(creds["session_id"], plan["habit_id"])
+    reflection = next(d for d in history if d["day"] == day)["reflections"][0]
+    assert reflection.startswith("[하지 못한 날] 너무 피곤해서 못 했어요")
+    assert "그래도 해보고 싶어요" in reflection
+
+
+async def test_missed_practice_review_can_end_without_replanning(api):
+    _, client, _ = api
+    _, plan, review = await missed_practice(client)
+    rested = await post(client, "resume", decision(review, "rest"))
+    assert rested["goal_workspace"]["run"]["status"] == "RESTING"
+    kept = next(p for p in rested["goal_workspace"]["plans"] if p["id"] == plan["id"])
+    assert not kept["retired_at"]
+
+
+async def test_missed_practice_reply_still_goes_through_safety(api):
+    _, client, _ = api
+    _, _, review = await missed_practice(client)
+    held = await post(
+        client, "resume", decision(review, "reply", changes={"message": "요즘은 죽고 싶어요"})
+    )
+    assert held["support_hold"]
