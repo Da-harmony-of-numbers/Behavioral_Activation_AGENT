@@ -21,7 +21,6 @@ export type RequestBody =
   | Schema['ChatRequest']
   | Schema['VisitRequest']
   | Schema['WeeklyRequest']
-  | Schema['AssessmentRequest']
   | Schema['GoalRequest']
   | Schema['GoalResumeRequest']
   | Schema['GoalCompletionRequest']
