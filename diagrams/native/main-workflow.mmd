@@ -1,0 +1,68 @@
+---
+config:
+  flowchart:
+    curve: linear
+---
+graph TD;
+	__start__([<p>__start__</p>]):::first
+	SafetyGuardNode(SafetyGuardNode)
+	ReadinessCheckNode(ReadinessCheckNode)
+	DetailRequestNode(DetailRequestNode)
+	DetailedPlanSubgraph(DetailedPlanSubgraph)
+	DetailDraftNode(DetailDraftNode)
+	StageRouterNode(StageRouterNode)
+	ScheduleContextNode(ScheduleContextNode)
+	HabitSetupNode(HabitSetupNode)
+	DailyMissionNode(DailyMissionNode)
+	ScheduleProposalNode(ScheduleProposalNode)
+	UserConfirmationNode(UserConfirmationNode)
+	PlanCommitNode(PlanCommitNode)
+	ReviewAndAdjustNode(ReviewAndAdjustNode)
+	__end__([<p>__end__</p>]):::last
+	DailyMissionNode -. &nbsp;schedule&nbsp; .-> ScheduleProposalNode;
+	DailyMissionNode -. &nbsp;end&nbsp; .-> __end__;
+	DetailDraftNode -. &nbsp;detail_input&nbsp; .-> DetailRequestNode;
+	DetailDraftNode -. &nbsp;confirm&nbsp; .-> UserConfirmationNode;
+	DetailRequestNode -. &nbsp;detail&nbsp; .-> DetailedPlanSubgraph;
+	DetailRequestNode -. &nbsp;stage&nbsp; .-> StageRouterNode;
+	DetailRequestNode -. &nbsp;end&nbsp; .-> __end__;
+	DetailedPlanSubgraph --> DetailDraftNode;
+	HabitSetupNode -. &nbsp;mission&nbsp; .-> DailyMissionNode;
+	HabitSetupNode -. &nbsp;end&nbsp; .-> __end__;
+	PlanCommitNode -. &nbsp;detail_input&nbsp; .-> DetailRequestNode;
+	PlanCommitNode -. &nbsp;schedule&nbsp; .-> ScheduleProposalNode;
+	PlanCommitNode -. &nbsp;end&nbsp; .-> __end__;
+	ReadinessCheckNode -. &nbsp;stage&nbsp; .-> StageRouterNode;
+	ReadinessCheckNode -. &nbsp;end&nbsp; .-> __end__;
+	ReviewAndAdjustNode -. &nbsp;mission&nbsp; .-> DailyMissionNode;
+	ReviewAndAdjustNode -. &nbsp;context&nbsp; .-> ScheduleContextNode;
+	ReviewAndAdjustNode -. &nbsp;end&nbsp; .-> __end__;
+	SafetyGuardNode -. &nbsp;readiness&nbsp; .-> ReadinessCheckNode;
+	SafetyGuardNode -. &nbsp;end&nbsp; .-> __end__;
+	ScheduleContextNode -. &nbsp;mission&nbsp; .-> DailyMissionNode;
+	ScheduleContextNode -. &nbsp;setup&nbsp; .-> HabitSetupNode;
+	ScheduleContextNode -. &nbsp;schedule&nbsp; .-> ScheduleProposalNode;
+	ScheduleContextNode -. &nbsp;end&nbsp; .-> __end__;
+	ScheduleProposalNode -. &nbsp;mission&nbsp; .-> DailyMissionNode;
+	ScheduleProposalNode -. &nbsp;context&nbsp; .-> ScheduleContextNode;
+	ScheduleProposalNode -. &nbsp;confirm&nbsp; .-> UserConfirmationNode;
+	ScheduleProposalNode -. &nbsp;end&nbsp; .-> __end__;
+	StageRouterNode -. &nbsp;mission&nbsp; .-> DailyMissionNode;
+	StageRouterNode -. &nbsp;detail_input&nbsp; .-> DetailRequestNode;
+	StageRouterNode -. &nbsp;setup&nbsp; .-> HabitSetupNode;
+	StageRouterNode -. &nbsp;review&nbsp; .-> ReviewAndAdjustNode;
+	StageRouterNode -. &nbsp;context&nbsp; .-> ScheduleContextNode;
+	StageRouterNode -. &nbsp;end&nbsp; .-> __end__;
+	UserConfirmationNode -. &nbsp;mission&nbsp; .-> DailyMissionNode;
+	UserConfirmationNode -. &nbsp;detail_input&nbsp; .-> DetailRequestNode;
+	UserConfirmationNode -. &nbsp;commit&nbsp; .-> PlanCommitNode;
+	UserConfirmationNode -. &nbsp;schedule&nbsp; .-> ScheduleProposalNode;
+	UserConfirmationNode -. &nbsp;end&nbsp; .-> __end__;
+	__start__ --> SafetyGuardNode;
+	DetailRequestNode -. &nbsp;detail_input&nbsp; .-> DetailRequestNode;
+	HabitSetupNode -. &nbsp;setup&nbsp; .-> HabitSetupNode;
+	ReadinessCheckNode -. &nbsp;readiness&nbsp; .-> ReadinessCheckNode;
+	ScheduleContextNode -. &nbsp;context&nbsp; .-> ScheduleContextNode;
+	classDef default fill:#f2f0ff,line-height:1.2
+	classDef first fill-opacity:0
+	classDef last fill:#bfb6fc

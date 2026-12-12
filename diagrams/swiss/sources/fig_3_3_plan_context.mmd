@@ -1,0 +1,14 @@
+flowchart TD
+    Request["요청: 선택한 가치와 목표"]
+    Tasks["요청: 과업과 우선순위 모드"]
+    Time["요청: 사용할 수 있는 시간대"]
+    Energy["현재 에너지: low / regular"] --> Read
+    Edit["선택한 단계와 어려웠던 점"] --> Read
+    Past["저장소: 같은 사용자의 해당 과업 완료 횟수"]
+    Read["ReadContext"]
+    Planner["Step Builder Agent"]
+    Request --> Read
+    Tasks --> Read
+    Time --> Read
+    Past --> Read
+    Read -->|하나의 계획 입력| Planner

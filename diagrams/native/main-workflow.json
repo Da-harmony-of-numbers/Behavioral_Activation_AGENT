@@ -1,0 +1,451 @@
+{
+  "nodes": [
+    {
+      "id": "__start__",
+      "type": "runnable",
+      "data": {
+        "id": [
+          "langgraph",
+          "_internal",
+          "_runnable",
+          "RunnableCallable"
+        ],
+        "name": "__start__"
+      }
+    },
+    {
+      "id": "SafetyGuardNode",
+      "type": "runnable",
+      "data": {
+        "id": [
+          "langgraph",
+          "_internal",
+          "_runnable",
+          "RunnableCallable"
+        ],
+        "name": "SafetyGuardNode"
+      }
+    },
+    {
+      "id": "ReadinessCheckNode",
+      "type": "runnable",
+      "data": {
+        "id": [
+          "langgraph",
+          "_internal",
+          "_runnable",
+          "RunnableCallable"
+        ],
+        "name": "ReadinessCheckNode"
+      }
+    },
+    {
+      "id": "DetailRequestNode",
+      "type": "runnable",
+      "data": {
+        "id": [
+          "langgraph",
+          "_internal",
+          "_runnable",
+          "RunnableCallable"
+        ],
+        "name": "DetailRequestNode"
+      }
+    },
+    {
+      "id": "DetailedPlanSubgraph",
+      "type": "runnable",
+      "data": {
+        "id": [
+          "langgraph",
+          "graph",
+          "state",
+          "CompiledStateGraph"
+        ],
+        "name": "DetailedPlanSubgraph"
+      }
+    },
+    {
+      "id": "DetailDraftNode",
+      "type": "runnable",
+      "data": {
+        "id": [
+          "langgraph",
+          "_internal",
+          "_runnable",
+          "RunnableCallable"
+        ],
+        "name": "DetailDraftNode"
+      }
+    },
+    {
+      "id": "StageRouterNode",
+      "type": "runnable",
+      "data": {
+        "id": [
+          "langgraph",
+          "_internal",
+          "_runnable",
+          "RunnableCallable"
+        ],
+        "name": "StageRouterNode"
+      }
+    },
+    {
+      "id": "ScheduleContextNode",
+      "type": "runnable",
+      "data": {
+        "id": [
+          "langgraph",
+          "_internal",
+          "_runnable",
+          "RunnableCallable"
+        ],
+        "name": "ScheduleContextNode"
+      }
+    },
+    {
+      "id": "HabitSetupNode",
+      "type": "runnable",
+      "data": {
+        "id": [
+          "langgraph",
+          "_internal",
+          "_runnable",
+          "RunnableCallable"
+        ],
+        "name": "HabitSetupNode"
+      }
+    },
+    {
+      "id": "DailyMissionNode",
+      "type": "runnable",
+      "data": {
+        "id": [
+          "langgraph",
+          "_internal",
+          "_runnable",
+          "RunnableCallable"
+        ],
+        "name": "DailyMissionNode"
+      }
+    },
+    {
+      "id": "ScheduleProposalNode",
+      "type": "runnable",
+      "data": {
+        "id": [
+          "langgraph",
+          "_internal",
+          "_runnable",
+          "RunnableCallable"
+        ],
+        "name": "ScheduleProposalNode"
+      }
+    },
+    {
+      "id": "UserConfirmationNode",
+      "type": "runnable",
+      "data": {
+        "id": [
+          "langgraph",
+          "_internal",
+          "_runnable",
+          "RunnableCallable"
+        ],
+        "name": "UserConfirmationNode"
+      }
+    },
+    {
+      "id": "PlanCommitNode",
+      "type": "runnable",
+      "data": {
+        "id": [
+          "langgraph",
+          "_internal",
+          "_runnable",
+          "RunnableCallable"
+        ],
+        "name": "PlanCommitNode"
+      }
+    },
+    {
+      "id": "ReviewAndAdjustNode",
+      "type": "runnable",
+      "data": {
+        "id": [
+          "langgraph",
+          "_internal",
+          "_runnable",
+          "RunnableCallable"
+        ],
+        "name": "ReviewAndAdjustNode"
+      }
+    },
+    {
+      "id": "__end__"
+    }
+  ],
+  "edges": [
+    {
+      "source": "DailyMissionNode",
+      "target": "ScheduleProposalNode",
+      "data": "schedule",
+      "conditional": true
+    },
+    {
+      "source": "DailyMissionNode",
+      "target": "__end__",
+      "data": "end",
+      "conditional": true
+    },
+    {
+      "source": "DetailDraftNode",
+      "target": "DetailRequestNode",
+      "data": "detail_input",
+      "conditional": true
+    },
+    {
+      "source": "DetailDraftNode",
+      "target": "UserConfirmationNode",
+      "data": "confirm",
+      "conditional": true
+    },
+    {
+      "source": "DetailRequestNode",
+      "target": "DetailRequestNode",
+      "data": "detail_input",
+      "conditional": true
+    },
+    {
+      "source": "DetailRequestNode",
+      "target": "DetailedPlanSubgraph",
+      "data": "detail",
+      "conditional": true
+    },
+    {
+      "source": "DetailRequestNode",
+      "target": "StageRouterNode",
+      "data": "stage",
+      "conditional": true
+    },
+    {
+      "source": "DetailRequestNode",
+      "target": "__end__",
+      "data": "end",
+      "conditional": true
+    },
+    {
+      "source": "DetailedPlanSubgraph",
+      "target": "DetailDraftNode"
+    },
+    {
+      "source": "HabitSetupNode",
+      "target": "DailyMissionNode",
+      "data": "mission",
+      "conditional": true
+    },
+    {
+      "source": "HabitSetupNode",
+      "target": "HabitSetupNode",
+      "data": "setup",
+      "conditional": true
+    },
+    {
+      "source": "HabitSetupNode",
+      "target": "__end__",
+      "data": "end",
+      "conditional": true
+    },
+    {
+      "source": "PlanCommitNode",
+      "target": "DetailRequestNode",
+      "data": "detail_input",
+      "conditional": true
+    },
+    {
+      "source": "PlanCommitNode",
+      "target": "ScheduleProposalNode",
+      "data": "schedule",
+      "conditional": true
+    },
+    {
+      "source": "PlanCommitNode",
+      "target": "__end__",
+      "data": "end",
+      "conditional": true
+    },
+    {
+      "source": "ReadinessCheckNode",
+      "target": "ReadinessCheckNode",
+      "data": "readiness",
+      "conditional": true
+    },
+    {
+      "source": "ReadinessCheckNode",
+      "target": "StageRouterNode",
+      "data": "stage",
+      "conditional": true
+    },
+    {
+      "source": "ReadinessCheckNode",
+      "target": "__end__",
+      "data": "end",
+      "conditional": true
+    },
+    {
+      "source": "ReviewAndAdjustNode",
+      "target": "DailyMissionNode",
+      "data": "mission",
+      "conditional": true
+    },
+    {
+      "source": "ReviewAndAdjustNode",
+      "target": "ScheduleContextNode",
+      "data": "context",
+      "conditional": true
+    },
+    {
+      "source": "ReviewAndAdjustNode",
+      "target": "__end__",
+      "data": "end",
+      "conditional": true
+    },
+    {
+      "source": "SafetyGuardNode",
+      "target": "ReadinessCheckNode",
+      "data": "readiness",
+      "conditional": true
+    },
+    {
+      "source": "SafetyGuardNode",
+      "target": "__end__",
+      "data": "end",
+      "conditional": true
+    },
+    {
+      "source": "ScheduleContextNode",
+      "target": "DailyMissionNode",
+      "data": "mission",
+      "conditional": true
+    },
+    {
+      "source": "ScheduleContextNode",
+      "target": "HabitSetupNode",
+      "data": "setup",
+      "conditional": true
+    },
+    {
+      "source": "ScheduleContextNode",
+      "target": "ScheduleContextNode",
+      "data": "context",
+      "conditional": true
+    },
+    {
+      "source": "ScheduleContextNode",
+      "target": "ScheduleProposalNode",
+      "data": "schedule",
+      "conditional": true
+    },
+    {
+      "source": "ScheduleContextNode",
+      "target": "__end__",
+      "data": "end",
+      "conditional": true
+    },
+    {
+      "source": "ScheduleProposalNode",
+      "target": "DailyMissionNode",
+      "data": "mission",
+      "conditional": true
+    },
+    {
+      "source": "ScheduleProposalNode",
+      "target": "ScheduleContextNode",
+      "data": "context",
+      "conditional": true
+    },
+    {
+      "source": "ScheduleProposalNode",
+      "target": "UserConfirmationNode",
+      "data": "confirm",
+      "conditional": true
+    },
+    {
+      "source": "ScheduleProposalNode",
+      "target": "__end__",
+      "data": "end",
+      "conditional": true
+    },
+    {
+      "source": "StageRouterNode",
+      "target": "DailyMissionNode",
+      "data": "mission",
+      "conditional": true
+    },
+    {
+      "source": "StageRouterNode",
+      "target": "DetailRequestNode",
+      "data": "detail_input",
+      "conditional": true
+    },
+    {
+      "source": "StageRouterNode",
+      "target": "HabitSetupNode",
+      "data": "setup",
+      "conditional": true
+    },
+    {
+      "source": "StageRouterNode",
+      "target": "ReviewAndAdjustNode",
+      "data": "review",
+      "conditional": true
+    },
+    {
+      "source": "StageRouterNode",
+      "target": "ScheduleContextNode",
+      "data": "context",
+      "conditional": true
+    },
+    {
+      "source": "StageRouterNode",
+      "target": "__end__",
+      "data": "end",
+      "conditional": true
+    },
+    {
+      "source": "UserConfirmationNode",
+      "target": "DailyMissionNode",
+      "data": "mission",
+      "conditional": true
+    },
+    {
+      "source": "UserConfirmationNode",
+      "target": "DetailRequestNode",
+      "data": "detail_input",
+      "conditional": true
+    },
+    {
+      "source": "UserConfirmationNode",
+      "target": "PlanCommitNode",
+      "data": "commit",
+      "conditional": true
+    },
+    {
+      "source": "UserConfirmationNode",
+      "target": "ScheduleProposalNode",
+      "data": "schedule",
+      "conditional": true
+    },
+    {
+      "source": "UserConfirmationNode",
+      "target": "__end__",
+      "data": "end",
+      "conditional": true
+    },
+    {
+      "source": "__start__",
+      "target": "SafetyGuardNode"
+    }
+  ]
+}

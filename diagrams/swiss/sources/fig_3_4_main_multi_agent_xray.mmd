@@ -1,0 +1,25 @@
+flowchart TB
+    Ready["안전 확인과 사용자 상태"]
+    Help["외부 지원"]
+    Route["요청 분류"]
+    Habit["Habit Agent: 오늘의 행동"]
+    Schedule["Schedule Agent: 실천할 시간"]
+    History["습관 실천 이력"]
+    Context["ReadContext: 계획 자료 조회"]
+    Plan["Step Builder Agent: 행동과 완료 기준 제안"]
+    Check["ValidateAllocation: 일정 배치와 검증"]
+    Conditions["시간과 과업 다시 선택"]
+    Draft["부모 그래프: 초안 저장"]
+    Confirm["사용자 승인"]
+    Save["부모 그래프: 계획 확정"]
+
+    Ready --> Route
+    Ready -.-> Help
+    Route -->|오늘의 행동| Habit --> Schedule --> Confirm
+    History -.-> Habit
+    Route -->|전체 계획| Context
+    Confirm -->|할 일 나누기 또는 특정 단계 축소| Context
+    Context --> Plan --> Check
+    Check -->|배치 가능| Draft --> Confirm
+    Check -->|조건 보완| Conditions -->|수정| Context
+    Confirm -->|승인| Save

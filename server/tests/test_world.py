@@ -1,14 +1,15 @@
 from datetime import UTC, datetime, timedelta
 
-from goal_workflow import world
-from goal_workflow.store import SQLiteStore, encode
+from standalone import Standalone
+
+from app.core.helpers import encode
 
 
 def test_plaza_days_atomic_replay_backfill_and_isolation(tmp_path):
     path = tmp_path / "goals.db"
-    store = SQLiteStore(path)
+    store = Standalone(path)
     user = "plaza"
-    store.ensure(user)
+    store.planning.ensure_user(user)
     now = datetime.now(UTC)
     approved = (now - timedelta(minutes=10)).isoformat()
 
@@ -29,10 +30,10 @@ def test_plaza_days_atomic_replay_backfill_and_isolation(tmp_path):
         )
 
     def finish(plan, step, event):
-        store.complete(user, event, plan, 1, str(step), now.isoformat())
+        store.practice.complete(user, event, plan, 1, str(step), now.isoformat())
 
     def town():
-        return world.snapshot(store.db, user)
+        return store.plaza.snapshot(store.db, user)
 
     plan("work", "2026-11-20", 1, False)
     finish("work", 0, "task")
@@ -51,16 +52,16 @@ def test_plaza_days_atomic_replay_backfill_and_isolation(tmp_path):
         finish(ident, 0, ident)
         assert town()["stage"] == min(3, n)
         assert town()["practice_days"] == n
-    assert world.snapshot(store.db, "someone-else")["practice_days"] == 0
+    assert store.plaza.snapshot(store.db, "someone-else")["practice_days"] == 0
     # Simulate opening a DB made before the world tables existed.
     store.db.executescript("DROP TABLE world_origins; DROP TABLE world_practice_days")
     store.close()
-    store = SQLiteStore(path)
+    store = Standalone(path)
     restored = town()
     assert restored["stage"] == 3 and restored["practice_days"] == 4
     assert restored["voyage"] >= 2
     store.close()
-    store = SQLiteStore(path)
+    store = Standalone(path)
     assert town() == restored
     store.close()
 
@@ -68,7 +69,7 @@ def test_plaza_days_atomic_replay_backfill_and_isolation(tmp_path):
 async def test_plaza_departure_is_locked_then_recorded_once(tmp_path):
     import httpx
 
-    from app.config import Settings
+    from app.core.config import Settings
     from app.main import create_app
 
     app = create_app(Settings(data_dir=tmp_path))
@@ -89,8 +90,8 @@ async def test_plaza_departure_is_locked_then_recorded_once(tmp_path):
         assert locked.status_code == 409
         assert locked.json()["error"]["code"] == "DEPARTURE_LOCKED"
 
-        store = app.state.goals.store
-        with store.tx() as db:
+        goals = app.state.container.goals
+        with goals.tx() as db:
             for day in ["2026-11-20", "2026-11-22", "2026-11-25"]:
                 db.execute("INSERT INTO world_practice_days(user,day) VALUES(?,?)", (sid, day))
         opened = (await client.get("/api/state")).json()["goal_workspace"]["world"]
@@ -104,13 +105,24 @@ async def test_plaza_departure_is_locked_then_recorded_once(tmp_path):
         assert town["stage"] == 3
         assert town["change_id"] == opened["change_id"] + "-departed"
 
+        # A support hold blocks the departure, but a repeat of an applied request still replays.
+        app.state.container.support.enter_from_goal(sid)
+        held = await depart("held", "2026-11-27")
+        assert held.status_code == 409 and held.json()["error"]["code"] == "SUPPORT_HOLD"
+
         replay = await depart("go", "2026-11-26")
         assert replay.json()["operation"]["replayed"] is True
+        epoch = (await client.get("/api/state")).json()["goal_workspace"]["support_epoch"]
+        back = await client.post(
+            "/api/goals/support-return",
+            json={"request_id": "back", "support_epoch": epoch, "message": "다시 시작할게요"},
+        )
+        assert back.status_code == 200, back.text
         later = await depart("again", "2026-11-30")
         assert later.json()["goal_workspace"]["world"]["departed_on"] == "2026-11-26"
 
         assert (await client.delete("/api/session")).status_code == 204
-        left = store.db.execute(
+        left = goals.connection.execute(
             "SELECT COUNT(*) FROM world_departures WHERE user=?", (sid,)
         ).fetchone()[0]
         assert left == 0

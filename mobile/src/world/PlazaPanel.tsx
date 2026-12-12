@@ -14,6 +14,8 @@ import PlazaTouch from './PlazaTouch';
 import { Button } from '../components/ui';
 import type { World, Destination, Motion, Pick } from './types';
 
+import { landscape, type Earth } from './earthArt';
+const EarthCanvas = lazy(() => import('./EarthCanvas'));
 const Canvas = lazy(() => import('./PlazaCanvas'));
 class SceneBoundary extends Component<
   { children: ReactNode; onFailure: () => void },
@@ -32,15 +34,19 @@ class SceneBoundary extends Component<
 }
 export function PlazaPanel({
   world,
+  earth,
   active,
   reduceMotion,
+  actionInDock = false,
   seen,
   acknowledge,
   onPick,
 }: {
   world?: World | null;
+  earth?: Earth | null;
   active: boolean;
   reduceMotion: boolean;
+  actionInDock?: boolean;
   seen: string | null;
   acknowledge: (id: string) => void;
   onPick: (name: Destination) => void;
@@ -53,6 +59,9 @@ export function PlazaPanel({
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
   const [animation, setAnimation] = useState<Motion>(0);
+  const [animatedChange, setAnimatedChange] = useState('');
+  const change = earth ? 'earth-' + earth.number + '-' + earth.stage : world?.change_id;
+  const art = earth ? landscape(earth.number, earth.stage) : null;
   const lastPlayed = useRef('');
   const picker = useRef<Pick | null>(null);
   const [staticView, setStaticView] = useState(false);
@@ -79,7 +88,13 @@ export function PlazaPanel({
       motion.remove();
     };
   }, []);
-  const show = active && focused && foreground && !failed && !staticView;
+  const show =
+    active &&
+    focused &&
+    foreground &&
+    !failed &&
+    !staticView &&
+    (!earth || (!reduceMotion && osReduced === false));
   useEffect(() => {
     if (!show || ready) return;
     const timeout = setTimeout(() => setFailed(true), 12000);
@@ -95,16 +110,34 @@ export function PlazaPanel({
     return () => cancelAnimationFrame(frame);
   }, [show]);
   useEffect(() => {
-    if (!world || !focused || !foreground || !active || seen === null || osReduced === null) return;
-    if (seen === world.change_id || lastPlayed.current === world.change_id) return;
+    if (!change || !focused || !foreground || !active || seen === null || osReduced === null)
+      return;
+    if (seen === change || lastPlayed.current === change) return;
     if (show && !ready) return;
     const frame = requestAnimationFrame(() => {
-      lastPlayed.current = world.change_id;
-      if (motion && ready) setAnimation(world.departed_on ? 4 : world.stage);
-      acknowledge(world.change_id);
+      lastPlayed.current = change;
+      if (motion && ready) {
+        setAnimation(!earth && world?.departed_on ? 4 : (world?.stage ?? 0));
+        setAnimatedChange(change);
+      }
+      acknowledge(change);
     });
     return () => cancelAnimationFrame(frame);
-  }, [world, focused, foreground, active, seen, osReduced, show, ready, motion, acknowledge]);
+  }, [
+    change,
+    world?.stage,
+    world?.departed_on,
+    earth,
+    focused,
+    foreground,
+    active,
+    seen,
+    osReduced,
+    show,
+    ready,
+    motion,
+    acknowledge,
+  ]);
   const loaded = useCallback(() => setReady(true), []);
   const failure = useCallback(() => {
     setFailed(true);
@@ -113,29 +146,56 @@ export function PlazaPanel({
   const stage = world?.stage ?? 0;
   return (
     <View>
-      <View style={styles.frame}>
+      <View
+        style={[
+          styles.frame,
+          earth && {
+            backgroundColor: earth.number === 1 ? '#e8dfd1' : '#dfdbe3',
+            aspectRatio: 1.38,
+          },
+        ]}
+      >
         <Image
-          source={require('../../assets/world/reference-world.jpg')}
-          resizeMode="cover"
+          source={art?.art ?? require('../../assets/world/reference-world.jpg')}
+          resizeMode={earth ? 'contain' : 'cover'}
           style={[StyleSheet.absoluteFill, { width: '100%', height: '100%' }]}
           accessible={false}
         />
         {show && (
           <View
             pointerEvents="none"
-            testID={ready ? 'plaza-rendered' : 'plaza-loading'}
+            testID={
+              earth
+                ? ready
+                  ? 'earth-rendered'
+                  : 'earth-loading'
+                : ready
+                  ? 'plaza-rendered'
+                  : 'plaza-loading'
+            }
             style={StyleSheet.absoluteFill}
           >
             <SceneBoundary onFailure={failure}>
               <Suspense fallback={null}>
-                <Canvas
-                  stage={stage}
-                  animation={motion ? animation : 0}
-                  departed={!!world?.departed_on}
-                  picker={picker}
-                  onReady={loaded}
-                  onFailure={failure}
-                />
+                {earth ? (
+                  <EarthCanvas
+                    stage={earth.stage}
+                    landing={earth.number > 1}
+                    animate={motion && animatedChange === change}
+                    picker={picker}
+                    onReady={loaded}
+                    onFailure={failure}
+                  />
+                ) : (
+                  <Canvas
+                    stage={stage}
+                    animation={motion ? animation : 0}
+                    departed={!!world?.departed_on}
+                    picker={picker}
+                    onReady={loaded}
+                    onFailure={failure}
+                  />
+                )}
               </Suspense>
             </SceneBoundary>
           </View>
@@ -146,38 +206,61 @@ export function PlazaPanel({
             if (ready && show) {
               const target = picker.current?.(x, y);
               if (target) onPick(target);
-            }
+            } else if (earth) onPick('house');
           }}
         />
         <View pointerEvents="none" style={styles.tag}>
           <Text style={styles.eyebrow}>
-            세계 {String(world?.voyage ?? 1).padStart(2, '0')}
-            {world?.departed_on ? ' · 출발 준비 중' : ''}
+            {earth ? (earth.number === 1 ? '원시 지구' : '다음 행성') : '세계'}{' '}
+            {String(earth?.number ?? world?.voyage ?? 1).padStart(2, '0')}
+            {!earth && world?.departed_on ? ' · 출발 준비 중' : ''}
           </Text>
-          <Text style={styles.name}>불빛이 연결된 도시</Text>
+          <Text style={styles.name}>{art?.name ?? '불빛이 연결된 도시'}</Text>
         </View>
+        {!failed && (!earth || (!reduceMotion && osReduced === false)) && (
+          <View style={styles.sceneControl}>
+            <Button
+              inline
+              size="sm"
+              variant="inverse"
+              label={staticView ? '3D 보기' : '정지 화면'}
+              onPress={() => setStaticView((v) => !v)}
+            />
+          </View>
+        )}
         <View pointerEvents="none" style={styles.day}>
-          <Text style={styles.count}>실천 {world?.practice_days ?? 0}일</Text>
+          <Text style={styles.count}>
+            실천 {earth?.practice_days ?? world?.practice_days ?? 0}일
+          </Text>
         </View>
       </View>
-      <View style={styles.controls}>
-        <Button inline variant="ghost" label="광장의 집" onPress={() => onPick('house')} />
-        <Button inline variant="ghost" label="전체 일정 보기" onPress={() => onPick('stop')} />
-        {stage >= 1 && (
-          <Button inline variant="ghost" label="고양이 보기" onPress={() => onPick('cat')} />
-        )}
-        {stage >= 3 && (
-          <Button inline variant="ghost" label="다음 여정 표지" onPress={() => onPick('marker')} />
-        )}
-        {!failed && (
+      {!actionInDock && (
+        <View style={styles.controls}>
           <Button
             inline
             variant="ghost"
-            label={staticView ? '3D 보기' : '정지 화면'}
-            onPress={() => setStaticView((v) => !v)}
+            label={earth ? '오늘의 행동' : '광장의 집'}
+            onPress={() => onPick('house')}
           />
-        )}
-      </View>
+          <Button inline variant="ghost" label="전체 일정 보기" onPress={() => onPick('stop')} />
+          {(earth ? !!earth.companion_day && earth.number === 1 : stage >= 1) && (
+            <Button
+              inline
+              variant="ghost"
+              label={earth ? '탐사 동료 보기' : '고양이 보기'}
+              onPress={() => onPick('cat')}
+            />
+          )}
+          {!earth && stage >= 3 && (
+            <Button
+              inline
+              variant="ghost"
+              label="다음 여정 표지"
+              onPress={() => onPick('marker')}
+            />
+          )}
+        </View>
+      )}
     </View>
   );
 }
@@ -211,5 +294,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 9,
   },
   count: { fontSize: 13, color: '#31493c' },
+  sceneControl: { position: 'absolute', left: 12, bottom: 8 },
   controls: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap' },
 });

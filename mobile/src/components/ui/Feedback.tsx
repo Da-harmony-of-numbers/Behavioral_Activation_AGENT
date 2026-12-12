@@ -11,6 +11,7 @@ import {
   ActivityIndicator,
   Animated,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -199,7 +200,9 @@ export function Sheet({
         >
           <View style={styles.handle} />
           <View style={[ui.between, { marginBottom: space.lg }]}>
-            <Text style={[ui.heading, { flex: 1 }]}>{title}</Text>
+            <Text accessibilityRole="header" style={[ui.heading, { flex: 1 }]}>
+              {title}
+            </Text>
             <IconButton name="close" label="닫기" onPress={onClose} />
           </View>
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: space.md }}>
@@ -294,8 +297,16 @@ export function Skeleton({
     }
     const loop = Animated.loop(
       Animated.sequence([
-        Animated.timing(opacity, { toValue: 0.45, duration: 900, useNativeDriver: false }),
-        Animated.timing(opacity, { toValue: 1, duration: 900, useNativeDriver: false }),
+        Animated.timing(opacity, {
+          toValue: 0.45,
+          duration: 900,
+          useNativeDriver: Platform.OS !== 'web',
+        }),
+        Animated.timing(opacity, {
+          toValue: 1,
+          duration: 900,
+          useNativeDriver: Platform.OS !== 'web',
+        }),
       ]),
     );
     loop.start();

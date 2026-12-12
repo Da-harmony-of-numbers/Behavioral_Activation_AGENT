@@ -27,6 +27,7 @@ export type RequestBody =
   | Schema['GoalCompletionRequest']
   | Schema['GoalExperienceRequest']
   | Schema['GoalCalendarRequest']
+  | Schema['EarthRequest']
   | Schema['GoalDepartureRequest']
   | Schema['SupportReturnRequest'];
 

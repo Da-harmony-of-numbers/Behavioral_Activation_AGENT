@@ -1,0 +1,26 @@
+flowchart TB
+Profile["프로필과 가치 입력"]:::gate
+    Check["우울 증상과 현재 안전 확인"]:::gate
+    Help["지원 안내"]:::support
+    Habit["첫 목표와 오늘의 행동"]:::agent
+    Small["첫 행동만 더 작게"]:::gate
+    Detail["할 일 나누기 또는 특정 단계 줄이기"]:::gate
+    Approve["행동과 시간 승인"]:::gate
+    Done["첫 행동 완료: 오늘의 실천"]:::code
+    Next["다음 실천 또는 휴식"]:::gate
+    World["조건 달성: 이동 또는 머물기"]:::gate
+    Profile --> Check --> Habit
+    Check -.-> Help
+    Habit --> Approve
+    Habit --> Small --> Approve
+    Habit --> Detail --> Approve
+    Approve --> Done --> Next
+    Done --> World --> Next
+
+classDef code fill:#ffffff,stroke:#2584a0,color:#111111,stroke-width:2px
+classDef agent fill:#ffffff,stroke:#8666bd,color:#111111,stroke-width:2px
+classDef gate fill:#fff,stroke:#c78a1c,color:#111,stroke-width:2px
+classDef support fill:#fff,stroke:#bd5c70,color:#111,stroke-width:2px,stroke-dasharray:6 4
+classDef record fill:#fff,stroke:#73828a,color:#111,stroke-width:2px
+classDef future fill:#fff,stroke:#73828a,color:#111,stroke-width:2px,stroke-dasharray:6 4
+classDef terminal fill:#171717,stroke:#171717,color:#fff,stroke-width:2px

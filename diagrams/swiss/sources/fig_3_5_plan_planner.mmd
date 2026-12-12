@@ -1,0 +1,14 @@
+flowchart TD
+    Request["Main Workflow: 전체 과업을 단계별로 계획"]
+    subgraph PLAN["선택적 PLAN 서브그래프"]
+        Read["ReadContext: 입력 자료 정리"]
+        Planner["Step Builder Agent: 관찰 가능한 행동과 완료 기준"]
+        Check["ValidateAllocation: 첫 행동 상한과 일정 배치 검증"]
+        Read --> Planner --> Check
+    end
+    Request --> Read
+    Check -->|검증 통과| Approval["Main Workflow: 초안 저장 및 사용자 승인"]
+    Approval -->|선택한 단계만 다시 나누기| Read
+    Approval -->|승인| Practice["최소 행동 완료: 오늘의 실천 기록"]
+    Practice -->|전체 계획의 모든 단계 완료| Complete["원래 과업 완료"]
+    Check -->|조건 보완| Revise["Main Workflow: 조건 수정 또는 휴식"]

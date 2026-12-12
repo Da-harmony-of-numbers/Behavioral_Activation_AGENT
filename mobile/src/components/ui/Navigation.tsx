@@ -10,6 +10,7 @@ export function TopBar({
   title,
   subtitle,
   brand = false,
+  identity,
   back = false,
   onBack,
   actions,
@@ -19,6 +20,7 @@ export function TopBar({
   title: string;
   subtitle?: string;
   brand?: boolean;
+  identity?: ReactNode;
   back?: boolean;
   onBack?: () => void;
   actions?: ReactNode;
@@ -29,9 +31,11 @@ export function TopBar({
     <View style={styles.bar}>
       {back && onBack && <IconButton name="back" label="뒤로" onPress={onBack} />}
       <View style={{ flex: 1, gap: 2, justifyContent: 'center' }}>
-        <Text style={brand ? ui.title : ui.heading} numberOfLines={1}>
-          {title}
-        </Text>
+        {identity ?? (
+          <Text accessibilityRole="header" style={brand ? ui.title : ui.heading}>
+            {title}
+          </Text>
+        )}
         {subtitle &&
           (onSubtitlePress ? (
             <Pressable

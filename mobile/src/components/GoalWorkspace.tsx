@@ -1,4 +1,6 @@
 import { router } from 'expo-router';
+import { EarthReview } from '../world/EarthReview';
+import { ReadinessCard } from './ReadinessCard';
 import { ClockPicker } from './ClockPicker';
 import { CalendarImport } from './CalendarImport';
 import { firstDayContext } from '../state/schedule';
@@ -32,6 +34,7 @@ export function GoalWorkspace({ agendaOnly = false }: { agendaOnly?: boolean } =
   const workspace = state?.goal_workspace;
   const waiting = workspace?.run?.interrupts[0];
   const profile = settings.value_profile;
+  const [showWorldReview, setShowWorldReview] = useState(false);
   const [newHabit, setNewHabit] = useState(false);
   const [scheduleTime, setScheduleTime] = useState('');
   const reviewPlan = workspace?.plans?.find(
@@ -245,7 +248,7 @@ export function GoalWorkspace({ agendaOnly = false }: { agendaOnly?: boolean } =
             : action === 'revise'
               ? (() => {
                   const c = context(new Date());
-                  return { tasks: c.tasks, windows: c.windows, mode: c.mode };
+                  return { tasks: c.tasks, windows: c.windows, mode: c.mode, energy: c.energy };
                 })()
               : {});
       return await goalResume({
@@ -268,6 +271,16 @@ export function GoalWorkspace({ agendaOnly = false }: { agendaOnly?: boolean } =
     plan.steps.map((step) => (
       <View key={step.id} style={{ gap: 4 }}>
         <Text style={ui.subheading}>{step.title}</Text>
+        {step.is_mva && <Text style={ui.caption}>여기까지 하면 오늘의 실천을 마쳐요.</Text>}
+        {step.completion_criteria && <Text style={ui.body}>{step.completion_criteria}</Text>}
+        {waiting?.draft?.id === plan.id && waiting.actions.includes('shrink_step') && (
+          <Button
+            label={`${step.title} · 이 단계만 더 작게`}
+            variant="secondary"
+            disabled={unavailable}
+            onPress={() => decide('shrink_step', undefined, { source_step_id: step.id })}
+          />
+        )}
         <Text style={ui.body}>
           {step.start
             ? new Date(step.start).toLocaleTimeString([], {
@@ -288,6 +301,49 @@ export function GoalWorkspace({ agendaOnly = false }: { agendaOnly?: boolean } =
         </Card>
       </Page>
     );
+  if (
+    waiting?.reason &&
+    ['SCREENING_REQUIRED', 'CURRENT_SAFETY', 'CARE_OFFER'].includes(waiting.reason)
+  ) {
+    return (
+      <Page title="상태 확인">
+        <ReadinessCard
+          key={waiting.interrupt_id}
+          waiting={waiting}
+          decide={(action) => decide(action, undefined, {})}
+        />
+      </Page>
+    );
+  }
+  if (
+    !agendaOnly &&
+    mode === 'api' &&
+    workspace &&
+    !workspace.readiness_complete &&
+    !waiting &&
+    profile?.status === 'VALUE_CONFIRMED'
+  ) {
+    return (
+      <Page title="첫 목표 준비">
+        <Card>
+          <Text style={ui.body}>첫 목표를 정하기 전에 최근 기분과 지금의 안전을 확인해요.</Text>
+          <Button
+            label="상태 확인하기"
+            disabled={!!unavailable}
+            onPress={() =>
+              void goalStart({
+                request_id: Crypto.randomUUID(),
+                intent: 'HABIT_CHECK',
+                mode: 'general',
+                message: '',
+                ...firstDayContext(profile, localDay(selectedDay)),
+              })
+            }
+          />
+        </Card>
+      </Page>
+    );
+  }
   const entering = profile?.status === 'VALUE_CONFIRMED' && (!workspace?.habit || newHabit);
   return (
     <Page title={agendaOnly ? '전체 일정' : '오늘의 미션'} back={agendaOnly}>
@@ -312,6 +368,30 @@ export function GoalWorkspace({ agendaOnly = false }: { agendaOnly?: boolean } =
               <Text style={ui.body}>목표와 일정을 직접 계획하려면 서버에 연결해 주세요.</Text>
               <Button label="서버에 연결하기" onPress={() => void setMode('api')} />
             </Card>
+          )}
+          {!!workspace?.next_step && (
+            <Card>
+              <Text style={ui.subheading}>다음에 할 행동</Text>
+              <Text style={ui.body}>
+                {workspace.next_step.step.title} · {workspace.next_step.step.minutes}분
+              </Text>
+            </Card>
+          )}
+          {!!workspace?.earth && !!workspace.plans?.length && (
+            <>
+              <Button
+                label={
+                  showWorldReview
+                    ? '세계 실천 기록 닫기'
+                    : workspace.earth.departure_ready
+                      ? '열린 세계와 이동 조건 보기'
+                      : '세계 실천 기록 보기'
+                }
+                variant="secondary"
+                onPress={() => setShowWorldReview(!showWorldReview)}
+              />
+              {showWorldReview && <EarthReview earth={workspace.earth} growth />}
+            </>
           )}
           {!!workspace?.habit && (
             <Text style={ui.subheading}>나의 습관 · {workspace.habit.title}</Text>
@@ -601,6 +681,7 @@ export function GoalWorkspace({ agendaOnly = false }: { agendaOnly?: boolean } =
                   .filter(
                     (a) =>
                       a !== 'select' &&
+                      a !== 'shrink_step' &&
                       !(waiting.kind === 'review' && reviewPlan) &&
                       !(a === 'reschedule' && waiting.draft?.cue != null),
                   )
@@ -612,6 +693,9 @@ export function GoalWorkspace({ agendaOnly = false }: { agendaOnly?: boolean } =
                       label={
                         (
                           {
+                            detail: '전체를 단계별로 계획하기',
+                            first_step: '첫 행동으로 돌아가기',
+                            minimum: '이 과업의 첫 행동만 정하기',
                             approve: '이 계획으로 정하기',
                             revise: '입력한 조건으로 수정',
                             reschedule: '입력한 시간대로 변경',
@@ -746,6 +830,8 @@ export function GoalWorkspace({ agendaOnly = false }: { agendaOnly?: boolean } =
                 step.start ? clock(step.start) : plan.cue || '편한 때',
                 step.minutes + '분',
                 done ? '완료' : '예정',
+                ...(step.is_mva ? ['오늘의 최소 실천'] : []),
+                ...(step.completion_criteria ? [step.completion_criteria] : []),
               ].join(' · ')}
             >
               <ActionRow>

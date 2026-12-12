@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Image, KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { space, useLayout } from '../design';
+import { palette, space, useLayout } from '../design';
 import { useSession } from '../state/SessionProvider';
 import { colors } from '../theme';
 import { Alert, Breadcrumbs, Button, IconButton, Skeleton, Spinner, Tooltip, TopBar } from './ui';
@@ -13,12 +13,14 @@ export function Page({
   home = false,
   bottom,
   breadcrumbs,
+  brandHeader = false,
 }: {
   children: ReactNode;
   title?: string;
   back?: boolean;
   home?: boolean;
   bottom?: ReactNode;
+  brandHeader?: boolean;
   breadcrumbs?: { label: string; onPress?: () => void }[];
 }) {
   const {
@@ -42,10 +44,19 @@ export function Page({
       : mode === 'preview'
         ? '예시 모드로 둘러보는 중이에요'
         : '앱에서 기록 중이에요';
+  const wordmark = (
+    <Image
+      accessible
+      accessibilityLabel="Activator"
+      source={require('../../assets/world/activator.png')}
+      resizeMode="contain"
+      style={{ width: 152, maxWidth: '100%', height: 30, alignSelf: 'flex-start' }}
+    />
+  );
   return (
     <SafeAreaView
       edges={back ? ['top', 'bottom', 'left', 'right'] : ['top', 'left', 'right']}
-      style={{ flex: 1, backgroundColor: mode === 'api' ? '#F5F2E9' : colors.background }}
+      style={{ flex: 1, backgroundColor: mode === 'api' ? palette.canvas : colors.background }}
     >
       <KeyboardAvoidingView
         style={{ flex: 1 }}
@@ -61,16 +72,9 @@ export function Page({
           }}
         >
           <View style={{ width: '100%', maxWidth, alignSelf: 'center', gap: space.xl }}>
-            {mode === 'api' && (
-              <Image
-                accessibilityLabel="Activator"
-                accessible
-                source={require('../../assets/world/activator.png')}
-                resizeMode="contain"
-                style={{ width: 177, height: 32, marginTop: 6 }}
-              />
-            )}
+            {mode === 'api' && !brandHeader && wordmark}
             <TopBar
+              identity={brandHeader && mode === 'api' ? wordmark : undefined}
               brand={home}
               title={title ?? (home ? settings.pet_name : '한 걸음')}
               subtitle={home ? connection : undefined}

@@ -117,7 +117,9 @@ export function ValueOnboarding() {
       {!!error && <Alert tone="error" message={error} />}
       {ready && draft.step === 0 && (
         <>
-          <Text style={ui.title}>어떻게 불러드릴까요?</Text>
+          <Text accessibilityRole="header" style={ui.title}>
+            어떻게 불러드릴까요?
+          </Text>
           <TextField
             label="이름 또는 별명"
             helper="대화할 때 쓸 이름이에요. 비워 둬도 괜찮아요."
@@ -193,7 +195,9 @@ export function ValueOnboarding() {
       )}
       {ready && draft.step === 3 && (
         <>
-          <Text style={ui.title}>오늘 일정에서 언제 시간을 낼 수 있나요?</Text>
+          <Text accessibilityRole="header" style={ui.title}>
+            오늘 일정에서 언제 시간을 낼 수 있나요?
+          </Text>
           <Text style={ui.body}>
             {day} · 정해진 약속과 마감할 일을 구분해요. 나중에 입력해도 괜찮아요.
           </Text>
@@ -282,7 +286,7 @@ export function ValueOnboarding() {
       )}
       {ready && draft.step === 1 && (
         <>
-          <Text style={ui.title}>
+          <Text accessibilityRole="header" style={ui.title}>
             {name ? name + '님, ' : ''}요즘 조금 더 챙기고 싶은 일상의 한 부분은 무엇인가요?
           </Text>
           <RadioGroup
@@ -306,7 +310,7 @@ export function ValueOnboarding() {
       )}
       {ready && draft.step === 2 && area && (
         <>
-          <Text style={ui.title}>
+          <Text accessibilityRole="header" style={ui.title}>
             {name ? name + '님, ' : ''}
             {area.question}
           </Text>
@@ -316,7 +320,8 @@ export function ValueOnboarding() {
           {area.values.map((value) => (
             <Button
               key={value}
-              variant={draft.value === value ? 'primary' : 'secondary'}
+              selected={draft.value === value}
+              variant="secondary"
               label={value}
               onPress={() => {
                 setWriting(false);

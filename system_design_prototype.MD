@@ -1,4 +1,4 @@
-> 이전 버전 설계·구현 기록입니다. 현재 기준은 `docs/architecture/goal-workflow-integration.md`와 `server/goal_workflow/`입니다.
+> 이전 버전 설계·구현 기록입니다. 현재 기준은 `docs/architecture/goal-workflow-integration.md`와 `server/app/domains/workflow/`입니다.
 
 # 행동활성화 지원 에이전틱 시스템 — 프로토타입 설계
 
