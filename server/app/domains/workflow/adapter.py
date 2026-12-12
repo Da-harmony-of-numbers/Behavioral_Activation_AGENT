@@ -3,7 +3,6 @@ from app.domains.planning.schemas import Window
 from app.domains.planning.service import PlanningService
 from app.domains.practice.service import PracticeService
 from app.domains.support.service import SupportService
-from app.domains.wellbeing.service import WellbeingService
 
 from .threads import ThreadService
 
@@ -15,13 +14,11 @@ class ServiceGoalRecords:
         self,
         threads: ThreadService,
         support: SupportService,
-        wellbeing: WellbeingService,
         planning: PlanningService,
         practice: PracticeService,
     ):
         self.threads = threads
         self.support = support
-        self.wellbeing = wellbeing
         self.planning = planning
         self.practice = practice
 
@@ -39,12 +36,6 @@ class ServiceGoalRecords:
 
     def enter_support(self, user: str) -> None:
         self.support.enter_from_goal(user)
-
-    def readiness_status(self, user: str) -> str:
-        return self.wellbeing.readiness_status(user)
-
-    def confirm_readiness(self, user: str, status: str) -> bool:
-        return self.wellbeing.confirm_readiness(user, status)
 
     def habit(self, user: str) -> dict | None:
         return self.planning.habit(user)

@@ -8,7 +8,7 @@ from app.domains.notification.schemas import NotificationView
 from app.domains.planning.schemas import GoalPlan, Window
 from app.domains.practice.schemas import GoalCompletion, GoalReward, NextStep
 from app.domains.session.schemas import OnboardingStep, Preferences
-from app.domains.wellbeing.schemas import AssessmentView, CheckinView
+from app.domains.wellbeing.schemas import CheckinView
 from app.domains.workflow.schemas import GoalRequest, GoalRun, MessageView, Topic
 from app.domains.world.schemas import EarthWorld, PlazaWorld
 
@@ -20,13 +20,11 @@ class OperationReceipt(StrictModel):
 
 
 class ExperienceView(StrictModel):
-    assessments: list[AssessmentView] = Field(default_factory=list)
     barrier_plan_id: str | None = Field(None)
     checkins: list[CheckinView] = Field(default_factory=list)
     conversations: list[MessageView] = Field(default_factory=list)
     days_away: int = Field(0)
     notifications: list[NotificationView] = Field(default_factory=list)
-    phq9_due: bool = Field(True)
     resting: bool = Field(False)
     settings: Preferences = Field(default_factory=lambda: Preferences())
     skip_count: int = Field(0)
@@ -34,7 +32,6 @@ class ExperienceView(StrictModel):
 
 
 class GoalWorkspace(Model):
-    readiness_complete: bool | None = None
     onboarding_step: OnboardingStep | None = None
     next_step: NextStep | None = None
     earth: EarthWorld | None = None

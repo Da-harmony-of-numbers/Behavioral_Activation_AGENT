@@ -39,11 +39,13 @@ from app.domains.support.safety import (
     APP_AVAILABLE_ON_HOLD,
     APP_KEPT_WITH_HOLD,
     GOAL_AVAILABLE_ON_HOLD,
+    explicit_goal_support_reason,
+    explicit_support_reason,
     goal_support_reason,
     safety_reason,
 )
 from app.domains.support.service import SupportService
-from app.domains.wellbeing.repository import ReadinessRepository, WellbeingRepository
+from app.domains.wellbeing.repository import WellbeingRepository
 from app.domains.wellbeing.service import WellbeingService
 from app.domains.workflow.adapter import ServiceGoalRecords
 from app.domains.workflow.engine.providers import DemoRoles, RoleProvider
@@ -69,9 +71,9 @@ class Container:
     ):
         self.database = database
         self.goals = goals
-        # 돌봄 확인을 끄면 입력을 보고 지원 모드에 들어가지 않는다.
-        support_reason = safety_reason if care_checks else _never
-        goal_reason = goal_support_reason if care_checks else _never
+        # care_checks를 끄면 명시적 도움 요청만 처리하고 텍스트 입력으로는 지원 모드에 들어가지 않는다.
+        support_reason = safety_reason if care_checks else explicit_support_reason
+        goal_reason = goal_support_reason if care_checks else explicit_goal_support_reason
         notifications = NotificationRepository()
         support_reviews = SupportRepository()
 
@@ -88,12 +90,8 @@ class Container:
         )
         self.wellbeing = WellbeingService(
             database,
-            goals,
             WellbeingRepository(),
-            ReadinessRepository(),
             self.sessions,
-            self.support,
-            care_checks=care_checks,
         )
         self.activity = ActivityService(database, ActivityRepository(), self.sessions, self.outbox)
         self.notifications = NotificationService(
@@ -114,9 +112,7 @@ class Container:
 
         self.companions = CompanionService(roles, self.support)
         self.threads = ThreadService(goals, ThreadRepository(), self.planning, self.support)
-        records = ServiceGoalRecords(
-            self.threads, self.support, self.wellbeing, self.planning, self.practice
-        )
+        records = ServiceGoalRecords(self.threads, self.support, self.planning, self.practice)
         self.engine = GoalWorkflow(records, saver, roles, safety_check=support_reason)
         self.workflow = WorkflowService(
             database, ConversationRepository(), self.threads, self.engine
@@ -139,7 +135,6 @@ class Container:
             operations,
             self.sessions,
             self.planning,
-            self.wellbeing,
             self.threads,
         )
         self.app_requests = AppRequests(
@@ -185,13 +180,9 @@ class Container:
         )
 
 
-def _never(_payload: dict) -> None:
-    return None
-
-
 @asynccontextmanager
 async def open_container(
-    data_dir: Path, roles: RoleProvider | None = None, *, care_checks: bool = True
+    data_dir: Path, roles: RoleProvider | None = None, *, care_checks: bool = False
 ):
     """Open app.db, goal-checkpoints.db and goals.db, and close them on exit."""
     database = AppDatabase(data_dir)

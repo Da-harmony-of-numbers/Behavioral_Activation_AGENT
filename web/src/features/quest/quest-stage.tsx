@@ -2,7 +2,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
 import { gameQuery } from '@/features/game/game-query'
 import type { Game } from '@/features/game/schemas'
-import { ConditionsStage, SafetyStage, ScreeningStage } from './check-stages'
+import { ConditionsStage } from './check-stages'
 import { IdleStage } from './idle-stage'
 import { MissedReviewStage } from './missed-stages'
 import {
@@ -46,10 +46,6 @@ export function QuestStage({ game, sceneQuestion, editable }: QuestStageProps) {
       )
     case 'active':
       return <ActiveStage key={stage.quest.planId} stage={stage} {...clock} />
-    case 'screening':
-      return <ScreeningStage key={stage.interruptId} stage={stage} />
-    case 'safety':
-      return <SafetyStage key={stage.interruptId} stage={stage} />
     case 'conditions':
       return <ConditionsStage key={stage.interruptId} stage={stage} />
     case 'topics':

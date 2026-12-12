@@ -13,7 +13,6 @@ import { HelperVoice } from '@/features/onboarding/helper-voice'
 import { ProfileFlow } from '@/features/onboarding/profile-flow'
 import { StartFrame } from '@/features/onboarding/start-frame'
 import { TUTORIAL_SCRIPT } from '@/features/onboarding/tutorial-script'
-import { ReadinessIntro } from '@/features/quest/check-stages'
 import { QuestStage } from '@/features/quest/quest-stage'
 import { stageKey } from '@/features/quest/quest-summary'
 import { SupportCard } from '@/features/support/support-card'
@@ -56,7 +55,7 @@ function StartPage() {
   if (game?.support.hold) return <StartFrame notice={<SupportCard />} />
   return (
     <StartFrame>
-      {game?.onboarding === 'readiness' || game?.onboarding === 'first_plan' ? (
+      {game?.onboarding === 'first_plan' ? (
         <FirstGoal game={game} />
       ) : (
         <ProfileFlow
@@ -73,27 +72,17 @@ function StartPage() {
 /** 첫 목표부터 첫 계획 승인까지. 진행 중이던 단계가 있으면 그 단계부터 보여준다. */
 function FirstGoal({ game }: { game: Game }) {
   const { stage, player } = game
-  const intro = game.onboarding === 'readiness' && stage.kind === 'idle'
-  // 조력자가 앞뒤로 안내한다. 상태 확인 문항은 공식 서식 원문 그대로 QuestStage가 보여준다.
   const name = game.profile.name
   // 첫 사람이 되면 첫 행동을 정하기 전에 내 캐릭터를 먼저 꾸민다.
-  // 서버가 상태 확인을 켠 경우 안전 확인이 게임 연출보다 먼저이므로, 확인 문항이 끝난 뒤에 꾸민다.
   const dressed = usePeople((state) => state.avatar.ready)
-  const checking = stage.kind === 'screening' || stage.kind === 'safety'
-  const dressing = !intro && !checking && !dressed
-  const scene = intro
-    ? TUTORIAL_SCRIPT.readiness(name)
-    : dressing
-      ? TUTORIAL_SCRIPT.dress(name)
-      : checking
-        ? TUTORIAL_SCRIPT.screening()
-        : TUTORIAL_SCRIPT.firstPlan(name)
+  const dressing = !dressed
+  const scene = dressing ? TUTORIAL_SCRIPT.dress(name) : TUTORIAL_SCRIPT.firstPlan(name)
   const setStage = useTutorial((state) => state.setStage)
   useEffect(() => setStage(scene.stage), [scene.stage, setStage])
   return (
     <AnimatePresence mode="wait" initial={false} custom={1}>
       <motion.section
-        key={intro ? 'intro' : dressing ? 'dress' : stageKey(stage)}
+        key={dressing ? 'dress' : stageKey(stage)}
         custom={1}
         variants={stepSlide}
         initial="hidden"
@@ -106,16 +95,12 @@ function FirstGoal({ game }: { game: Game }) {
             <DressUp />
           ) : (
             <>
-              <StepTitle>{intro ? '첫 목표 정하기' : titleOf(stage)}</StepTitle>
-              {intro ? (
-                <ReadinessIntro timezone={game.timezone} />
-              ) : (
-                <QuestStage
-                  game={game}
-                  sceneQuestion={player ? AREAS[player.area].scene : ''}
-                  editable={false}
-                />
-              )}
+              <StepTitle>{titleOf(stage)}</StepTitle>
+              <QuestStage
+                game={game}
+                sceneQuestion={player ? AREAS[player.area].scene : ''}
+                editable={false}
+              />
             </>
           )}
         </HelperVoice>
@@ -143,7 +128,6 @@ function DressUp() {
 }
 
 function titleOf({ kind }: Stage) {
-  if (kind === 'screening' || kind === 'safety') return '지금 상태를 확인할게요'
   if (kind === 'proposal' || kind === 'topics') return '첫 행동을 확인해 주세요'
   if (kind === 'approval') return '첫 계획을 확인해 주세요'
   return '첫 목표 정하기'

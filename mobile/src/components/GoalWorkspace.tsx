@@ -1,6 +1,5 @@
 import { router } from 'expo-router';
 import { EarthReview } from '../world/EarthReview';
-import { ReadinessCard } from './ReadinessCard';
 import { ClockPicker } from './ClockPicker';
 import { CalendarImport } from './CalendarImport';
 import { firstDayContext } from '../state/schedule';
@@ -301,49 +300,6 @@ export function GoalWorkspace({ agendaOnly = false }: { agendaOnly?: boolean } =
         </Card>
       </Page>
     );
-  if (
-    waiting?.reason &&
-    ['SCREENING_REQUIRED', 'CURRENT_SAFETY', 'CARE_OFFER'].includes(waiting.reason)
-  ) {
-    return (
-      <Page title="상태 확인">
-        <ReadinessCard
-          key={waiting.interrupt_id}
-          waiting={waiting}
-          decide={(action) => decide(action, undefined, {})}
-        />
-      </Page>
-    );
-  }
-  if (
-    !agendaOnly &&
-    mode === 'api' &&
-    workspace &&
-    !workspace.readiness_complete &&
-    !waiting &&
-    profile?.status === 'VALUE_CONFIRMED'
-  ) {
-    return (
-      <Page title="첫 목표 준비">
-        <Card>
-          <Text style={ui.body}>첫 목표를 정하기 전에 최근 기분과 지금의 안전을 확인해요.</Text>
-          <Button
-            label="상태 확인하기"
-            disabled={!!unavailable}
-            onPress={() =>
-              void goalStart({
-                request_id: Crypto.randomUUID(),
-                intent: 'HABIT_CHECK',
-                mode: 'general',
-                message: '',
-                ...firstDayContext(profile, localDay(selectedDay)),
-              })
-            }
-          />
-        </Card>
-      </Page>
-    );
-  }
   const entering = profile?.status === 'VALUE_CONFIRMED' && (!workspace?.habit || newHabit);
   return (
     <Page title={agendaOnly ? '전체 일정' : '오늘의 미션'} back={agendaOnly}>

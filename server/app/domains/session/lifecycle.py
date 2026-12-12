@@ -74,7 +74,6 @@ class SessionLifecycle:
                 self.practice.erase(db, sid)
                 self.planning.erase(db, sid)
                 self.threads.erase(db, sid)
-                self.wellbeing.clear_readiness(db, sid)
                 self.support.erase(db, sid)
                 self.goal_requests.erase(db, sid)
             # Foreign keys decide this order: notifications refer to plans, and

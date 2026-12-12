@@ -42,7 +42,7 @@ class OnboardingDraft(StrictModel):
     routine: str = Field(default="", max_length=160)
 
 
-OnboardingStep = Literal["basics", "area", "value", "readiness", "first_plan", "done"]
+OnboardingStep = Literal["basics", "area", "value", "first_plan", "done"]
 
 
 class Preferences(StrictModel):

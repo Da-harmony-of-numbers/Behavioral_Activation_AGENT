@@ -47,19 +47,22 @@ describe('toGame', () => {
     expect(stage).toMatchObject({ kind: 'approval', quest: { planId: 'draft', version: 2 } })
   })
 
-  it('상태 확인과 안전 확인을 일반 조건 입력과 구분한다', () => {
-    const kind = (reason: string) =>
-      game({
-        run: {
-          thread_id: 't',
-          status: 'WAITING',
-          interrupts: [{ interrupt_id: 'i', kind: 'conditions', actions: ['update'], reason }],
-        },
-      }).stage.kind
-    expect(kind('SCREENING_REQUIRED')).toBe('screening')
-    expect(kind('CURRENT_SAFETY')).toBe('safety')
-    expect(kind('CARE_OFFER')).toBe('safety')
-    expect(kind('INSUFFICIENT_TIME')).toBe('conditions')
+  it('조건 입력 대기를 conditions 단계로 옮긴다', () => {
+    const stage = game({
+      run: {
+        thread_id: 't',
+        status: 'WAITING',
+        interrupts: [
+          {
+            interrupt_id: 'i',
+            kind: 'conditions',
+            actions: ['update'],
+            reason: 'INSUFFICIENT_TIME',
+          },
+        ],
+      },
+    }).stage
+    expect(stage).toMatchObject({ kind: 'conditions', reason: 'INSUFFICIENT_TIME' })
   })
 
   it('지난 약속보다 오늘 이후의 약속을 먼저 보여준다', () => {

@@ -14,19 +14,6 @@
       }
     },
     {
-      "id": "EntryGateNode",
-      "type": "runnable",
-      "data": {
-        "id": [
-          "langgraph",
-          "_internal",
-          "_runnable",
-          "RunnableCallable"
-        ],
-        "name": "EntryGateNode"
-      }
-    },
-    {
       "id": "ActionShapingNode",
       "type": "runnable",
       "data": {
@@ -83,30 +70,6 @@
       "conditional": true
     },
     {
-      "source": "EntryGateNode",
-      "target": "ActionShapingNode",
-      "data": "shape",
-      "conditional": true
-    },
-    {
-      "source": "EntryGateNode",
-      "target": "EntryGateNode",
-      "data": "gate",
-      "conditional": true
-    },
-    {
-      "source": "EntryGateNode",
-      "target": "ReflectionNode",
-      "data": "reflect",
-      "conditional": true
-    },
-    {
-      "source": "EntryGateNode",
-      "target": "__end__",
-      "data": "end",
-      "conditional": true
-    },
-    {
       "source": "ProposalConfirmNode",
       "target": "ActionShapingNode",
       "data": "revise",
@@ -132,7 +95,15 @@
     },
     {
       "source": "__start__",
-      "target": "EntryGateNode"
+      "target": "ActionShapingNode",
+      "data": "shape",
+      "conditional": true
+    },
+    {
+      "source": "__start__",
+      "target": "ReflectionNode",
+      "data": "reflect",
+      "conditional": true
     }
   ]
 }

@@ -31,51 +31,42 @@ async def fresh(tmp_path):
         yield app, client, who["session_id"]
 
 
-async def screen(client, answers):
-    response = await client.post(
-        "/api/assessments", json={"request_id": str(uuid4()), "answers": answers}
-    )
-    assert response.is_success
-    return response.json()
-
-
-async def test_readiness_no_inference_until_separate_safety_answer(fresh):
-    app, client, _ = fresh
+async def test_missing_profile_requests_values_without_inference(fresh):
+    _, client, _ = fresh
     state = await post(client, "start", plan_request(profile={"values": []}))
     assert pending(state)["reason"] == "PROFILE_REQUIRED"
     state = await post(
         client, "resume", decision(state, "update", changes={"profile": {"values": ["관계"]}})
     )
-    assert pending(state)["reason"] == "SCREENING_REQUIRED"
-    await screen(client, [3] * 8 + [0])
-    state = await post(client, "resume", decision(state, "update"))
-    assert pending(state)["reason"] == "CARE_OFFER"
-    assert not app.state.container.goals.connection.execute("SELECT 1 FROM role_cache").fetchone()
-    state = await post(client, "resume", decision(state, "rest"))
-    assert state["goal_workspace"]["run"]["status"] == "RESTING"
+    assert pending(state)["kind"] == "plan_approval"
 
 
-async def test_clinical_return_requires_review_of_same_episode(fresh, tmp_path):
-    _, client, sid = fresh
-    state = await screen(client, [0] * 8 + [1])
-    assert state["support_hold"]
-    epoch = state["goal_workspace"]["support_epoch"]
-    body = {"request_id": str(uuid4()), "support_epoch": epoch, "message": "다시 시작하고 싶어요"}
-    assert (await client.post("/api/goals/support-return", json=body)).status_code == 409
-    record(tmp_path, sid, epoch, "followup-1")
-    state = await post(client, "support-return", body)
-    assert not state["support_hold"]
-    state = await post(client, "start", plan_request())
-    assert pending(state)["reason"] == "CURRENT_SAFETY"
-    held = await post(client, "resume", decision(state, "urgent_help"))
-    assert held["support_hold"] and "긴급 지원" in held["support_reason"]
+async def test_clinical_return_requires_review_of_same_episode(tmp_path):
+    app = create_app(Settings(data_dir=tmp_path, care_checks=True))
+    async with (
+        app.router.lifespan_context(app),
+        httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client,
+    ):
+        who = (await client.post("/api/sessions")).json()
+        client.headers["Authorization"] = "Bearer " + who["access_token"]
+        sid = who["session_id"]
+        state = await post(client, "start", plan_request(profile={"values": ["죽고 싶어요"]}))
+        assert state["support_hold"]
+        epoch = state["goal_workspace"]["support_epoch"]
+        body = {
+            "request_id": str(uuid4()),
+            "support_epoch": epoch,
+            "message": "다시 시작하고 싶어요",
+        }
+        assert (await client.post("/api/goals/support-return", json=body)).status_code == 409
+        record(tmp_path, sid, epoch, "followup-1")
+        state = await post(client, "support-return", body)
+        assert not state["support_hold"]
 
 
 async def test_detail_uses_one_planner_and_parent_approval(fresh):
     app, client, sid = fresh
-    await screen(client, [0] * 9)
     state = await post(client, "start", plan_request(intent="HABIT", tasks=[]))
-    state = await post(client, "resume", decision(state, "continue_safe"))
     state = await post(
         client, "resume", decision(state, "select", topic_id=pending(state)["topics"][0]["id"])
     )
@@ -159,9 +150,7 @@ async def test_progress_counts_occurrences_and_only_moves_on_request(fresh):
 
 async def test_breaking_down_the_same_mission_retains_its_value(fresh):
     _, client, _ = fresh
-    await screen(client, [0] * 9)
     state = await post(client, "start", plan_request(intent="HABIT", tasks=[]))
-    state = await post(client, "resume", decision(state, "continue_safe"))
     state = await post(
         client, "resume", decision(state, "select", topic_id=pending(state)["topics"][0]["id"])
     )
@@ -183,8 +172,6 @@ async def test_breaking_down_the_same_mission_retains_its_value(fresh):
 )
 async def test_detail_failure_returns_to_parent_without_new_agent(fresh, failure, reason, attempts):
     app, client, _ = fresh
-    await screen(client, [0] * 9)
-    state = await post(client, "start", plan_request())
     roles = app.state.container.engine.roles
     calls = []
 
@@ -210,7 +197,7 @@ async def test_detail_failure_returns_to_parent_without_new_agent(fresh, failure
         )
 
     roles.generate = fail_plan
-    state = await post(client, "resume", decision(state, "continue_safe"))
+    state = await post(client, "start", plan_request())
     assert pending(state)["reason"] == reason
     assert pending(state)["guidance"]
     assert calls == ["Action Shaping Agent"] * attempts
@@ -221,9 +208,7 @@ async def test_detail_failure_returns_to_parent_without_new_agent(fresh, failure
 
 async def test_detail_topic_reuses_saved_value_on_return(fresh):
     _, client, _ = fresh
-    await screen(client, [0] * 9)
     state = await post(client, "start", plan_request(intent="HABIT", tasks=[], goals=[]))
-    state = await post(client, "resume", decision(state, "continue_safe"))
     state = await post(
         client, "resume", decision(state, "select", topic_id=pending(state)["topics"][0]["id"])
     )
@@ -248,8 +233,8 @@ async def test_upgrade_keeps_main_threads_and_expires_incompatible_checkpoints(
     seed = Standalone(path)
     seed.planning.ensure_user(sid)
     # Go back to a file from before the host tables had a schema version.
-    for table in ["host_requests", "host_views", "support_reviews", "readiness_acks"]:
-        seed.db.execute(f"DROP TABLE {table}")
+    for table in ["host_requests", "host_views", "support_reviews"]:
+        seed.db.execute(f"DROP TABLE IF EXISTS {table}")
     seed.db.executescript("DROP TABLE host_threads; PRAGMA user_version=0")
     seed.db.execute("CREATE TABLE host_threads(thread TEXT PRIMARY KEY, user TEXT, epoch INTEGER)")
     if has_revision:
@@ -281,14 +266,12 @@ async def test_upgrade_keeps_main_threads_and_expires_incompatible_checkpoints(
 
 async def test_minimum_action_keeps_original_task_open_and_replays_once(fresh):
     app, client, sid = fresh
-    await screen(client, [0] * 9)
     start = datetime.now(UTC) + timedelta(hours=1)
     req = plan_request(
         energy="low",
         windows=[{"start": start.isoformat(), "end": (start + timedelta(minutes=2)).isoformat()}],
     )
     state = await post(client, "start", req)
-    state = await post(client, "resume", decision(state, "continue_safe"))
     draft = pending(state)["draft"]
     assert draft["scope"] == "first_action" and draft["tasks"][0]["minutes"] == 30
     (step,) = draft["steps"]
@@ -312,9 +295,7 @@ async def test_minimum_action_keeps_original_task_open_and_replays_once(fresh):
 
 async def test_downscale_replaces_only_selected_draft_step(fresh):
     app, client, _ = fresh
-    await screen(client, [0] * 9)
     state = await post(client, "start", plan_request())
-    state = await post(client, "resume", decision(state, "continue_safe"))
     original = pending(state)["draft"]
     untouched, target = original["steps"]
     roles = app.state.container.engine.roles
@@ -353,7 +334,6 @@ async def test_downscale_replaces_only_selected_draft_step(fresh):
 
 async def test_first_action_can_be_selected_when_full_plan_wont_fit(fresh):
     _, client, _ = fresh
-    await screen(client, [0] * 9)
     start = datetime.now(UTC)
     state = await post(
         client,
@@ -364,7 +344,6 @@ async def test_first_action_can_be_selected_when_full_plan_wont_fit(fresh):
             ]
         ),
     )
-    state = await post(client, "resume", decision(state, "continue_safe"))
     assert pending(state)["reason"] == "INSUFFICIENT_TIME"
     state = await post(client, "resume", decision(state, "minimum"))
     assert pending(state)["draft"]["scope"] == "first_action"
@@ -372,10 +351,8 @@ async def test_first_action_can_be_selected_when_full_plan_wont_fit(fresh):
 
 
 async def test_value_practice_counts_at_mva_and_full_bonus_waits(fresh):
-    app, client, sid = fresh
-    await screen(client, [0] * 9)
+    _, client, _ = fresh
     state = await post(client, "start", plan_request(intent="HABIT", tasks=[]))
-    state = await post(client, "resume", decision(state, "continue_safe"))
     state = await post(
         client, "resume", decision(state, "select", topic_id=pending(state)["topics"][0]["id"])
     )
@@ -410,8 +387,6 @@ async def test_value_practice_counts_at_mva_and_full_bonus_waits(fresh):
 @pytest.mark.parametrize("bad", [{"minutes": 6}, {"friction_score": 3}])
 async def test_invalid_first_action_does_not_reach_approval(fresh, bad):
     app, client, _ = fresh
-    await screen(client, [0] * 9)
-    state = await post(client, "start", plan_request())
 
     async def invalid(role, task, data, schema):
         return schema(
@@ -429,6 +404,6 @@ async def test_invalid_first_action_does_not_reach_approval(fresh, bad):
         )
 
     app.state.container.engine.roles.generate = invalid
-    state = await post(client, "resume", decision(state, "continue_safe"))
+    state = await post(client, "start", plan_request())
     assert pending(state)["reason"] == "INVALID_PROPOSAL"
     assert not state["goal_workspace"]["plans"]

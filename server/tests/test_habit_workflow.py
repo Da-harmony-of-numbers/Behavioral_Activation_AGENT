@@ -3,7 +3,7 @@ from pathlib import Path
 
 from langchain_core.messages import AIMessage, SystemMessage, ToolMessage
 from langgraph.checkpoint.memory import InMemorySaver
-from test_goal_api import decision, finish_onboarding, plan_request, post, uid
+from test_goal_api import decision, plan_request, post, uid
 
 from app.domains.workflow.engine.agents import Mission
 from app.domains.workflow.engine.main_graph import build_main_graph
@@ -46,7 +46,6 @@ def test_main_graph_boundaries():
     graph = compiled.get_graph(xray=False)
     assert set(graph.nodes.keys()) == {
         "__start__",
-        "EntryGateNode",
         "ActionShapingNode",
         "ProposalConfirmNode",
         "ReflectionNode",
@@ -284,7 +283,6 @@ async def test_habit_checkpoint_restarts_at_same_approval(tmp_path):
     ):
         token = (await client.post("/api/sessions")).json()["access_token"]
         client.headers["Authorization"] = "Bearer " + token
-        await finish_onboarding(client)
         review = await first(client)
         choice = decision(review)
     app = create_app(settings)
@@ -597,13 +595,24 @@ async def test_missed_practice_review_can_end_without_replanning(api):
     assert not kept["retired_at"]
 
 
-async def test_missed_practice_reply_still_goes_through_safety(api):
-    _, client, _ = api
-    _, _, review = await missed_practice(client)
-    held = await post(
-        client, "resume", decision(review, "reply", changes={"message": "요즘은 죽고 싶어요"})
-    )
-    assert held["support_hold"]
+async def test_missed_practice_reply_still_goes_through_safety(tmp_path):
+    import httpx
+
+    from app.core.config import Settings
+    from app.main import create_app
+
+    app = create_app(Settings(data_dir=tmp_path, care_checks=True))
+    async with (
+        app.router.lifespan_context(app),
+        httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client,
+    ):
+        creds = (await client.post("/api/sessions")).json()
+        client.headers["Authorization"] = "Bearer " + creds["access_token"]
+        _, _, review = await missed_practice(client)
+        held = await post(
+            client, "resume", decision(review, "reply", changes={"message": "요즘은 죽고 싶어요"})
+        )
+        assert held["support_hold"]
 
 
 async def test_single_click_approve_and_cross_agent_shrink_handoff(api):

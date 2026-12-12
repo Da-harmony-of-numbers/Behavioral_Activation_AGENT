@@ -5,20 +5,16 @@ config:
 ---
 graph TD;
 	__start__([<p>__start__</p>]):::first
-	EntryGateNode(EntryGateNode)
 	ProposalConfirmNode(ProposalConfirmNode)
 	__end__([<p>__end__</p>]):::last
 	ActionShapingNode\3a__end__ -. &nbsp;confirm&nbsp; .-> ProposalConfirmNode;
 	ActionShapingNode\3a__end__ -. &nbsp;end&nbsp; .-> __end__;
-	EntryGateNode -. &nbsp;shape&nbsp; .-> ActionShapingNode\3a__start__;
-	EntryGateNode -. &nbsp;reflect&nbsp; .-> ReflectionNode\3a__start__;
-	EntryGateNode -. &nbsp;end&nbsp; .-> __end__;
 	ProposalConfirmNode -. &nbsp;revise&nbsp; .-> ActionShapingNode\3a__start__;
 	ProposalConfirmNode -. &nbsp;end&nbsp; .-> __end__;
 	ReflectionNode\3a__end__ -. &nbsp;replan&nbsp; .-> ActionShapingNode\3a__start__;
 	ReflectionNode\3a__end__ -. &nbsp;end&nbsp; .-> __end__;
-	__start__ --> EntryGateNode;
-	EntryGateNode -. &nbsp;gate&nbsp; .-> EntryGateNode;
+	__start__ -. &nbsp;shape&nbsp; .-> ActionShapingNode\3a__start__;
+	__start__ -. &nbsp;reflect&nbsp; .-> ReflectionNode\3a__start__;
 	subgraph ActionShapingNode
 	ActionShapingNode\3a__start__(<p>__start__</p>)
 	ActionShapingNode\3aActionShapingLLM(ActionShapingLLM)
@@ -39,7 +35,8 @@ graph TD;
 	ReflectionNode\3a__end__(<p>__end__</p>)
 	ReflectionNode\3aBarrierReflectionLLM -. &nbsp;ask&nbsp; .-> ReflectionNode\3aReviewInterrupt;
 	ReflectionNode\3aBarrierReflectionLLM -. &nbsp;replied&nbsp; .-> ReflectionNode\3a__end__;
-	ReflectionNode\3aReadHabitContext --> ReflectionNode\3aBarrierReflectionLLM;
+	ReflectionNode\3aReadHabitContext -. &nbsp;llm&nbsp; .-> ReflectionNode\3aBarrierReflectionLLM;
+	ReflectionNode\3aReadHabitContext -. &nbsp;end&nbsp; .-> ReflectionNode\3a__end__;
 	ReflectionNode\3aReviewInterrupt -. &nbsp;reply&nbsp; .-> ReflectionNode\3aReadHabitContext;
 	ReflectionNode\3aReviewInterrupt -. &nbsp;done&nbsp; .-> ReflectionNode\3a__end__;
 	ReflectionNode\3a__start__ --> ReflectionNode\3aReadHabitContext;

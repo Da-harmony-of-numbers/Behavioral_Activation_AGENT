@@ -29,7 +29,6 @@ export const decisionActionSchema = z.enum([
   'first_step',
   'minimum',
   'shrink_step',
-  'continue_safe',
   'support',
   'urgent_help',
 ])
@@ -61,14 +60,7 @@ export const preferencesSchema = z.object({
 })
 
 /** 서버가 확인한 시작 단계. 첫 계획을 승인하면 done이 된다. */
-export const onboardingStepSchema = z.enum([
-  'basics',
-  'area',
-  'value',
-  'readiness',
-  'first_plan',
-  'done',
-])
+export const onboardingStepSchema = z.enum(['basics', 'area', 'value', 'first_plan', 'done'])
 
 export const scheduledStepSchema = z.object({
   id: z.string(),
@@ -206,7 +198,7 @@ export const goalProfileSchema = z.object({
 
 export const goalRequestSchema = z.object({
   request_id: id,
-  intent: z.enum(['HABIT', 'HABIT_CHECK', 'HABIT_SETUP', 'HABIT_REVIEW']),
+  intent: z.enum(['HABIT', 'HABIT_SETUP', 'HABIT_REVIEW']),
   local_day: localDay,
   // 시간 배치는 아직 화면에서 받지 않는다. 계기(cue)로 실천하는 흐름만 사용한다.
   calendar_known: z.literal(false),
@@ -230,11 +222,6 @@ export const goalResumeRequestSchema = z.object({
   thread_id: z.string(),
   interrupt_id: z.string(),
   decision: decisionSchema,
-})
-
-export const assessmentRequestSchema = z.object({
-  request_id: z.uuid(),
-  answers: z.array(z.number().int().min(0).max(3)).length(9),
 })
 
 export const goalCompletionRequestSchema = z.object({

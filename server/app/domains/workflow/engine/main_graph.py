@@ -1,10 +1,10 @@
-"""Minimal Behavioral Activation Workflow: 4 Core Nodes, 2 Clinical Agent Subgraphs.
+"""Minimal Behavioral Activation Workflow: 3 Pure Core Nodes, 2 Clinical Agent Subgraphs.
 
 Top-level nodes (get_graph(xray=False)):
-  1. EntryGateNode       - Safety hold, optional PHQ-9/readiness gate, intent routing
-  2. ActionShapingNode   - Agent 1 subgraph (ActionShapingLLM -> AllocateAndValidateMVA)
-  3. ProposalConfirmNode - Single HITL approval & atomic plan commit
-  4. ReflectionNode      - Agent 2 subgraph (ReadHabitContext -> BarrierReflectionLLM -> ReviewInterrupt)
+  - START conditional routing -> ActionShapingNode | ReflectionNode
+  1. ActionShapingNode   - Agent 1 subgraph (ActionShapingLLM -> AllocateAndValidateMVA)
+  2. ProposalConfirmNode - Single HITL approval & atomic plan commit
+  3. ReflectionNode      - Agent 2 subgraph (ReadHabitContext -> BarrierReflectionLLM -> ReviewInterrupt)
 """
 
 import hashlib
@@ -112,108 +112,22 @@ def apply_conditions(request, patch):
         raise Conflict("INVALID_CONDITIONS") from exc
 
 
-# ==============================================================================
-# 1. ENTRY GATE NODE (Safety + Optional Readiness HITL + Intent Router)
-# ==============================================================================
-
-
-def entry_gate(state: ActionState, runtime: Runtime[Context]):
-    ctx, request = runtime.context, state["request"]
-    if ctx.records.supported(ctx.user) or ctx.safety_check(request):
-        if not ctx.records.supported(ctx.user):
-            ctx.records.enter_support(ctx.user)
-        return finish("SUPPORT")
-
-    habit = ctx.records.habit(ctx.user)
-    if not request["profile"]["values"] and not habit:
-        d = ask(
-            "conditions",
-            ["update", "defer"],
-            reason="PROFILE_REQUIRED",
-            guidance="생활 리듬과 지금 챙기고 싶은 가치를 알려 주세요.",
-        )
-        if d.action == "defer":
-            return finish("DEFERRED")
-        return {"route": "gate", "request": apply_conditions(request, d.changes)}
-
-    status = ctx.records.readiness_status(ctx.user)
-    if status == "concern":
-        ctx.records.enter_support(ctx.user)
-        return finish("SUPPORT")
-    if status == "ready_light":
-        request = {**request, "energy": "low"}
-    elif status != "ready":
-        if status == "missing":
-            d = ask(
-                "conditions",
-                ["update", "defer", "support"],
-                reason="SCREENING_REQUIRED",
-                guidance="상태 확인 화면에서 최근 2주간의 우울 증상에 답한 뒤 이어가세요.",
-            )
-            if d.action == "update":
-                return {"route": "gate"}
-            if d.action == "support":
-                ctx.records.enter_support(ctx.user)
-                return finish("SUPPORT")
-            return finish("DEFERRED")
-
-        guidance = (
-            "전문가와 상담을 권해요. 지금 안전하고 원한다면 작은 행동 하나로 시작할 수 있어요."
-            if status == "high"
-            else "현재 본인의 안전이 걱정되나요?"
-        )
-        d = ask(
-            "conditions",
-            ["update", "continue_safe", "rest", "support", "urgent_help"],
-            reason="CARE_OFFER" if status == "high" else "CURRENT_SAFETY",
-            guidance=guidance,
-        )
-        if d.action == "update":
-            return {"route": "gate"}
-        if d.action in {"support", "urgent_help"}:
-            ctx.records.enter_support(ctx.user)
-            return finish("SUPPORT")
-        if d.action != "continue_safe":
-            return finish("RESTING" if d.action == "rest" else "DEFERRED")
-        if not ctx.records.confirm_readiness(ctx.user, status):
-            return {"route": "gate"}
-        if status == "high":
-            request = {
-                **request,
-                "energy": "low",
-                "intent": "HABIT_CHECK" if request["intent"] == "HABIT_CHECK" else "HABIT",
-            }
-
-    day = request.get("local_day") or (
+def resolve_day(request: dict) -> str:
+    return request.get("local_day") or (
         request["windows"][0]["start"][:10]
         if request["windows"]
         else datetime.now(UTC).date().isoformat()
     )
-    if request["intent"] == "HABIT_CHECK":
-        return finish("READY")
-    if request["intent"] in {"CHAT", "HABIT_CHAT"}:
-        return {"route": "reflect", "request": request, "habit": habit or {}, "day": day}
-    if request["intent"] in {"REVIEW", "HABIT_REVIEW"}:
-        if not habit:
-            return finish("DEFERRED", reason="HABIT_REQUIRED")
-        return {"route": "reflect", "request": request, "habit": habit, "day": day}
-    if request["intent"] != "PLAN":
-        existing = ctx.records.daily_plan(ctx.user, day)
-        if existing and request.get("habit_entry"):
-            return finish("EXISTING_MISSION", plan=existing)
-        if existing and request["intent"] != "HABIT_SETUP":
-            return finish("CONFIRMED", plan=existing)
-    return {
-        "route": "shape",
-        "request": request,
-        "habit": habit or {},
-        "day": day,
-        "barrier": state.get("barrier") or {},
-    }
+
+
+def route_intent(state: ActionState) -> str:
+    """START conditional router: dispatch directly to Action Shaping or Reflection."""
+    intent = state["request"]["intent"]
+    return "reflect" if intent in {"CHAT", "HABIT_CHAT", "REVIEW", "HABIT_REVIEW"} else "shape"
 
 
 # ==============================================================================
-# 2. ACTION SHAPING NODE (Agent 1 Subgraph: ActionShapingLLM -> AllocateAndValidateMVA)
+# 1. ACTION SHAPING NODE (Agent 1 Subgraph: ActionShapingLLM -> AllocateAndValidateMVA)
 # ==============================================================================
 
 
@@ -314,13 +228,17 @@ def assemble_steps(planner_input: dict, proposal: dict, edit: dict | None) -> li
     return steps
 
 
-async def _shape_plan_steps(state: ActionState, ctx: Context) -> dict:
-    r = state["request"]
+async def _shape_plan_steps(state: ActionState, ctx: Context, r: dict, h: dict, day: str) -> dict:
     b = dict(state.get("barrier") or {})
     if state["rounds"] >= ctx.max_rounds and state.get("issue"):
-        return {**finish("DEFERRED", reason="REVISION_LIMIT"), "shaping": {"skip": True}}
+        return {
+            **finish("DEFERRED", reason="REVISION_LIMIT"),
+            "day": day,
+            "habit": h,
+            "shaping": {"skip": True},
+        }
     if not r["profile"]["values"]:
-        values = state.get("habit", {}).get("profile", {}).get("values", [])
+        values = h.get("profile", {}).get("values", [])
         r = {**r, "profile": {**r["profile"], "values": values}}
     issue = state.get("issue")
     if not issue and not r["profile"]["values"]:
@@ -340,6 +258,8 @@ async def _shape_plan_steps(state: ActionState, ctx: Context) -> dict:
         if d.action == "minimum":
             return {
                 "request": r,
+                "day": day,
+                "habit": h,
                 "route": "retry",
                 "issue": "",
                 "barrier": {**b, "step_edit": None, "first_only": True},
@@ -349,6 +269,8 @@ async def _shape_plan_steps(state: ActionState, ctx: Context) -> dict:
         if d.action == "first_step":
             return {
                 "request": {**r, "intent": "HABIT"},
+                "day": day,
+                "habit": h,
                 "route": "retry",
                 "issue": "",
                 "barrier": {},
@@ -357,10 +279,14 @@ async def _shape_plan_steps(state: ActionState, ctx: Context) -> dict:
         if d.action != "update":
             return {
                 **finish("RESTING" if d.action == "rest" else "DEFERRED"),
+                "day": day,
+                "habit": h,
                 "shaping": {"skip": True},
             }
         return {
             "request": apply_conditions(r, d.changes),
+            "day": day,
+            "habit": h,
             "barrier": {**b, "step_edit": None},
             "issue": "",
             "rounds": state["rounds"] + 1,
@@ -378,7 +304,7 @@ async def _shape_plan_steps(state: ActionState, ctx: Context) -> dict:
         options = await suggest_habits(ctx, r["profile"], r["goals"])
         d = ask("topic_choice", ["select", "defer"], topics=options.model_dump()["items"])
         if d.action == "defer":
-            return {**finish("DEFERRED"), "shaping": {"skip": True}}
+            return {**finish("DEFERRED"), "day": day, "habit": h, "shaping": {"skip": True}}
         choice = next((t for t in options.items if t.id == d.topic_id), None)
         if choice is None:
             raise Conflict("UNKNOWN_TOPIC")
@@ -422,6 +348,8 @@ async def _shape_plan_steps(state: ActionState, ctx: Context) -> dict:
     if longest < 1:
         return {
             "request": r,
+            "day": day,
+            "habit": h,
             "route": "",
             "shaping": {"mode": "plan", "issue": "INSUFFICIENT_TIME"},
         }
@@ -460,12 +388,26 @@ async def _shape_plan_steps(state: ActionState, ctx: Context) -> dict:
             StepBuilderOutput,
         )
     except TimeoutError:
-        return {"request": r, "route": "", "shaping": {"mode": "plan", "issue": "PLANNER_TIMEOUT"}}
+        return {
+            "request": r,
+            "day": day,
+            "habit": h,
+            "route": "",
+            "shaping": {"mode": "plan", "issue": "PLANNER_TIMEOUT"},
+        }
     except ValidationError:
-        return {"request": r, "route": "", "shaping": {"mode": "plan", "issue": "INVALID_PROPOSAL"}}
+        return {
+            "request": r,
+            "day": day,
+            "habit": h,
+            "route": "",
+            "shaping": {"mode": "plan", "issue": "INVALID_PROPOSAL"},
+        }
 
     return {
         "request": r,
+        "day": day,
+        "habit": h,
         "route": "",
         "shaping": {"mode": "plan", "planner_input": planner_input, "proposal": proposal},
     }
@@ -473,21 +415,48 @@ async def _shape_plan_steps(state: ActionState, ctx: Context) -> dict:
 
 async def action_shaping_llm(state: ActionState, runtime: Runtime[Context]):
     ctx, r = runtime.context, state["request"]
+    if ctx.records.supported(ctx.user) or ctx.safety_check(r):
+        if not ctx.records.supported(ctx.user):
+            ctx.records.enter_support(ctx.user)
+        return {**finish("SUPPORT"), "shaping": {"skip": True}}
+
+    initial_entry = "day" not in state
+    day = state.get("day") or resolve_day(r)
+    h = state.get("habit") if "habit" in state else (ctx.records.habit(ctx.user) or {})
+
+    if initial_entry and r["intent"] != "PLAN":
+        existing = ctx.records.daily_plan(ctx.user, day)
+        if existing and r.get("habit_entry"):
+            return {
+                **finish("EXISTING_MISSION", plan=existing),
+                "day": day,
+                "habit": h,
+                "shaping": {"skip": True},
+            }
+        if existing and r["intent"] != "HABIT_SETUP":
+            return {
+                **finish("CONFIRMED", plan=existing),
+                "day": day,
+                "habit": h,
+                "shaping": {"skip": True},
+            }
+
     if r["intent"] == "PLAN":
-        return await _shape_plan_steps(state, ctx)
+        return await _shape_plan_steps(state, ctx, r, h, day)
 
     b = dict(state.get("barrier") or {})
-    h = state.get("habit") or {}
     preconfirmed = bool(state.get("preconfirmed"))
 
     if b.get("time_only") and state.get("mission"):
         b.pop("time_only", None)
-        return {"barrier": b, "route": "", "shaping": {"mode": "habit"}}
+        return {"day": day, "habit": h, "barrier": b, "route": "", "shaping": {"mode": "habit"}}
 
     if b.get("shrink") and state.get("mission"):
         b.pop("shrink", None)
-        reduced = await smaller_mission(state, ctx)
+        reduced = await smaller_mission({**state, "habit": h}, ctx)
         return {
+            "day": day,
+            "habit": h,
             "mission": reduced,
             "barrier": b,
             "issue": "",
@@ -503,14 +472,19 @@ async def action_shaping_llm(state: ActionState, runtime: Runtime[Context]):
 
     issue = state.get("issue")
     if not issue and not has_cue_path:
-        if not r["calendar_known"] or not r["windows"]:
-            issue = "AVAILABILITY_REQUIRED"
-        elif not h and not r["profile"]["values"]:
+        if not h and not r["profile"]["values"]:
             issue = "PROFILE_REQUIRED"
+        elif not r["calendar_known"] or not r["windows"]:
+            issue = "AVAILABILITY_REQUIRED"
 
     if issue:
         if state["rounds"] >= ctx.max_rounds:
-            return {**finish("DEFERRED", reason=issue), "shaping": {"skip": True}}
+            return {
+                **finish("DEFERRED", reason=issue),
+                "day": day,
+                "habit": h,
+                "shaping": {"skip": True},
+            }
         actions = ["update", "rest", "defer"]
         if issue == "INSUFFICIENT_TIME" and state.get("mission", {}).get("minutes", 0) > 1:
             actions.append("shrink")
@@ -521,8 +495,10 @@ async def action_shaping_llm(state: ActionState, runtime: Runtime[Context]):
             guidance="사용할 수 있는 시간이나 가치를 알려 주세요. 오늘은 쉬어도 괜찮아요.",
         )
         if d.action == "shrink":
-            reduced = await smaller_mission(state, ctx)
+            reduced = await smaller_mission({**state, "habit": h}, ctx)
             return {
+                "day": day,
+                "habit": h,
                 "mission": reduced,
                 "rounds": state["rounds"] + 1,
                 "issue": "",
@@ -533,11 +509,16 @@ async def action_shaping_llm(state: ActionState, runtime: Runtime[Context]):
         if d.action != "update":
             return {
                 **finish("RESTING" if d.action == "rest" else "DEFERRED"),
+                "day": day,
+                "habit": h,
                 "shaping": {"skip": True},
             }
         updated = apply_conditions(r, d.changes)
         if "windows" in d.changes:
             b["exact_start"] = None
+        next_day = updated.get("local_day") or (
+            updated["windows"][0]["start"][:10] if updated["windows"] else day
+        )
         if (
             issue == "INSUFFICIENT_TIME"
             and updated["windows"]
@@ -546,6 +527,8 @@ async def action_shaping_llm(state: ActionState, runtime: Runtime[Context]):
         ):
             return {
                 "request": updated,
+                "day": next_day,
+                "habit": h,
                 "rounds": state["rounds"] + 1,
                 "issue": "",
                 "route": "",
@@ -555,6 +538,8 @@ async def action_shaping_llm(state: ActionState, runtime: Runtime[Context]):
             }
         return {
             "request": updated,
+            "day": next_day,
+            "habit": h,
             "rounds": state["rounds"] + 1,
             "issue": "",
             "barrier": b,
@@ -575,17 +560,19 @@ async def action_shaping_llm(state: ActionState, runtime: Runtime[Context]):
                 guidance="이어갈 목표와 한 번 해볼 행동을 확인해 주세요.",
             )
             if d.action == "defer":
-                return {**finish("DEFERRED"), "shaping": {"skip": True}}
+                return {**finish("DEFERRED"), "day": day, "habit": h, "shaping": {"skip": True}}
             try:
                 if d.action == "revise":
                     updated = HabitEntry.model_validate({**entry, **d.changes})
                     return {
                         "request": {**r, "habit_entry": updated.model_dump(mode="json")},
+                        "day": day,
+                        "habit": h,
                         "route": "retry",
                         "shaping": {"skip": True},
                     }
                 changes = dict(d.changes)
-                start = selected_start(changes.pop("start_at", entry.get("start_at")), state["day"])
+                start = selected_start(changes.pop("start_at", entry.get("start_at")), day)
                 if start:
                     changes["cue"] = ""
                 practice = PracticeAction.model_validate({**proposal.model_dump(), **changes})
@@ -599,10 +586,20 @@ async def action_shaping_llm(state: ActionState, runtime: Runtime[Context]):
                 "practice": practice.model_dump(),
                 "profile": {**r["profile"], "values": [entry["value"]], "area": entry["area"]},
             }
-            if existing := ctx.records.daily_plan(ctx.user, state["day"]):
-                return {**finish("EXISTING_MISSION", plan=existing), "shaping": {"skip": True}}
+            if existing := ctx.records.daily_plan(ctx.user, day):
+                return {
+                    **finish("EXISTING_MISSION", plan=existing),
+                    "day": day,
+                    "habit": h,
+                    "shaping": {"skip": True},
+                }
             if not ctx.records.save_habit(ctx.user, new_habit, h.get("id")):
-                return {**finish("DEFERRED", reason="HABIT_CHANGED"), "shaping": {"skip": True}}
+                return {
+                    **finish("DEFERRED", reason="HABIT_CHANGED"),
+                    "day": day,
+                    "habit": h,
+                    "shaping": {"skip": True},
+                }
             h = new_habit
             b = {
                 **b,
@@ -623,7 +620,7 @@ async def action_shaping_llm(state: ActionState, runtime: Runtime[Context]):
                 guidance="일상에서 반복해 보고 싶은 행동을 하나 골라 주세요.",
             )
             if d.action == "defer":
-                return {**finish("DEFERRED"), "shaping": {"skip": True}}
+                return {**finish("DEFERRED"), "day": day, "habit": h, "shaping": {"skip": True}}
             choice = next((x for x in options.items if x.id == d.topic_id), None)
             if choice is None:
                 raise Conflict("UNKNOWN_TOPIC")
@@ -634,10 +631,17 @@ async def action_shaping_llm(state: ActionState, runtime: Runtime[Context]):
                 "profile": profile,
             }
             if not ctx.records.save_habit(ctx.user, new_habit, h.get("id")):
-                return {**finish("DEFERRED", reason="HABIT_CHANGED"), "shaping": {"skip": True}}
-            if existing := ctx.records.daily_plan(ctx.user, state["day"]):
+                return {
+                    **finish("DEFERRED", reason="HABIT_CHANGED"),
+                    "day": day,
+                    "habit": h,
+                    "shaping": {"skip": True},
+                }
+            if existing := ctx.records.daily_plan(ctx.user, day):
                 return {
                     **finish("CONFIRMED", plan=existing, habit=new_habit),
+                    "day": day,
+                    "habit": new_habit,
                     "shaping": {"skip": True},
                 }
             h = new_habit
@@ -650,7 +654,12 @@ async def action_shaping_llm(state: ActionState, runtime: Runtime[Context]):
             not ctx.records.done(ctx.user, t) for t in r["tasks"] if t["id"] in focus["depends_on"]
         )
     ):
-        return {**finish("DEFERRED", reason="TASK_UNAVAILABLE"), "shaping": {"skip": True}}
+        return {
+            **finish("DEFERRED", reason="TASK_UNAVAILABLE"),
+            "day": day,
+            "habit": h,
+            "shaping": {"skip": True},
+        }
 
     practice = b.get("practice") or h.get("practice")
     if practice and not focus:
@@ -693,6 +702,7 @@ async def action_shaping_llm(state: ActionState, runtime: Runtime[Context]):
         mission = {**suggestion.model_dump(), "minutes": min(suggestion.minutes, limit)}
 
     return {
+        "day": day,
         "habit": h,
         "mission": mission,
         "barrier": b,
@@ -870,7 +880,7 @@ def build_action_shaping_node():
 
 
 # ==============================================================================
-# 3. PROPOSAL CONFIRM NODE (Single HITL Approval + Atomic DB Commit)
+# 2. PROPOSAL CONFIRM NODE (Single HITL Approval + Atomic DB Commit)
 # ==============================================================================
 
 
@@ -1011,16 +1021,30 @@ async def proposal_confirm(state: ActionState, runtime: Runtime[Context]):
 
 
 # ==============================================================================
-# 4. REFLECTION NODE (Agent 2 Subgraph: ReadHabitContext -> BarrierReflectionLLM -> ReviewInterrupt)
+# 3. REFLECTION NODE (Agent 2 Subgraph: ReadHabitContext -> BarrierReflectionLLM -> ReviewInterrupt)
 # ==============================================================================
 
 
 def read_habit_context(state: ActionState, runtime: Runtime[Context]):
-    r = state["request"]
+    ctx, r = runtime.context, state["request"]
+    if ctx.records.supported(ctx.user) or ctx.safety_check(r):
+        if not ctx.records.supported(ctx.user):
+            ctx.records.enter_support(ctx.user)
+        return {**finish("SUPPORT"), "reflection": {"mode": "skip"}}
+
+    day = state.get("day") or resolve_day(r)
+    h = state.get("habit") if "habit" in state else (ctx.records.habit(ctx.user) or {})
+    if r["intent"] in {"REVIEW", "HABIT_REVIEW"} and not h:
+        return {
+            **finish("DEFERRED", reason="HABIT_REQUIRED"),
+            "day": day,
+            "habit": h,
+            "reflection": {"mode": "skip"},
+        }
     if r["intent"] in {"CHAT", "HABIT_CHAT"}:
-        return {}
+        return {"day": day, "habit": h, "reflection": {"mode": "run"}}
     talk = state.get("talk") or [{"role": "user", "text": r["message"]}]
-    return {"talk": talk}
+    return {"day": day, "habit": h, "talk": talk, "reflection": {"mode": "run"}}
 
 
 async def barrier_reflection_llm(state: ActionState, runtime: Runtime[Context]):
@@ -1179,7 +1203,11 @@ def build_reflection_node():
     sg.add_node("BarrierReflectionLLM", barrier_reflection_llm)
     sg.add_node("ReviewInterrupt", review_interrupt)
     sg.add_edge(START, "ReadHabitContext")
-    sg.add_edge("ReadHabitContext", "BarrierReflectionLLM")
+    sg.add_conditional_edges(
+        "ReadHabitContext",
+        lambda s: "end" if s.get("reflection", {}).get("mode") == "skip" else "llm",
+        {"llm": "BarrierReflectionLLM", "end": END},
+    )
     sg.add_conditional_edges(
         "BarrierReflectionLLM",
         lambda s: s["reflection"]["mode"],
@@ -1194,20 +1222,18 @@ def build_reflection_node():
 
 
 # ==============================================================================
-# 5. MAIN WORKFLOW GRAPH BUILDER (4 Core Nodes)
+# 4. MAIN WORKFLOW GRAPH BUILDER (3 Pure Core Nodes)
 # ==============================================================================
 
 
 def build_main_graph(checkpointer):
     graph = StateGraph(ActionState, context_schema=Context)
     nodes = {
-        "gate": ("EntryGateNode", entry_gate),
         "shape": ("ActionShapingNode", build_action_shaping_node()),
         "confirm": ("ProposalConfirmNode", proposal_confirm),
         "reflect": ("ReflectionNode", build_reflection_node()),
     }
     target_for = {
-        "gate": "EntryGateNode",
         "shape": "ActionShapingNode",
         "revise": "ActionShapingNode",
         "replan": "ActionShapingNode",
@@ -1216,14 +1242,17 @@ def build_main_graph(checkpointer):
         "end": END,
     }
     routes = {
-        "gate": ["gate", "shape", "reflect", "end"],
         "shape": ["confirm", "end"],
         "confirm": ["revise", "end"],
         "reflect": ["replan", "end"],
     }
     for name, fn in nodes.values():
         graph.add_node(name, fn)
-    graph.add_edge(START, "EntryGateNode")
+    graph.add_conditional_edges(
+        START,
+        route_intent,
+        {"shape": "ActionShapingNode", "reflect": "ReflectionNode"},
+    )
     for key, choices in routes.items():
         graph.add_conditional_edges(
             nodes[key][0],

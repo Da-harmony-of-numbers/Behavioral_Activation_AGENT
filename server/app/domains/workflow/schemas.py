@@ -55,7 +55,6 @@ class GoalRequest(Model):
         "CHAT",
         "SUPPORT",
         "HABIT",
-        "HABIT_CHECK",
         "HABIT_SETUP",
         "HABIT_CHAT",
         "HABIT_REVIEW",
@@ -130,7 +129,6 @@ class Decision(Model):
         "first_step",
         "minimum",
         "shrink_step",
-        "continue_safe",
         "support",
         "urgent_help",
     ]

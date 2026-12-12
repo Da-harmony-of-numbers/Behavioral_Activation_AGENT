@@ -243,7 +243,6 @@ function useSessionController() {
             message: '이번 주의 활동을 돌아보고 싶어요.',
           })
         : run('/api/weekly', { request_id: uid(), action }),
-    assessment: (answers: number[]) => run('/api/assessments', { request_id: uid(), answers }),
   };
 }
 const SessionContext = createContext<ReturnType<typeof useSessionController> | null>(null);

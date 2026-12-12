@@ -9,7 +9,7 @@ from .service import SessionService
 class OnboardingService:
     """Saves what the person has confirmed so far.
 
-    It never marks onboarding as finished. That depends on readiness and the first approved plan.
+    It never marks onboarding as finished. That depends on the first approved plan.
     """
 
     def __init__(self, sessions: SessionService):
@@ -65,7 +65,7 @@ def with_profile(settings: dict, **changes) -> dict:
     return {**rest, "value_profile": profile}
 
 
-def onboarding_step(settings: dict, *, ready: bool, approved: bool) -> OnboardingStep:
+def onboarding_step(settings: dict, *, approved: bool) -> OnboardingStep:
     """Return the step to show. Anyone who has ever approved a plan has finished onboarding."""
     profile = settings.get("value_profile")
     if approved:
@@ -74,4 +74,4 @@ def onboarding_step(settings: dict, *, ready: bool, approved: bool) -> Onboardin
         return "area" if settings.get("onboarding_draft") is not None else "basics"
     if profile["status"] != "VALUE_CONFIRMED":
         return "value"
-    return "first_plan" if ready else "readiness"
+    return "first_plan"

@@ -14,19 +14,6 @@
       }
     },
     {
-      "id": "EntryGateNode",
-      "type": "runnable",
-      "data": {
-        "id": [
-          "langgraph",
-          "_internal",
-          "_runnable",
-          "RunnableCallable"
-        ],
-        "name": "EntryGateNode"
-      }
-    },
-    {
       "id": "ProposalConfirmNode",
       "type": "runnable",
       "data": {
@@ -154,30 +141,6 @@
       "conditional": true
     },
     {
-      "source": "EntryGateNode",
-      "target": "ActionShapingNode:__start__",
-      "data": "shape",
-      "conditional": true
-    },
-    {
-      "source": "EntryGateNode",
-      "target": "EntryGateNode",
-      "data": "gate",
-      "conditional": true
-    },
-    {
-      "source": "EntryGateNode",
-      "target": "ReflectionNode:__start__",
-      "data": "reflect",
-      "conditional": true
-    },
-    {
-      "source": "EntryGateNode",
-      "target": "__end__",
-      "data": "end",
-      "conditional": true
-    },
-    {
       "source": "ProposalConfirmNode",
       "target": "ActionShapingNode:__start__",
       "data": "revise",
@@ -203,7 +166,15 @@
     },
     {
       "source": "__start__",
-      "target": "EntryGateNode"
+      "target": "ActionShapingNode:__start__",
+      "data": "shape",
+      "conditional": true
+    },
+    {
+      "source": "__start__",
+      "target": "ReflectionNode:__start__",
+      "data": "reflect",
+      "conditional": true
     },
     {
       "source": "ActionShapingNode:ActionShapingLLM",
@@ -253,7 +224,15 @@
     },
     {
       "source": "ReflectionNode:ReadHabitContext",
-      "target": "ReflectionNode:BarrierReflectionLLM"
+      "target": "ReflectionNode:BarrierReflectionLLM",
+      "data": "llm",
+      "conditional": true
+    },
+    {
+      "source": "ReflectionNode:ReadHabitContext",
+      "target": "ReflectionNode:__end__",
+      "data": "end",
+      "conditional": true
     },
     {
       "source": "ReflectionNode:ReviewInterrupt",

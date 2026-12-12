@@ -47,8 +47,6 @@ export const stageSchema = z.discriminatedUnion('kind', [
   }),
   z.object({ kind: z.literal('running') }),
   z.object({ kind: z.literal('active'), quest: questSchema }),
-  z.object({ kind: z.literal('screening'), ...waiting }),
-  z.object({ kind: z.literal('safety'), ...waiting }),
   z.object({ kind: z.literal('conditions'), ...waiting, reason: z.string().nullable() }),
   z.object({
     kind: z.literal('topics'),
@@ -159,7 +157,6 @@ export const profileInputSchema = z.object({
   /** 최근 경험. 위험 신호만 확인하고 저장하지 않는다. */
   note: text(500),
 })
-export const checkInputSchema = z.object({ requestId, day })
 
 export const askQuestInputSchema = z
   .object({
@@ -206,13 +203,6 @@ export const decisionInputSchema = z.object({
     })
     .partial()
     .optional(),
-})
-
-export const screeningInputSchema = z.object({
-  requestId,
-  threadId: z.string(),
-  interruptId: z.string(),
-  answers: z.array(z.number().int().min(0).max(3)).length(9),
 })
 
 export const completeInputSchema = z.object({

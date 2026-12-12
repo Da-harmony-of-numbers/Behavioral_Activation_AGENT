@@ -7,7 +7,6 @@ import {
   Bars,
   Button,
   Card,
-  DataTable,
   Rating,
   SegmentedTabs,
   StatTile,
@@ -140,19 +139,6 @@ export default function Journal() {
           />
         )}
       </Card>
-      {!!experience.assessments.length && (
-        <DataTable
-          caption="PHQ-9 기록"
-          columns={[
-            { key: 'date', title: '날짜', flex: 2 },
-            { key: 'total', title: '합계 (27점 만점)', align: 'right' },
-          ]}
-          rows={experience.assessments.slice(0, 4).map((a) => ({
-            key: a.id,
-            cells: { date: new Date(a.created_at).toLocaleDateString('ko-KR'), total: a.total },
-          }))}
-        />
-      )}
     </Page>
   );
 }

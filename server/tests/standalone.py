@@ -35,13 +35,6 @@ class LocalSupport:
         self.planning.suspend(user)
 
 
-class Screened:
-    """These planning tests start after the hosted readiness check."""
-
-    def readiness_status(self, user):
-        return "ready"
-
-
 class Standalone:
     def __init__(self, path, support=None):
         self.goals = GoalsDatabase(path)
@@ -59,9 +52,7 @@ class Standalone:
             outbox=None,
         )
         self.threads = ThreadService(self.goals, ThreadRepository(), self.planning, self.support)
-        self.records = ServiceGoalRecords(
-            self.threads, self.support, Screened(), self.planning, self.practice
-        )
+        self.records = ServiceGoalRecords(self.threads, self.support, self.planning, self.practice)
 
     def close(self):
         self.goals.close()

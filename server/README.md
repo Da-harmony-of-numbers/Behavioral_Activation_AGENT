@@ -2,11 +2,10 @@
 
 ## Main Workflow
 
-앱의 오늘의 미션은 `HABIT` 요청으로 시작한다. 습관을 바꾸려면 `HABIT_SETUP`, 회고는 `HABIT_REVIEW`, 질문은 `HABIT_CHAT`을 사용한다. 새 PLAN 요청도 Main Workflow로 진입해 상세 계획 서브그래프를 호출한다. 앱을 다시 열면 같은 Main Workflow 스레드에서 승인 대기를 복원한다.
+앱의 오늘의 미션은 `HABIT` 요청으로 시작한다. 습관을 바꾸려면 `HABIT_SETUP`, 회고는 `HABIT_REVIEW`, 질문은 `HABIT_CHAT`을 사용한다. 새 `PLAN` 요청도 Main Workflow로 진입해 동일한 행동 설계 서브그래프를 호출한다. `START`의 조건부 전이(`route_intent`)가 요청 의도에 따라 순수 행동활성화 3노드로 즉시 분기한다.
 
 | 실행 노드 | 담당 에이전트 및 처리 |
 | --- | --- |
-| `EntryGateNode` | 위기 신호 감지 시 즉시 `SUPPORT` 모드로 전환하고, 상태 확인(`care_checks`)이 켜진 첫 방문에서는 PHQ-9와 현재 안전을 확인한다. 이후 당일 확정 미션 중복을 검사해 `ActionShapingNode` 또는 `ReflectionNode`로 분기한다. |
 | `ActionShapingNode` | **Action Shaping Agent** 서브그래프(`ActionShapingLLM → AllocateAndValidateMVA`). 가치와 실행 선호에서 첫 행동 또는 반복 후보를 도출하고, 에너지 상한(저에너지 시 5분 이하)과 다단계 과업 최소 시작 행동(`is_mva`, 5분 및 마찰도 2 이하)을 설계한 뒤 파이썬 `allocate()`로 비충돌 시간 또는 일상 계기(`cue`) 초안을 저장한다. |
 | `ProposalConfirmNode` | 단일 HITL 승인 및 원자적 커밋 노드. 초안 ID와 버전, 캘린더 리비전, 날짜별 중복을 검증해 즉시 확정하며, 첫 제안이나 회고에서 이미 확인된 선택(`approve` / `confirm=true`)은 중복 승인 카드 없이 바로 커밋한다. |
 | `ReflectionNode` | **Barrier & Reflection Agent** 서브그래프(`ReadHabitContext → BarrierReflectionLLM → ReviewInterrupt`). 사용자 전용 무인자 클로저 도구 `get_habit_history`로 최근 14일 실천과 회고를 읽고 질문 즉답(`HABIT_CHAT`), 완료 회고, 미실천 날의 최대 3턴 장벽 대화(`outcome=missed`)와 재설계 핸드오프를 수행한다. |
@@ -68,7 +67,7 @@ app/
   domains/
     session/       세션 생성·인증·설정·삭제
     support/       안전 정책, 지원 보류와 복귀
-    wellbeing/     체크인, PHQ-9, 상태 확인
+    wellbeing/     선택적 기분 및 에너지 체크인
     activity/      이전 활동 기록과 사용이 종료된 API
     notification/  출력 명령과 ACK, 알림 예약
     planning/      초안·승인·습관·날짜별 미션·일정
@@ -117,10 +116,10 @@ API 계약 변경 후에는 `uv run python -m scripts.export_openapi`를 실행�
 
 ## 지원 이후 복귀
 
-현재 위험을 밝힌 응답이나 선별 문항에서 지원이 필요해진 경우, 일반 복귀 요청은 서버가 보류한다. 전문 평가가 끝나면 서버 운영자가 해당 세션과 지원 회차에 외부 평가의 참조 번호를 기록한다. 운영 명령은 서버 데이터 디렉토리에 대한 쓰기 권한이 필요하다.
+위기 표현 감지가 켜진 환경(`BA_CARE_CHECKS=true`)에서 위험 입력으로 지원 모드가 시작된 경우, 일반 복귀 요청은 서버가 보류한다. 전문 평가가 끝나면 서버 운영자가 해당 세션과 지원 회차에 외부 평가의 참조 번호를 기록한다. 운영 명령은 서버 데이터 디렉토리에 대한 쓰기 권한이 필요하다.
 
 ```sh
 python -m scripts.record_support_review DATA_DIRECTORY SESSION_ID SUPPORT_EPOCH REVIEW_REFERENCE
 ```
 
-이 명령은 지원 보류를 직접 해제하지 않는다. 사용자가 새 입력으로 복귀하고 서버가 같은 회차의 검토를 확인하면, 다시 현재 안전을 확인한다. 추가 위험 입력이 접수되면 이전 검토는 만료된다. [워크플로우 그림](../diagrams/README.md)
+이 명령은 지원 보류를 직접 해제하지 않는다. 사용자가 새 입력으로 복귀하고 서버가 같은 회차의 검토를 확인하면 지원 보류가 해제된다. 추가 위험 입력이 접수되면 이전 검토는 만료된다.

@@ -63,10 +63,6 @@ function toStage(view: SessionView, today: string): Stage {
           missed: talk && suggestion ? { talk, suggestion } : null,
         }
       }
-      case 'conditions':
-        if (stop.reason === 'SCREENING_REQUIRED') return { kind: 'screening', ...waiting }
-        if (stop.reason === 'CURRENT_SAFETY' || stop.reason === 'CARE_OFFER')
-          return { kind: 'safety', ...waiting }
     }
     return { kind: 'conditions', ...waiting, reason: stop.reason ?? null }
   }

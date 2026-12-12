@@ -3,7 +3,6 @@ import type { TutorialStage } from '@/features/game/tutorial-store'
 /**
  * 처음 시작하는 과정에서 조력자(???)가 건네는 말. 단계마다 생물이 한 번씩 진화한다.
  * 말은 친절하고 상냥하게 쓰고, 마지막 줄 다음에 그 단계의 입력 칸이 나타난다.
- * 상태 확인 문항은 공식 서식 원문을 그대로 쓰므로 여기서는 앞뒤 안내만 한다.
  */
 export type TutorialScene = {
   /** 이번 방문에서 이미 들었는지 기억하는 이름 */
@@ -70,15 +69,6 @@ export const TUTORIAL_SCRIPT = {
       `${call(name)}이 편하게 해낼 수 있는 방식을 알면, 꼭 맞는 첫걸음을 찾을 수 있어요.`,
     ],
   }),
-  /** 두 손을 쓰게 되고, 첫 목표를 정하러 간다. */
-  readiness: (name: string): TutorialScene => ({
-    id: 'readiness',
-    stage: 'ape',
-    lines: [
-      '이제 두 손으로 무언가를 쥘 수 있게 되었어요. 정말 많이 왔어요.',
-      `이 두 손으로 ${call(name)}의 첫걸음을 함께 찾아볼까요?`,
-    ],
-  }),
   /** 두 발로 선 첫 사람이 되어, 물웅덩이에 비친 내 모습을 꾸민다. */
   dress: (name: string): TutorialScene => ({
     id: 'dress',
@@ -88,12 +78,6 @@ export const TUTORIAL_SCRIPT = {
       `물웅덩이에 ${call(name)}의 모습이 비쳐요. 마음에 드는 모습으로 꾸며 볼까요?`,
       '여기서 정한 얼굴은 앞으로 만날 마을 사람들도 조금씩 닮게 돼요. 언제든 다시 바꿀 수 있어요.',
     ],
-  }),
-  /** 서버가 상태 확인을 켠 경우에만 나온다. 문항은 공식 서식 원문 그대로다. */
-  screening: (): TutorialScene => ({
-    id: 'screening',
-    stage: 'ape',
-    lines: ['천천히, 하나씩 답해 주면 돼요.'],
   }),
   /** 석기 시대에 닿아 첫 행동을 정한다. */
   firstPlan: (name: string): TutorialScene => ({

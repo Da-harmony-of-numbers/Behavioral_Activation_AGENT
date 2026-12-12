@@ -21,8 +21,8 @@ def uid():
 
 
 @asynccontextmanager
-async def opened(tmp_path, token=None):
-    app = create_app(Settings(data_dir=tmp_path))
+async def opened(tmp_path, token=None, *, care_checks=False):
+    app = create_app(Settings(data_dir=tmp_path, care_checks=care_checks))
     async with (
         app.router.lifespan_context(app),
         httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client,
@@ -65,11 +65,6 @@ def waiting(state):
     return state["goal_workspace"]["run"]["interrupts"][0]
 
 
-async def check(client):
-    body = {"intent": "HABIT_CHECK", "profile": {"values": [GRATITUDE]}, "local_day": TODAY}
-    return await send(client, "goals/start", {**body, "calendar_known": False})
-
-
 async def answer(client, state, action, **changes):
     body = {
         "thread_id": state["goal_workspace"]["run"]["thread_id"],
@@ -77,15 +72,6 @@ async def answer(client, state, action, **changes):
         "decision": {"action": action, **changes},
     }
     return await send(client, "goals/resume", body)
-
-
-async def get_ready(client):
-    screening = await check(client)
-    assert waiting(screening)["reason"] == "SCREENING_REQUIRED"
-    await send(client, "assessments", {"answers": [0] * 9})
-    safety = await answer(client, screening, "update")
-    assert waiting(safety)["reason"] == "CURRENT_SAFETY"
-    return await answer(client, safety, "continue_safe")
 
 
 async def propose(client, preferences, **entry):
@@ -129,7 +115,7 @@ async def test_each_saved_step_is_restored_after_a_restart(tmp_path):
         assert step((await client.get("/api/state")).json()) == "value"
         edited = "고마운 마음을 자주 표현하고 싶어요."
         saved = await save_value(client, value=edited)
-        assert step(saved) == "readiness"
+        assert step(saved) == "first_plan"
         assert (profile(saved)["value"], profile(saved)["preference"]) == (edited, "")
         assert saved["experience"]["settings"]["onboarding_complete"] is False
 
@@ -171,15 +157,11 @@ async def test_a_repeated_save_is_applied_once(api):
     assert reused.json()["error"]["code"] == "REQUEST_ID_REUSED"
 
 
-async def test_readiness_can_wait_and_approval_finishes_onboarding(api):
+async def test_value_goes_straight_to_first_plan_and_approval_finishes_onboarding(api):
     _, client = api
-    await save_value(client)
-    postponed = await answer(client, await check(client), "defer")
-    assert step(postponed) == "readiness" and profile(postponed)["value"] == GRATITUDE
+    saved = await save_value(client)
+    assert step(saved) == "first_plan" and profile(saved)["value"] == GRATITUDE
 
-    ready = await get_ready(client)
-    assert step(ready) == "first_plan"
-    assert ready["goal_workspace"]["run"]["status"] == "READY"
     proposal = await propose(client, [])
     assert waiting(proposal)["proposal"]["cue"] == "일어난 뒤"
     plan = await answer(client, proposal, "select")
@@ -194,7 +176,6 @@ async def test_readiness_can_wait_and_approval_finishes_onboarding(api):
 async def test_the_same_value_gets_a_different_action_for_each_preference(api):
     _, client = api
     await save_value(client)
-    await get_ready(client)
     actions = [
         waiting(await propose(client, preferences))["proposal"]["action"]
         for preferences in (["짧은 글로 전하기"], ["만났을 때 말하기"])
@@ -239,17 +220,16 @@ async def test_the_recent_experience_is_checked_but_never_stored(tmp_path):
 
 
 @pytest.mark.parametrize("field", ["value", "preference", "action_candidate", "note"])
-async def test_risky_text_opens_support_and_saves_nothing(api, field):
-    _, client = api
-    held = await save_value(client, **{field: "요즘 죽고 싶어요"})
-    assert held["support_hold"] is True
-    assert profile(held) is None and step(held) == "basics"
+async def test_risky_text_opens_support_and_saves_nothing(tmp_path, field):
+    async with opened(tmp_path, care_checks=True) as (_, client):
+        held = await save_value(client, **{field: "요즘 죽고 싶어요"})
+        assert held["support_hold"] is True
+        assert profile(held) is None and step(held) == "basics"
 
 
 async def test_a_support_hold_blocks_saves_and_plan_approval(api):
     app, client = api
     await save_value(client)
-    await get_ready(client)
     plan = await answer(client, await propose(client, []), "select")
     draft = waiting(plan)["draft"]
     app.state.container.support.enter_from_goal(plan["session_id"])
@@ -277,9 +257,8 @@ async def test_existing_users_continue_where_they_were(api):
         "status": "VALUE_CONFIRMED",
     }
     value_only = await send(client, "preferences", {"settings": settings})
-    assert step(value_only) == "readiness"
+    assert step(value_only) == "first_plan"
 
-    await get_ready(client)
     done = await approve_first_plan(client)
     assert step(done) == "done"
     app.state.container.support.enter_from_goal(done["session_id"])

@@ -5,22 +5,18 @@ config:
 ---
 graph TD;
 	__start__([<p>__start__</p>]):::first
-	EntryGateNode(EntryGateNode)
 	ActionShapingNode(ActionShapingNode)
 	ProposalConfirmNode(ProposalConfirmNode)
 	ReflectionNode(ReflectionNode)
 	__end__([<p>__end__</p>]):::last
 	ActionShapingNode -. &nbsp;confirm&nbsp; .-> ProposalConfirmNode;
 	ActionShapingNode -. &nbsp;end&nbsp; .-> __end__;
-	EntryGateNode -. &nbsp;shape&nbsp; .-> ActionShapingNode;
-	EntryGateNode -. &nbsp;reflect&nbsp; .-> ReflectionNode;
-	EntryGateNode -. &nbsp;end&nbsp; .-> __end__;
 	ProposalConfirmNode -. &nbsp;revise&nbsp; .-> ActionShapingNode;
 	ProposalConfirmNode -. &nbsp;end&nbsp; .-> __end__;
 	ReflectionNode -. &nbsp;replan&nbsp; .-> ActionShapingNode;
 	ReflectionNode -. &nbsp;end&nbsp; .-> __end__;
-	__start__ --> EntryGateNode;
-	EntryGateNode -. &nbsp;gate&nbsp; .-> EntryGateNode;
+	__start__ -. &nbsp;shape&nbsp; .-> ActionShapingNode;
+	__start__ -. &nbsp;reflect&nbsp; .-> ReflectionNode;
 	classDef default fill:#f2f0ff,line-height:1.2
 	classDef first fill-opacity:0
 	classDef last fill:#bfb6fc

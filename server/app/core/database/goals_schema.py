@@ -132,8 +132,5 @@ def expire_incompatible_threads(db):
 
 def create_support_tables(db):
     db.execute(
-        "CREATE TABLE IF NOT EXISTS support_reviews(user TEXT, epoch INTEGER, context_revision INTEGER, assessment TEXT, returned INTEGER NOT NULL DEFAULT 0, reference TEXT NOT NULL, PRIMARY KEY(user,epoch))"
-    )
-    db.execute(
-        "CREATE TABLE IF NOT EXISTS readiness_acks(user TEXT PRIMARY KEY, assessment TEXT NOT NULL)"
+        "CREATE TABLE IF NOT EXISTS support_reviews(user TEXT, epoch INTEGER, context_revision INTEGER, returned INTEGER NOT NULL DEFAULT 0, reference TEXT NOT NULL, PRIMARY KEY(user,epoch))"
     )
