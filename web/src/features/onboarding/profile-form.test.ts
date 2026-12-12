@@ -6,7 +6,6 @@ import * as f from './profile-form'
 
 const profile: Profile = {
   name: '민',
-  routine: '저녁 산책 뒤',
   area: 'RELATIONSHIPS',
   value: '고마운 마음을 자주 표현하고 싶어요.',
   preference: '짧은 글로 전하기',
@@ -16,8 +15,7 @@ const profile: Profile = {
 describe('프로필 입력', () => {
   it('저장한 값을 그대로 다시 채운다', () => {
     const form = f.formOf(profile)
-    expect(form).toMatchObject({ routineChoice: f.CUSTOM, valueChoice: f.CUSTOM })
-    expect(f.routineOf(form)).toBe(profile.routine)
+    expect(form).toMatchObject({ valueChoice: f.CUSTOM })
     expect(f.valueOf(form)).toBe(profile.value)
     expect(f.preferenceOf(form)).toBe(profile.preference)
     expect(form.actionCandidate).toBe(profile.actionCandidate)
@@ -26,7 +24,7 @@ describe('프로필 입력', () => {
   it('영역을 바꾸면 이전 영역에서 정한 값이 남지 않는다', () => {
     const form = { ...f.formOf(profile), ...f.changeArea('RECREATION') }
     expect([f.valueOf(form), f.preferenceOf(form), form.actionCandidate]).toEqual(['', '', ''])
-    expect([form.name, f.routineOf(form)]).toEqual(['민', '저녁 산책 뒤'])
+    expect(form.name).toBe('민')
   })
 
   it('경험을 쓰면 기억해도 된다고 답한 방식만 저장한다', () => {

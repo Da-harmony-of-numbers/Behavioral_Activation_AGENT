@@ -6,7 +6,6 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { RadioGroup, RadioItem } from '@/components/ui/radio-group'
 import { Textarea } from '@/components/ui/textarea'
-import { ROUTINES, VARIED_ROUTINE } from '@/features/game/routines'
 import { type Area, areaSchema } from '@/features/game/schemas'
 import { AREAS } from './areas'
 import {
@@ -23,14 +22,9 @@ import {
 type StepProps = { form: Form; update: (patch: Partial<Form>) => void }
 type AreaStepProps = StepProps & { area: Area }
 
-/** 이름과 자주 반복되는 순간. 내 정보를 고칠 때는 한 화면에 함께 보여준다. */
+/** 기본 정보(이름). 처음 시작할 때와 내 정보를 고칠 때 함께 쓴다. */
 export function BasicsStep({ form, update }: StepProps) {
-  return (
-    <>
-      <NameStep form={form} update={update} />
-      <RoutineStep form={form} update={update} />
-    </>
-  )
+  return <NameStep form={form} update={update} />
 }
 
 export function NameStep({ form, update }: StepProps) {
@@ -50,46 +44,6 @@ export function NameStep({ form, update }: StepProps) {
           />
         )}
       </Field>
-    </>
-  )
-}
-
-export function RoutineStep({ form, update }: StepProps) {
-  return (
-    <>
-      <div className="flex flex-col gap-2">
-        <p id="routine-label" className="text-lg">
-          하루에서 자주 반복되는 순간이 있나요?
-        </p>
-        <p className="text-sm text-ink-soft">
-          첫 행동을 정할 때 시작하기 좋은 순간으로 보여드려요.
-        </p>
-        <RadioGroup
-          aria-labelledby="routine-label"
-          value={form.routineChoice}
-          onValueChange={(routineChoice) => update({ routineChoice })}
-        >
-          {[...ROUTINES, VARIED_ROUTINE].map((option) => (
-            <RadioItem key={option} value={option}>
-              {option}
-            </RadioItem>
-          ))}
-          <RadioItem value={CUSTOM}>직접 쓰기</RadioItem>
-        </RadioGroup>
-        <Reveal show={form.routineChoice === CUSTOM}>
-          <Field label="자주 반복되는 순간">
-            {(field) => (
-              <Input
-                {...field}
-                maxLength={160}
-                placeholder="예: 저녁 산책을 마친 뒤"
-                value={form.routineText}
-                onChange={(event) => update({ routineText: event.target.value })}
-              />
-            )}
-          </Field>
-        </Reveal>
-      </div>
     </>
   )
 }

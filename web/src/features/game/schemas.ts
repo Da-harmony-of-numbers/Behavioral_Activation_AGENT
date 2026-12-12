@@ -109,7 +109,6 @@ export type WorldProgress = z.infer<typeof worldProgressSchema>
 /** 지금까지 저장한 내 정보. 아직 고르지 않은 값은 비어 있다. */
 export const profileSchema = z.object({
   name: z.string(),
-  routine: z.string(),
   area: areaSchema.nullable(),
   value: z.string(),
   preference: z.string(),
@@ -145,7 +144,7 @@ const requestId = z.uuid()
 const day = z.iso.date()
 const text = (max: number) => z.string().trim().max(max)
 
-export const basicsInputSchema = z.object({ requestId, name: text(12), routine: text(160) })
+export const basicsInputSchema = z.object({ requestId, name: text(12) })
 export const areaInputSchema = z.object({ requestId, area: areaSchema })
 export const profileInputSchema = z.object({
   requestId,
@@ -166,7 +165,6 @@ export const askQuestInputSchema = z
     area: areaSchema,
     value: text(240).min(1),
     preference: text(160),
-    routine: text(160),
     mode: z.enum(['suggest', 'direct']),
     scene: text(500),
     action: text(160),

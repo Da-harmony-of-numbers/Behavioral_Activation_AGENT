@@ -32,7 +32,6 @@ export const Route = createFileRoute('/_world/start')({
 
 const newcomer: Profile = {
   name: '',
-  routine: '',
   area: null,
   value: '',
   preference: '',

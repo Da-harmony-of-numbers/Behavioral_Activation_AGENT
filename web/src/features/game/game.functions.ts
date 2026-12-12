@@ -3,7 +3,6 @@ import { BackendError, backend } from '@/server/backend/client.server'
 import type { SessionView } from '@/server/backend/schemas'
 import { clearToken, createSession, readToken, requireToken } from '@/server/session.server'
 import * as s from './schemas'
-import { VARIED_ROUTINE } from './routines'
 import { toGame } from './to-game'
 
 /** 백엔드의 공통 안내만으로 다음에 할 일을 알기 어려운 오류 */
@@ -47,15 +46,11 @@ export const getGame = createServerFn({ method: 'GET' }).handler(
   },
 )
 
-/** 확인한 선호와 반복되는 순간만 제안에 쓴다. */
-const goalProfile = ({
-  value,
-  preference,
-  routine,
-}: Pick<s.Profile, 'value' | 'preference' | 'routine'>) => ({
+/** 확인한 가치와 선호만 제안에 쓴다. 실천 계기는 행동이 나온 뒤 카드에서 고른다. */
+const goalProfile = ({ value, preference }: Pick<s.Profile, 'value' | 'preference'>) => ({
   values: value ? [value] : [],
   preferences: preference ? [preference] : [],
-  routines: routine && routine !== VARIED_ROUTINE ? [routine] : [],
+  routines: [],
 })
 
 export const saveBasics = createServerFn({ method: 'POST' })
@@ -66,7 +61,7 @@ export const saveBasics = createServerFn({ method: 'POST' })
         request_id: data.requestId,
         step: 'basics',
         display_name: data.name,
-        routine: data.routine,
+        routine: '',
       }),
     ),
   )

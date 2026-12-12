@@ -1,6 +1,5 @@
 import { z } from 'zod'
 import { areaSchema, type Profile } from '@/features/game/schemas'
-import { ROUTINES, VARIED_ROUTINE } from '@/features/game/routines'
 import { AREAS } from './areas'
 
 export const CUSTOM = 'custom'
@@ -9,8 +8,6 @@ export const UNSURE = 'unsure'
 /** 화면에서 작성 중인 값. 선택지를 바꿔도 각각 쓰던 문장은 그대로 남긴다. */
 export const formSchema = z.object({
   name: z.string(),
-  routineChoice: z.string(),
-  routineText: z.string(),
   area: areaSchema.nullable(),
   /** 고른 예시 문장 또는 CUSTOM */
   valueChoice: z.string(),
@@ -34,14 +31,11 @@ const choiceFor = (saved: string, options: string[]) =>
 
 /** 저장한 정보로 입력칸을 채운다. */
 export function formOf(profile: Profile): Form {
-  const { area, value, preference, routine } = profile
-  const routineChoice = choiceFor(routine, [...ROUTINES, VARIED_ROUTINE])
+  const { area, value, preference } = profile
   const valueChoice = choiceFor(value, area ? AREAS[area].values : [])
   const preferenceChoice = choiceFor(preference, area ? AREAS[area].preferences : [])
   return {
     name: profile.name,
-    routineChoice,
-    routineText: routineChoice === CUSTOM ? routine : '',
     area,
     valueChoice,
     valueTexts: valueChoice ? { [valueChoice]: value } : {},
@@ -69,9 +63,6 @@ export const changeArea = (area: NonNullable<Form['area']>): Partial<Form> => ({
   note: '',
   remember: null,
 })
-
-export const routineOf = (form: Form) =>
-  (form.routineChoice === CUSTOM ? form.routineText : form.routineChoice).trim()
 
 export const valueOf = (form: Form) => (form.valueTexts[form.valueChoice] ?? '').trim()
 

@@ -67,8 +67,8 @@ export function IdleStage({
       onSubmit={async (event) => {
         event.preventDefault()
         if (!player) return
-        const { area, value, preference, routine } = player
-        const about = { area, value, preference, routine }
+        const { area, value, preference } = player
+        const about = { area, value, preference }
         const day = localDay(timezone)
         if (await ask.run({ ...about, day, energy, mode, scene, action })) reset()
       }}

@@ -104,7 +104,6 @@ export function toGame(view: SessionView, now = new Date()): Game {
   )
   const profile = {
     name: (saved ?? draft)?.display_name ?? '',
-    routine: (saved ?? draft)?.routine ?? '',
     area: saved?.area ?? null,
     value: saved?.value ?? '',
     preference: saved?.preference ?? '',

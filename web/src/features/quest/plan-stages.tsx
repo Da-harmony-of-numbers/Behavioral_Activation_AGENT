@@ -19,15 +19,16 @@ import { useDecision } from './use-decision'
 
 type Clock = Pick<Game, 'today' | 'timezone'>
 
-/** 생활 리듬과 같은 순간을 뜻하는 계기는 한 번만 보여준다. */
-const SAME_MOMENT: Record<string, string> = { '일어난 뒤': '아침에 일어나서' }
+const CUSTOM_CUE = 'custom'
 
 export function ProposalStage({ stage }: { stage: StageOf<'proposal'> }) {
   const [action, setAction] = useState(stage.action)
-  // 알려준 생활 리듬이 계기로 오면 목록 맨 앞에 보여준다.
-  const others = CUES.filter((option) => option !== SAME_MOMENT[stage.cue])
-  const cues = !stage.cue || CUES.includes(stage.cue) ? CUES : [stage.cue, ...others]
-  const [cue, setCue] = useState(stage.cue || '편한 때')
+  const initialCustom = !!stage.cue && !CUES.includes(stage.cue)
+  const [cueChoice, setCueChoice] = useState(
+    initialCustom ? CUSTOM_CUE : stage.cue || '편한 때',
+  )
+  const [customCue, setCustomCue] = useState(initialCustom ? stage.cue : '')
+  const cue = cueChoice === CUSTOM_CUE ? customCue.trim() : cueChoice
   const { answer, pending } = useDecision(stage)
   const directApprove = stage.actions.includes('approve')
   return (
@@ -47,17 +48,31 @@ export function ProposalStage({ stage }: { stage: StageOf<'proposal'> }) {
         <p id="cue-label" className="text-sm">
           언제 해볼까요?
         </p>
-        <RadioGroup aria-labelledby="cue-label" value={cue} onValueChange={setCue}>
-          {cues.map((option) => (
+        <RadioGroup aria-labelledby="cue-label" value={cueChoice} onValueChange={setCueChoice}>
+          {CUES.map((option) => (
             <RadioItem key={option} value={option}>
               {option}
             </RadioItem>
           ))}
+          <RadioItem value={CUSTOM_CUE}>직접 쓰기</RadioItem>
         </RadioGroup>
+        <Reveal show={cueChoice === CUSTOM_CUE}>
+          <Field label="시작할 순간">
+            {(field) => (
+              <Input
+                {...field}
+                maxLength={160}
+                placeholder="예: 저녁 산책을 마친 뒤"
+                value={customCue}
+                onChange={(event) => setCustomCue(event.target.value)}
+              />
+            )}
+          </Field>
+        </Reveal>
       </div>
       <Button
         block
-        disabled={pending || !action.trim()}
+        disabled={pending || !action.trim() || !cue}
         onClick={() =>
           void answer(directApprove ? 'approve' : 'select', { changes: { action, cue } })
         }

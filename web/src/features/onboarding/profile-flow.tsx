@@ -15,25 +15,9 @@ import { localDay } from '@/lib/time'
 import { AREAS } from './areas'
 import { HelperVoice } from './helper-voice'
 import { looksLikeAction } from './looks-like-action'
-import {
-  CUSTOM,
-  formOf,
-  needsAnswer,
-  noteOf,
-  preferenceOf,
-  routineOf,
-  valueOf,
-} from './profile-form'
+import { CUSTOM, formOf, needsAnswer, noteOf, preferenceOf, valueOf } from './profile-form'
 import { type Page, useProfileForm } from './profile-form-store'
-import {
-  ActionStep,
-  AreaStep,
-  BasicsStep,
-  NameStep,
-  PreferenceStep,
-  RoutineStep,
-  ValueStep,
-} from './profile-steps'
+import { ActionStep, AreaStep, BasicsStep, PreferenceStep, ValueStep } from './profile-steps'
 import { TUTORIAL_SCRIPT } from './tutorial-script'
 
 type ProfileFlowProps = {
@@ -61,8 +45,6 @@ export function ProfileFlow({ profile, timezone, first, mode, onSaved }: Profile
   const [failed, setFailed] = useState(false)
   const [keep, setKeep] = useState<boolean | null>(null)
   const [reason, setReason] = useState('')
-  // 처음 시작할 때는 이름과 하루의 순간을 따로 묻는다.
-  const [part, setPart] = useState<'name' | 'routine'>('name')
   const setStage = useTutorial((state) => state.setStage)
 
   const form = { ...formOf(profile), ...changes }
@@ -84,9 +66,7 @@ export function ProfileFlow({ profile, timezone, first, mode, onSaved }: Profile
     mode !== 'start'
       ? null
       : page === 'basics'
-        ? part === 'name'
-          ? TUTORIAL_SCRIPT.name()
-          : TUTORIAL_SCRIPT.routine(form.name)
+        ? TUTORIAL_SCRIPT.name()
         : page === 'area' || page === 'resume'
           ? TUTORIAL_SCRIPT.area(form.name)
           : page === 'value' || page === 'action'
@@ -112,11 +92,8 @@ export function ProfileFlow({ profile, timezone, first, mode, onSaved }: Profile
   }
 
   async function submit() {
-    if (page === 'basics' && mode === 'start' && part === 'name') {
-      setPart('routine')
-    } else if (page === 'basics') {
-      const { name } = form
-      if (await saved(basics.run({ name, routine: routineOf(form) }))) go('area')
+    if (page === 'basics') {
+      if (await saved(basics.run({ name: form.name }))) go('area')
     } else if (page === 'area') {
       go('value')
     } else if (page === 'value') {
@@ -168,24 +145,9 @@ export function ProfileFlow({ profile, timezone, first, mode, onSaved }: Profile
 
   let body: ReactNode
   let buttons: ReactNode
-  if (page === 'basics' && mode === 'start') {
-    if (part === 'name') {
-      body = <NameStep form={form} update={update} />
-      buttons = next(form.name.trim() ? '다음' : '건너뛰기')
-    } else {
-      body = <RoutineStep form={form} update={update} />
-      buttons = (
-        <>
-          {next(routineOf(form) ? '다음' : '건너뛰기')}
-          <Button variant="ghost" block disabled={pending} onClick={() => setPart('name')}>
-            이전
-          </Button>
-        </>
-      )
-    }
-  } else if (page === 'basics') {
+  if (page === 'basics') {
     body = <BasicsStep form={form} update={update} />
-    buttons = next(form.name.trim() || routineOf(form) ? '다음' : '건너뛰기')
+    buttons = next(form.name.trim() ? '다음' : '건너뛰기')
   } else if (page === 'area') {
     body = <AreaStep form={form} update={update} />
     buttons = (
@@ -270,7 +232,7 @@ export function ProfileFlow({ profile, timezone, first, mode, onSaved }: Profile
   return (
     <AnimatePresence mode="wait" initial={false} custom={direction}>
       <motion.form
-        key={page === 'basics' ? `basics-${part}` : page}
+        key={page}
         custom={direction}
         variants={stepSlide}
         initial="hidden"
