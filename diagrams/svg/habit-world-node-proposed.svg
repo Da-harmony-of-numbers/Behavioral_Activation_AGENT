@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1560" height="1070" viewBox="0 0 1560 1070" role="img" aria-labelledby="title desc"><title id="title">HABIT: 노드 워크플로우 설계안</title><desc id="desc">처음 사용하는 날의 입력과 안전 확인, 기본 미션과 선택형 상세 계획, 승인과 완료, 세계 이동과 재방문의 세 구간.</desc>
+<style>text{font-family:'Pretendard Variable',Pretendard,'Apple SD Gothic Neo','Malgun Gothic',sans-serif}</style>
+<rect x="0" y="0" width="1560" height="1070" fill="#ffffff" stroke="#ffffff" stroke-width="1.3"/>
+<rect x="12" y="12" width="1536" height="1046" fill="#ffffff" stroke="#d7d7d7" stroke-width="1.3"/>
+<text x="780" y="58" text-anchor="middle" font-size="34" font-weight="680" fill="#222222">HABIT: 노드 워크플로우 설계안</text>
+<rect x="46" y="82" width="1468" height="196" fill="#f2f2f2" stroke="#939393" stroke-width="1.3"/>
+<text x="74" y="114" text-anchor="start" font-size="20" font-weight="650" fill="#222222">첫 방문: 프로필에서 첫 목표까지</text>
+<text x="1145" y="114" text-anchor="middle" font-size="17" font-weight="510" fill="#222222">모든 입력·재개: SafetyGuardNode 우선</text>
+<rect x="46" y="315" width="1468" height="332" fill="#f2f2f2" stroke="#939393" stroke-width="1.3"/>
+<text x="780" y="347" text-anchor="middle" font-size="20" font-weight="650" fill="#222222">계획: 요청에 따라 기본 미션 또는 상세 계획</text>
+<rect x="46" y="690" width="1468" height="342" fill="#f2f2f2" stroke="#939393" stroke-width="1.3"/>
+<text x="780" y="722" text-anchor="middle" font-size="20" font-weight="650" fill="#222222">실천: 승인한 과업 완료에서 다음 선택까지</text>
+<polyline points="335,173 402,173" fill="none" stroke="#555555" stroke-width="1.6"/><polygon points="402,173 393,177.6 393,168.4" fill="#555555"/>
+<polyline points="653,173 724,173" fill="none" stroke="#555555" stroke-width="1.6"/><polygon points="724,173 715,177.6 715,168.4" fill="#555555"/>
+<polyline points="1010,173 1170,173" fill="none" stroke="#555555" stroke-width="1.6"/><polygon points="1170,173 1161,177.6 1161,168.4" fill="#555555"/>
+<polyline points="867,206 867,226" fill="none" stroke="#555555" stroke-width="1.6"/><polygon points="867,226 862.4,217 871.6,217" fill="#555555"/>
+<rect x="86" y="140" width="249" height="66" fill="#ffffff" stroke="#3c3c3c" stroke-width="1.3"/>
+<text x="210.5" y="173.0" text-anchor="middle" font-size="21" font-weight="635" fill="#222222">프로필 입력</text>
+<text x="210.5" y="197.0" text-anchor="middle" font-size="16" font-weight="440" fill="#222222">생활 리듬과 선호</text>
+<rect x="402" y="140" width="251" height="66" fill="#ffffff" stroke="#3c3c3c" stroke-width="1.3"/>
+<text x="527.5" y="173.0" text-anchor="middle" font-size="21" font-weight="635" fill="#222222">가치관 입력</text>
+<text x="527.5" y="197.0" text-anchor="middle" font-size="16" font-weight="440" fill="#222222">생활 영역과 가치 문장</text>
+<rect x="724" y="140" width="286" height="66" fill="#ffffff" stroke="#3c3c3c" stroke-width="1.3"/>
+<text x="867.0" y="173.0" text-anchor="middle" font-size="21" font-weight="635" fill="#222222">상태 확인</text>
+<text x="867.0" y="197.0" text-anchor="middle" font-size="16" font-weight="440" fill="#222222">우울 증상과 자살위험 선별</text>
+<rect x="1170" y="140" width="298" height="66" fill="#ffffff" stroke="#3c3c3c" stroke-width="1.3"/>
+<text x="1319.0" y="173.0" text-anchor="middle" font-size="21" font-weight="635" fill="#222222">첫 목표 설정</text>
+<text x="1319.0" y="197.0" text-anchor="middle" font-size="16" font-weight="440" fill="#222222">HabitSetupNode</text>
+<rect x="666" y="226" width="402" height="39" fill="#ffffff" stroke="#3c3c3c" stroke-width="1.3"/>
+<text x="867.0" y="252.5" text-anchor="middle" font-size="21" font-weight="635" fill="#222222">안전 우려: 전문·긴급 지원</text>
+<text x="1090" y="164" text-anchor="middle" font-size="15" font-weight="500" fill="#222222">진행 선택</text>
+<polyline points="1319,206 1319,295 212,295 212,432" fill="none" stroke="#555555" stroke-width="1.6"/><polygon points="212,432 207.4,423 216.6,423" fill="#555555"/>
+<polyline points="355,454 384,454 384,362 949,362 949,375" fill="none" stroke="#555555" stroke-width="1.6"/><polygon points="949,375 944.4,366 953.6,366" fill="#555555"/>
+<text x="503" y="357" text-anchor="middle" font-size="14" font-weight="470" fill="#222222">시간만 변경</text>
+<polyline points="355,469 407,469 407,409 525,409" fill="none" stroke="#555555" stroke-width="1.6"/><polygon points="525,409 516,413.6 516,404.4" fill="#555555"/>
+<polyline points="355,469 407,469 407,532 525,532" fill="none" stroke="#555555" stroke-width="1.6"/><polygon points="525,532 516,536.6 516,527.4" fill="#555555"/>
+<polyline points="756,409 834,409" fill="none" stroke="#555555" stroke-width="1.6"/><polygon points="834,409 825,413.6 825,404.4" fill="#555555"/>
+<polyline points="1065,409 1114,409 1114,469 1203,469" fill="none" stroke="#555555" stroke-width="1.6"/><polygon points="1203,469 1194,473.6 1194,464.4" fill="#555555"/>
+<polyline points="1065,532 1114,532 1114,469 1203,469" fill="none" stroke="#555555" stroke-width="1.6"/><polygon points="1203,469 1194,473.6 1194,464.4" fill="#555555"/>
+<rect x="69" y="432" width="286" height="74" fill="#ffffff" stroke="#3c3c3c" stroke-width="1.3"/>
+<text x="212.0" y="469.0" text-anchor="middle" font-size="21" font-weight="635" fill="#222222">요청 분류</text>
+<text x="212.0" y="493.0" text-anchor="middle" font-size="16" font-weight="440" fill="#222222">StageRouterNode</text>
+<rect x="525" y="375" width="231" height="68" fill="#ffffff" stroke="#3c3c3c" stroke-width="1.3"/>
+<text x="640.5" y="409.0" text-anchor="middle" font-size="21" font-weight="635" fill="#222222">오늘 행동 제안</text>
+<text x="640.5" y="433.0" text-anchor="middle" font-size="16" font-weight="440" fill="#222222">DailyMissionNode</text>
+<rect x="834" y="375" width="231" height="68" fill="#ffffff" stroke="#3c3c3c" stroke-width="1.3"/>
+<text x="949.5" y="409.0" text-anchor="middle" font-size="21" font-weight="635" fill="#222222">시간·계기 확인</text>
+<text x="949.5" y="433.0" text-anchor="middle" font-size="16" font-weight="440" fill="#222222">ScheduleProposalNode</text>
+<rect x="525" y="498" width="540" height="68" fill="#ffffff" stroke="#3c3c3c" stroke-width="1.3"/>
+<text x="795.0" y="532.0" text-anchor="middle" font-size="21" font-weight="635" fill="#222222">PLAN: 상세 계획 서브그래프</text>
+<text x="795.0" y="556.0" text-anchor="middle" font-size="16" font-weight="440" fill="#222222">과업별 단계와 일정 초안 반환</text>
+<rect x="1203" y="432" width="280" height="74" fill="#ffffff" stroke="#3c3c3c" stroke-width="1.3"/>
+<text x="1343.0" y="469.0" text-anchor="middle" font-size="21" font-weight="635" fill="#222222">초안 확인·승인</text>
+<text x="1343.0" y="493.0" text-anchor="middle" font-size="16" font-weight="440" fill="#222222">UserConfirmationNode</text>
+<text x="466" y="399" text-anchor="middle" font-size="15" font-weight="470" fill="#222222">첫 행동</text>
+<text x="465" y="522" text-anchor="middle" font-size="15" font-weight="470" fill="#222222">전체 계획</text>
+<polyline points="1338,506 1338,603 212,603 212,506" fill="none" stroke="#555555" stroke-width="1.6"/><polygon points="212,506 216.6,515 207.4,515" fill="#555555"/>
+<text x="770" y="595" text-anchor="middle" font-size="17" font-weight="470" fill="#222222">수정: 행동 축소 / 시간 변경 / 전체 계획 요청</text>
+<polyline points="1452,506 1452,667 209,667 209,761" fill="none" stroke="#555555" stroke-width="1.6"/><polygon points="209,761 204.4,752 213.6,752" fill="#555555"/>
+<polyline points="342,797 420,797" fill="none" stroke="#555555" stroke-width="1.6"/><polygon points="420,797 411,801.6 411,792.4" fill="#555555"/>
+<polyline points="694,797 769,797" fill="none" stroke="#555555" stroke-width="1.6"/><polygon points="769,797 760,801.6 760,792.4" fill="#555555"/>
+<polyline points="1087,797 1195,797" fill="none" stroke="#555555" stroke-width="1.6"/><polygon points="1195,797 1186,801.6 1186,792.4" fill="#555555"/>
+<rect x="78" y="761" width="264" height="72" fill="#ffffff" stroke="#3c3c3c" stroke-width="1.3"/>
+<text x="210.0" y="797.0" text-anchor="middle" font-size="21" font-weight="635" fill="#222222">계획 확정</text>
+<text x="210.0" y="821.0" text-anchor="middle" font-size="16" font-weight="440" fill="#222222">PlanCommitNode</text>
+<rect x="420" y="761" width="274" height="72" fill="#ffffff" stroke="#3c3c3c" stroke-width="1.3"/>
+<text x="557.0" y="797.0" text-anchor="middle" font-size="21" font-weight="635" fill="#222222">실천·완료 기록</text>
+<text x="557.0" y="821.0" text-anchor="middle" font-size="16" font-weight="440" fill="#222222">승인된 단계별 완료</text>
+<rect x="769" y="761" width="318" height="72" fill="#ffffff" stroke="#3c3c3c" stroke-width="1.3"/>
+<text x="928.0" y="797.0" text-anchor="middle" font-size="21" font-weight="635" fill="#222222">세계 진척 판정</text>
+<text x="928.0" y="821.0" text-anchor="middle" font-size="16" font-weight="440" fill="#222222">원래 과업 완료 시 1회</text>
+<rect x="1195" y="761" width="284" height="72" fill="#ffffff" stroke="#3c3c3c" stroke-width="1.3"/>
+<text x="1337.0" y="797.0" text-anchor="middle" font-size="21" font-weight="635" fill="#222222">회고·다음 선택</text>
+<text x="1337.0" y="821.0" text-anchor="middle" font-size="16" font-weight="440" fill="#222222">이어가기 / 쉬기 / 이동</text>
+<polyline points="1337,833 1337,901" fill="none" stroke="#555555" stroke-width="1.6"/><polygon points="1337,901 1332.4,892 1341.6,892" fill="#555555"/>
+<text x="1423" y="880" text-anchor="middle" font-size="15" font-weight="470" fill="#222222">조건 충족 + 이동 선택</text>
+<rect x="1187" y="901" width="295" height="65" fill="#ffffff" stroke="#3c3c3c" stroke-width="1.3"/>
+<text x="1334.5" y="933.5" text-anchor="middle" font-size="21" font-weight="635" fill="#222222">세계 이동</text>
+<text x="1334.5" y="957.5" text-anchor="middle" font-size="16" font-weight="440" fill="#222222">조건 증가 후 다음 실천</text>
+<polyline points="1249,833 1249,856 1155,856 1155,934 1052,934" fill="none" stroke="#555555" stroke-width="1.6"/><polygon points="1052,934 1061,929.4 1061,938.6" fill="#555555"/>
+<polyline points="1187,951 1130,951 1130,970 908,970 908,960" fill="none" stroke="#555555" stroke-width="1.6"/><polygon points="908,960 912.6,969 903.4,969" fill="#555555"/>
+<rect x="726" y="910" width="326" height="50" fill="#ffffff" stroke="#3c3c3c" stroke-width="1.3"/>
+<text x="889.0" y="942.0" text-anchor="middle" font-size="21" font-weight="635" fill="#222222">이어가기: 요청 분류로 복귀</text>
+<text x="850" y="1007" text-anchor="middle" font-size="17" font-weight="470" fill="#222222">남은 승인 단계가 있으면 그 단계부터 진행하고, 휴식을 고르면 이번 실행을 마친다.</text>
+</svg>

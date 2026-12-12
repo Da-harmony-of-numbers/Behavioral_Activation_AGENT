@@ -1,25 +1,25 @@
 flowchart TB
-Onboarding["앱: 프로필과 가치 입력"]:::gate
-    Screen["우울 증상 응답과 현재 안전 확인"]:::gate
-    Api["FastAPI: 인증과 요청 재전송 처리"]:::code
-    Safe["지원 안내"]:::code
-    Main["LangGraph: Main Workflow"]:::code
-    Detail["PLAN: Step Builder Agent와 일정 검증"]:::code
-    Confirm["단일 승인 화면"]:::gate
-    Checkpoint["SQLite: 그래프 체크포인트"]:::record
-    Clinical["app.db: 세션과 선별 기록"]:::record
-    Store["goals.db: 승인 계획과 완료"]:::record
-    World["세계 이동 가능 여부와 다음 실천"]:::code
-    Stay["머물기 또는 이동 선택"]:::gate
-    Onboarding --> Screen --> Api
-    Api --> Clinical
-    Api -.-> Safe
+    Onboarding["저마찰 온보딩: 호칭, 5대 영역과 가치, 편한 방식, 캐릭터 꾸미기"]:::gate
+    ProposalUI["제안 및 오늘 화면: 첫 행동 + 실천 계기(직접 쓰기 포함) 단일 확정"]:::gate
+    Api["Activator API (FastAPI): 세션 인증, 멱등 저널, 안전 가드"]:::code
+    Safe["지원 안내 화면 (/support, 자살예방 상담전화 109)"]:::code
+    Main["LangGraph Main Workflow: 3개 핵심 노드 및 8개 조건부 전이"]:::code
+    Subgraphs["2개 임상 서브그래프: Action Shaping + Barrier & Reflection"]:::code
+    AppDB["app.db: 세션, 프로필, 요청 저널, 지원 에포크"]:::record
+    Checkpoint["goal-checkpoints.db: LangGraph 인터럽트 체크포인트"]:::record
+    Store["goals.db: 확정 행동, 다단계 계획, 완료 이력, 세계 상태"]:::record
+    World["13시대 3D 세계 진화 (2n+1 규칙) 및 미션 동료 영입"]:::code
+    Stay["현재 세계 머물기 또는 다음 시대로 이동 선택"]:::gate
+
+    Onboarding --> Api
+    ProposalUI --> Api
+    Api --> AppDB
+    Api -.->|위기 신호 감지 또는 직접 요청| Safe
     Api --> Main
-    Main -->|전체 계획 요청| Detail -->|검증된 초안| Confirm
-    Main -->|하루 행동| Confirm
+    Main --> Subgraphs -->|검증된 초안 및 장벽 회고| ProposalUI
     Main -.-> Checkpoint
-    Confirm -->|승인| Store
-    Api -->|단계 완료| Store --> World --> Stay
+    ProposalUI -->|단일 승인 커밋| Store
+    Api -->|행동 완료 기록| Store --> World --> Stay
 
 classDef code fill:#ffffff,stroke:#2584a0,color:#111111,stroke-width:2px
 classDef agent fill:#ffffff,stroke:#8666bd,color:#111111,stroke-width:2px

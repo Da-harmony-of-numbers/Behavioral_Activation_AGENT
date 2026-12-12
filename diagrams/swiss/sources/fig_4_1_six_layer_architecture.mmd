@@ -1,31 +1,31 @@
 flowchart TB
-    subgraph L1["01 · INTERACTION & TRIGGER LAYER — FRONTEND (EXPO SDK 58 / RN / WEB)"]
+    subgraph L1["01 - INTERACTION & TRIGGER LAYER — FRONTEND (TANSTACK START + R3F / EXPO SDK 55)"]
         direction LR
-        UI["ValueOnboarding · GoalWorkspace · 3D Tram Plaza"] --> HITL["HITL Cards (FirstAction · ClockPicker · NextPractice)"] --> Queue["SessionEngine Write-Ahead Queue (SQLCipher / IndexedDB)"]
+        UI["Low-Friction Onboarding | Today Workspace | 13-Era 3D World"] --> HITL["HITL Surfaces (ProposalStage + Custom Cue | 3-Turn Barrier Review)"] --> Queue["SessionEngine Write-Ahead Queue (SQLCipher / IndexedDB)"]
     end
-    subgraph L2["02 · APPLICATION & API LAYER — BACKEND (FASTAPI / PYDANTIC V2)"]
+    subgraph L2["02 - APPLICATION & API LAYER — ACTIVATOR API (FASTAPI / PYDANTIC V2)"]
         direction LR
-        Auth["Bearer SHA-256 Token Auth · Session Guard"] --> Journal["Idempotent Request Journal · asyncio.Lock · Effects Outbox/ACK"]
+        Auth["Bearer SHA-256 Session Auth | Domain Routers"] --> Journal["Idempotent Request Journal | asyncio.Lock | Effects Outbox/ACK"]
     end
-    subgraph L3["03 · ORCHESTRATION LAYER — LANGGRAPH 1.2 RUNTIME"]
+    subgraph L3["03 - ORCHESTRATION LAYER — LANGGRAPH 1.2 PURE 3-NODE WORKFLOW"]
         direction LR
-        Graphs["Main Workflow / optional PLAN child"] --- Saver["Runtime[Context] Isolation · AsyncSqliteSaver (interrupt / Command)"]
+        Graphs["Main Workflow (ActionShapingNode | ProposalConfirmNode | ReflectionNode)"] --- Saver["Runtime[Context] Isolation | AsyncSqliteSaver (interrupt / Command)"]
     end
-    subgraph L4["04 · COGNITIVE & EXECUTION LAYER — ROLE LLM & DETERMINISTIC CODE"]
+    subgraph L4["04 - COGNITIVE & EXECUTION LAYER — 2 CLINICAL SUBGRAPHS & DETERMINISTIC PYTHON"]
         direction LR
-        Roles["Daily action: Habit / Schedule Agents · PLAN: Step Builder Agent"] --- Tools["Closure Zero-Arg @tool (get_habit_history · find_available_slots)"] --- Exec["Deterministic Python: allocate() · Rewards · world.py"]
+        Roles["Action Shaping Agent | Barrier & Reflection Agent"] --- Tools["Scoped Read @tool (get_habit_history)"] --- Exec["Deterministic Python: allocate() | MVA Check | 2n+1 World & Companions"]
     end
-    subgraph L5["05 · MEMORY & KNOWLEDGE LAYER — 3-SQLITE WAL & PERSONA PROMPTS"]
+    subgraph L5["05 - MEMORY & KNOWLEDGE LAYER — 3-SQLITE WAL STORES & CLINICAL PROMPTS"]
         direction LR
-        DBs["app.db (Session/Epoch/Effects) · goals.db (Plans/World) · goal-checkpoints.db"] --- Know["BATD-R Markdown Persona Prompts · 14-Day Structured Episodic History"]
+        DBs["app.db (Session/Profile/Support) | goals.db (Plans/World) | goal-checkpoints.db"] --- Know["BATD-R Clinical Prompts | 14-Day Structured Episodic History"]
     end
-    subgraph L6["06 · CROSS-CUTTING SAFETY, OPS & EVAL LAYER — GUARDRAILS & CI"]
+    subgraph L6["06 - CROSS-CUTTING SAFETY, OPS & EVAL LAYER — EXTERNAL PIPELINE GUARD & CI"]
         direction LR
-        Safe["Clause Crisis Regex (safety.py) · PHQ-9 Item 9 · Support Epoch Hold"] --- Eval["Local SQLite Traces · pytest · OpenAPI Check · Playwright E2E CI"]
+        Safe["Request Pipeline Crisis Regex (safety.py) | 109 Support Hold (/support)"] --- Eval["Local SQLite Traces | 148 pytest + 115 Vitest | OpenAPI & Playwright E2E CI"]
     end
     L1 -->|"REST JSON (SessionView Snapshot + Effects ACK)"| L2
     L2 -->|"Verified user + thread_id"| L3
-    L3 -->|"Role Inference & State Commit"| L4
+    L3 -->|"Subgraph Inference & Atomic Commit"| L4
     L4 -->|"BEGIN IMMEDIATE WAL Tx / Scoped Read"| L5
     L5 -.->|"Audit & Contract Verification"| L6
     classDef default fill:#FFFFFF,stroke:#1A1A1A,color:#0D0D0D,stroke-width:1.3px;

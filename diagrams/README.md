@@ -1,35 +1,19 @@
-# 목표·일정 관리 워크플로우 다이어그램
+# 워크플로우 다이어그램
 
-앱에서 **오늘의 미션**을 누르면 `HABIT` 경로가 열린다. Habit Agent가 행동을 제안하고 Schedule Agent가 실행할 시간을 제안한다. 여러 과업을 단계로 나누고 우선순위를 정하는 `PLAN`은 별도의 서버 경로다.
+Activator의 `Main Workflow`는 행동활성화(BA)의 본질적인 임상 순환 고리에 집중하여 **3개 핵심 노드**(`ActionShapingNode`, `ProposalConfirmNode`, `ReflectionNode`)와 **8개 조건부 전이**로 동작한다. 상위 그래프 내부에는 **2개의 독립된 임상 에이전트 서브그래프**(`ActionShapingNode`, `ReflectionNode`)가 내장되어 있으며, 위기 감지(`safety.py`)와 `109` 상담 전환(`/support`)은 FastAPI 요청 파이프라인에서 선제적으로 수행한다. PHQ-9 선별 문진과 사전 반복 일상 질문은 제거되었고, 온보딩 직후 첫 행동과 실천 계기(직접 쓰기 포함)를 단일 클릭으로 확정한다.
 
-## 설계도
-
-| 그림 | 무엇을 읽을 수 있나 | 파일 |
+| 보고 싶은 내용 | 설명 그림 | 실제 그래프 (LangGraph Graph API) |
 | --- | --- | --- |
-| 노드 워크플로우 | 9개 업무 노드의 주요 전이. 첫 습관 선택, 회고, 시간 변경, 행동 축소, 승인과 휴식 경로 | [한글 SVG](svg/01_node_workflow.svg) · [PNG](png/01_node_workflow.png) · [Mermaid](sources/01_node_workflow.mmd) |
-| 노드 워크플로우 · 코드 이름 | 같은 그림의 한글 명칭 아래에 실제 `StateGraph` 등록 이름을 병기 | [SVG](svg/01_node_workflow_bilingual.svg) · [PNG](png/01_node_workflow_bilingual.png) · [Mermaid](sources/01_node_workflow_bilingual.mmd) |
-| 에이전트 워크플로우 | Habit Agent의 습관·행동 제안과 회고, Schedule Agent의 시간 선택, 각 역할의 읽기 도구와 코드의 승인 처리 | [SVG](svg/02_multi_agent_workflow.svg) · [PNG](png/02_multi_agent_workflow.png) · [Mermaid](sources/02_multi_agent_workflow.mmd) |
-| 통합 시스템 | 앱 프로필·목표·입력 큐, FastAPI, 두 그래프, SQLite 저장소와 보상. 회색 점선 상자는 후속 설계 | [SVG](svg/03_system_architecture.svg) · [PNG](png/03_system_architecture.png) · [Mermaid](sources/03_system_architecture.mmd) |
+| 저마찰 온보딩부터 단일 확정, 회고, 13시대 세계 진화까지 | [사용자 여정](svg/user-workflows.svg) / [PNG](png/user-workflows.png) | 완료 기록 및 세계 진화(`2n+1`)는 Activator API에서 처리 |
+| 3개 핵심 노드 연결, 진입 분기(`route_intent`), 단일 승인과 재조정 | [노드](svg/01_node_workflow.svg) / [코드명 병기](svg/01_node_workflow_bilingual.svg) | [Main Workflow (`xray=False`, 5 정점 / 8 간선)](native/main-workflow.svg) |
+| 2개 임상 서브그래프(`Action Shaping`, `Barrier & Reflection`) 협업 | [에이전트 역할](svg/02_multi_agent_workflow.svg) / [PNG](png/02_multi_agent_workflow.png) | [Multi-Agent Subgraphs (`xray=True`, 12 정점 / 21 간선)](native/main-workflow-xray.svg) |
+| 온보딩, Activator API, 그래프, 3-SQLite 저장소, 13시대 세계 | [시스템 구성](svg/03_system_architecture.svg) / [PNG](png/03_system_architecture.png) | [6계층 아키텍처 (Swiss)](swiss/svg/fig_4_1_six_layer_architecture.svg) |
 
-노드 그림의 붉은 점선 상자 `enter_support()`는 서버 함수다. 지원 처리를 마치면 그래프는 종료된다. 계획을 승인하면 서버가 일정을 다시 검사하고 저장한다. 이후 앱의 완료 요청에서 서버가 포인트와 수집품을 기록한다.
+`ActionShapingNode` 서브그래프는 `ActionShapingLLM <-> AllocateAndValidateMVA` 루프로 최소 행동 기준(`is_mva`)과 시간 배치(`allocate()`)를 검증하며, [입력 맥락](swiss/svg/fig_3_3_plan_context.svg)과 [단일 승인으로 이어지는 내부 루프](swiss/svg/fig_3_5_plan_planner.svg)를 별도 도면으로 확인할 수 있다. `ReflectionNode` 서브그래프는 `ReadHabitContext -> BarrierReflectionLLM -> ReviewInterrupt` 루프를 통해 미실천 시 최대 3턴의 판단 없는 장벽 대화를 수행한 뒤 `replan`(`auto_shrink`)으로 더 작은 행동을 제안한다.
 
-`PLAN`에서 `general`은 중요도, `rush`는 마감을 우선한다. 3단계 과업의 예시는 13점 → 26점 → 61점이며, 전체 과업 완료 시 수집품 3종 중 하나를 추첨한다. 하루 미션은 한 단계다. 외부 캘린더 자동 연동, 앱의 다단계 계획 진입점과 중요도·마감 입력, 우주선 성장·행성 이동은 후속 설계다. [기술 스택과 구현 범위](../docs/tech-stack.md)
-
-## LangGraph Graph API 원본
-
-시작·종료 기호를 제외한 노드 수다. 전이 수에는 자기 자신으로 돌아오는 전이를 포함한다. 모든 분기와 종료 경로는 아래 원본에서 확인할 수 있다.
-
-| 실행 경로 | 노드 / 전이 | 파일 |
-| --- | --- | --- |
-| 오늘의 습관 미션 `HABIT` | 9 / 27 | [SVG](native/habit-workflow.svg) · [PNG](native/habit-workflow.png) · [Mermaid](native/habit-workflow.mmd) · [JSON](native/habit-workflow.json) |
-| 다단계 과업 계획 `PLAN` 등 | 14 / 30 | [SVG](native/workflow.svg) · [PNG](native/workflow.png) · [Mermaid](native/workflow.mmd) · [JSON](native/workflow.json) |
-| 다단계 과업 계획의 병렬 준비 | 3 / 5 | [SVG](native/preparation.svg) · [PNG](native/preparation.png) · [Mermaid](native/preparation.mmd) · [JSON](native/preparation.json) |
-
-준비 그래프의 Director·Analysis는 `PLAN`의 역할이다. 기본 습관 경로에서는 두 역할이 행동 제안 → 시간 제안 순서로 협력한다.
+`sources/`에는 편집 가능한 Mermaid 원본을, `svg/`와 `png/`(및 로컬 배포본의 `pdf/`, `schematic/`)에는 렌더링된 도면을 둔다. `native/`의 JSON과 Mermaid는 컴파일된 LangGraph 인스턴스에서 직접 추출하며, `swiss/`에는 아키텍처 보고서용 흑백 도면을 둔다. 파일명이 `-proposed`로 끝나는 자료는 초기 설계 시안 아카이브다.
 
 ## 재생성
-
-저장소 루트에서 다음 순서로 실행한다.
 
 ```sh
 (cd server && uv run --frozen python -m scripts.export_goal_graphs)
@@ -37,6 +21,4 @@ python3 server/scripts/label_goal_diagram.py
 NODE_PATH="$PWD/mobile/node_modules" node diagrams/render.cjs
 ```
 
-첫 명령은 컴파일한 그래프에서 `draw_mermaid()`와 `to_json()`을 추출한다. 두 번째 명령은 한글 그림과 그래프 등록 이름으로 병기본을 만든다. 마지막 명령은 [검사 결과](render-check.json)와 SVG·PNG 일곱 쌍을 갱신한다.
-
-렌더링에는 Playwright의 Chromium, Mermaid 11 브라우저 번들, FontTools의 `pyftsubset`, D2Coding Regular·Bold TTC를 사용한다. `MERMAID_JS`에 로컬 `mermaid.min.js` 경로를 지정하거나 Node 모듈 경로에 Mermaid를 설치한다. 시스템 Chrome을 쓰면 `CHROME_PATH`, 폰트가 기본 macOS 설치 경로 밖에 있으면 `D2CODING_TTC`를 지정한다. SVG에는 사용한 글자를 포함한다. [폰트 라이선스](D2Coding-LICENSE.txt)
+렌더링에는 Playwright Chromium, Mermaid 11, D2Coding TTC, FontTools의 `pyftsubset`이 필요하다. 별도 설치 경로는 `MERMAID_JS`, `CHROME_PATH`, `D2CODING_TTC` 환경변수로 지정할 수 있다. 렌더러는 글자 넘침, 노드 겹침, `native/` 도면과 Graph API JSON의 정점 및 간선 수 일치를 자동으로 검증한다. [검사 결과](render-check.json) / [폰트 라이선스](D2Coding-LICENSE.txt)

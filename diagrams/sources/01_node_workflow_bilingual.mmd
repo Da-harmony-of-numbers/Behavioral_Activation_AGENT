@@ -1,34 +1,24 @@
 flowchart TB
-SafetyGuardNode["입력 안전 확인<br/>SafetyGuardNode"]:::code
-    ReadinessCheckNode["가치와 상태 확인<br/>ReadinessCheckNode"]:::gate
-    StageRouterNode["요청 분류<br/>StageRouterNode"]:::code
-    HabitSetupNode["첫 목표와 행동 선택<br/>HabitSetupNode"]:::gate
-    ScheduleContextNode["시간과 여건 확인<br/>ScheduleContextNode"]:::gate
-    DailyMissionNode["오늘 할 한 가지 행동<br/>DailyMissionNode"]:::agent
-    ScheduleProposalNode["실천할 시각 또는 계기<br/>ScheduleProposalNode"]:::agent
-    DetailRequestNode["상세 계획 조건 확인<br/>DetailRequestNode"]:::gate
-    DetailedPlanSubgraph["PLAN: 첫 행동과 완료 기준 제안<br/>DetailedPlanSubgraph"]:::code
-    DetailDraftNode["상세 결과 확인<br/>DetailDraftNode"]:::code
-    UserConfirmationNode["사용자 승인<br/>UserConfirmationNode"]:::gate
-    PlanCommitNode["계획 확정<br/>PlanCommitNode"]:::code
-    ReviewAndAdjustNode["회고와 다음 실천<br/>ReviewAndAdjustNode"]:::agent
-    Support["외부 지원 안내"]:::support
-    SafetyGuardNode --> ReadinessCheckNode --> StageRouterNode
-    SafetyGuardNode -.-> Support
-    ReadinessCheckNode -.-> Support
-    StageRouterNode -->|첫 목표| HabitSetupNode
-    StageRouterNode -->|기존 습관| DailyMissionNode
-    StageRouterNode --> ScheduleContextNode --> HabitSetupNode
-    StageRouterNode -->|회고| ReviewAndAdjustNode
-    HabitSetupNode --> DailyMissionNode --> ScheduleProposalNode --> UserConfirmationNode
-    StageRouterNode -->|전체 계획 요청| DetailRequestNode
-    UserConfirmationNode -->|과업 나누기 또는 특정 단계 축소| DetailRequestNode
-    DetailRequestNode --> DetailedPlanSubgraph --> DetailDraftNode
-    DetailDraftNode -->|가능| UserConfirmationNode
-    DetailDraftNode -->|조건 보완| DetailRequestNode
-    UserConfirmationNode -->|첫 행동 축소 또는 시간 변경| ScheduleProposalNode
-    UserConfirmationNode -->|승인| PlanCommitNode
-    ReviewAndAdjustNode -->|다음 실천| DailyMissionNode
+    RequestGuard["요청 파이프라인 안전 확인"]:::code
+    Support["109 위기 상담 및 지원 전환"]:::support
+    RouteIntent["진입 의도 분기 (route_intent)"]:::code
+    ActionShapingNode["행동 구체화 및 단계 세분화<br/>ActionShapingNode"]:::agent
+    ProposalConfirmNode["행동과 계기 단일 승인 및 확정<br/>ProposalConfirmNode"]:::gate
+    ReflectionNode["미실천 장벽 탐색 및 회고<br/>ReflectionNode"]:::agent
+    HoldEnd["일정 조건 보완 안내 후 종료"]:::code
+    CommitEnd["실천 계획 저장 완료 (goals.db)"]:::code
+    ReviewEnd["회고 기록 저장 후 종료"]:::code
+
+    RequestGuard -.->|위기 신호 또는 지원 요청| Support
+    RequestGuard --> RouteIntent
+    RouteIntent -->|shape: 첫 행동 또는 다단계 계획| ActionShapingNode
+    RouteIntent -->|reflect: 완료 또는 미실천 회고| ReflectionNode
+    ActionShapingNode -->|confirm: 검증된 행동 초안| ProposalConfirmNode
+    ActionShapingNode -->|end: 가용 시간 부족| HoldEnd
+    ProposalConfirmNode -->|revise: 더 작게, 단계 세분화, 시간 변경| ActionShapingNode
+    ProposalConfirmNode -->|end: 승인 확정 또는 쉬기| CommitEnd
+    ReflectionNode -->|replan: 장벽 반영 자동 축소| ActionShapingNode
+    ReflectionNode -->|end: 회고 완료 또는 다음 실천 유지| ReviewEnd
 
 classDef code fill:#ffffff,stroke:#2584a0,color:#111111,stroke-width:2px
 classDef agent fill:#ffffff,stroke:#8666bd,color:#111111,stroke-width:2px

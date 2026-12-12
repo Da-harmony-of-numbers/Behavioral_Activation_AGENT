@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1560" height="865" viewBox="0 0 1560 865" role="img" aria-labelledby="title desc"><title id="title">HABIT: 멀티 에이전트 워크플로우 설계안</title><desc id="desc">부모의 두 역할과 요청 시에만 호출하는 PLAN의 고정된 네 역할. 준비는 병렬, 합류 후에는 직렬이며 승인은 사용자와 서버에서 처리.</desc>
+<style>text{font-family:'Pretendard Variable',Pretendard,'Apple SD Gothic Neo','Malgun Gothic',sans-serif}</style>
+<rect x="0" y="0" width="1560" height="865" fill="#ffffff" stroke="#ffffff" stroke-width="1.3"/>
+<rect x="12" y="12" width="1536" height="841" fill="#ffffff" stroke="#d7d7d7" stroke-width="1.3"/>
+<text x="780" y="58" text-anchor="middle" font-size="34" font-weight="680" fill="#222222">HABIT: 멀티 에이전트 워크플로우 설계안</text>
+<rect x="46" y="86" width="1468" height="188" fill="#f2f2f2" stroke="#939393" stroke-width="1.3"/>
+<text x="74" y="118" text-anchor="start" font-size="20" font-weight="650" fill="#222222">HABIT: 사용자의 요청을 처리하는 부모 워크플로우</text>
+<rect x="46" y="315" width="1468" height="316" fill="#f2f2f2" stroke="#939393" stroke-width="1.3"/>
+<text x="780" y="347" text-anchor="middle" font-size="20" font-weight="650" fill="#222222">PLAN: 사용자가 전체 계획을 요청할 때만 실행</text>
+<rect x="46" y="675" width="1468" height="145" fill="#f2f2f2" stroke="#939393" stroke-width="1.3"/>
+<text x="74" y="707" text-anchor="start" font-size="20" font-weight="650" fill="#222222">공통 처리: 승인과 세계 진척</text>
+<rect x="83" y="157" width="269" height="75" fill="#ffffff" stroke="#3c3c3c" stroke-width="1.3"/>
+<text x="217.5" y="194.5" text-anchor="middle" font-size="21" font-weight="635" fill="#222222">요청 분류</text>
+<text x="217.5" y="218.5" text-anchor="middle" font-size="16" font-weight="440" fill="#222222">코드가 버튼·상태 확인</text>
+<rect x="497" y="157" width="270" height="75" fill="#ffffff" stroke="#3c3c3c" stroke-width="1.3"/>
+<text x="632.0" y="194.5" text-anchor="middle" font-size="21" font-weight="635" fill="#222222">Habit Agent</text>
+<text x="632.0" y="218.5" text-anchor="middle" font-size="16" font-weight="440" fill="#222222">가치에 맞는 행동 하나</text>
+<rect x="899" y="157" width="267" height="75" fill="#ffffff" stroke="#3c3c3c" stroke-width="1.3"/>
+<text x="1032.5" y="194.5" text-anchor="middle" font-size="21" font-weight="635" fill="#222222">Schedule Agent</text>
+<text x="1032.5" y="218.5" text-anchor="middle" font-size="16" font-weight="440" fill="#222222">검증된 시간 후보 선택</text>
+<rect x="1240" y="157" width="239" height="75" fill="#ffffff" stroke="#3c3c3c" stroke-width="1.3"/>
+<text x="1359.5" y="194.5" text-anchor="middle" font-size="21" font-weight="635" fill="#222222">습관 미션 초안</text>
+<text x="1359.5" y="218.5" text-anchor="middle" font-size="16" font-weight="440" fill="#222222">계기 또는 시간</text>
+<polyline points="352,195 497,195" fill="none" stroke="#555555" stroke-width="1.6"/><polygon points="497,195 488,199.6 488,190.4" fill="#555555"/>
+<polyline points="767,195 899,195" fill="none" stroke="#555555" stroke-width="1.6"/><polygon points="899,195 890,199.6 890,190.4" fill="#555555"/>
+<polyline points="1166,195 1240,195" fill="none" stroke="#555555" stroke-width="1.6"/><polygon points="1240,195 1231,199.6 1231,190.4" fill="#555555"/>
+<text x="422" y="184" text-anchor="middle" font-size="15" font-weight="470" fill="#222222">첫 행동</text>
+<text x="832" y="184" text-anchor="middle" font-size="15" font-weight="470" fill="#222222">시간 필요</text>
+<polyline points="632,232 632,251 1359,251 1359,232" fill="none" stroke="#555555" stroke-width="1.6"/><polygon points="1359,232 1363.6,241 1354.4,241" fill="#555555"/>
+<text x="987" y="246" text-anchor="middle" font-size="14" font-weight="470" fill="#222222">생활 속 계기만 선택</text>
+<polyline points="217,232 217,295 126,295 126,469" fill="none" stroke="#555555" stroke-width="1.6"/><polygon points="126,469 121.4,460 130.6,460" fill="#555555"/>
+<text x="371" y="290" text-anchor="middle" font-size="16" font-weight="470" fill="#222222">전체 계획 요청</text>
+<rect x="67" y="469" width="172" height="67" fill="#ffffff" stroke="#3c3c3c" stroke-width="1.3"/>
+<text x="153.0" y="502.5" text-anchor="middle" font-size="21" font-weight="635" fill="#222222">공통 입력</text>
+<text x="153.0" y="526.5" text-anchor="middle" font-size="16" font-weight="440" fill="#222222">선택 과업·조건</text>
+<polyline points="239,502 265,502 265,442 301,442" fill="none" stroke="#555555" stroke-width="1.6"/><polygon points="301,442 292,446.6 292,437.4" fill="#555555"/>
+<polyline points="239,502 265,502 265,558 301,558" fill="none" stroke="#555555" stroke-width="1.6"/><polygon points="301,558 292,562.6 292,553.4" fill="#555555"/>
+<rect x="301" y="406" width="250" height="72" fill="#ffffff" stroke="#3c3c3c" stroke-width="1.3"/>
+<text x="426.0" y="442.0" text-anchor="middle" font-size="21" font-weight="635" fill="#222222">Director Agent</text>
+<text x="426.0" y="466.0" text-anchor="middle" font-size="16" font-weight="440" fill="#222222">가치·목표와 계획 기준</text>
+<rect x="301" y="522" width="250" height="72" fill="#ffffff" stroke="#3c3c3c" stroke-width="1.3"/>
+<text x="426.0" y="558.0" text-anchor="middle" font-size="21" font-weight="635" fill="#222222">Analysis Agent</text>
+<text x="426.0" y="582.0" text-anchor="middle" font-size="16" font-weight="440" fill="#222222">실천 이력·장벽·제약</text>
+<polyline points="551,442 590,442 590,502 650,502" fill="none" stroke="#555555" stroke-width="1.6"/><polygon points="650,502 641,506.6 641,497.4" fill="#555555"/>
+<polyline points="551,558 590,558 590,502 650,502" fill="none" stroke="#555555" stroke-width="1.6"/><polygon points="650,502 641,506.6 641,497.4" fill="#555555"/>
+<text x="426" y="391" text-anchor="middle" font-size="17" font-weight="630" fill="#222222">Parallelization</text>
+<text x="930" y="391" text-anchor="middle" font-size="17" font-weight="630" fill="#222222">Prompt chaining</text>
+<rect x="650" y="467" width="238" height="70" fill="#ffffff" stroke="#3c3c3c" stroke-width="1.3"/>
+<text x="769.0" y="502.0" text-anchor="middle" font-size="21" font-weight="635" fill="#222222">Act-Planner Agent</text>
+<text x="769.0" y="526.0" text-anchor="middle" font-size="16" font-weight="440" fill="#222222">두 결과로 단계 초안 생성</text>
+<rect x="946" y="467" width="193" height="70" fill="#ffffff" stroke="#3c3c3c" stroke-width="1.3"/>
+<text x="1042.5" y="502.0" text-anchor="middle" font-size="21" font-weight="635" fill="#222222">코드 검증</text>
+<text x="1042.5" y="526.0" text-anchor="middle" font-size="16" font-weight="440" fill="#222222">제약 확인·시간 배치</text>
+<rect x="1195" y="467" width="284" height="70" fill="#ffffff" stroke="#3c3c3c" stroke-width="1.3"/>
+<text x="1337.0" y="502.0" text-anchor="middle" font-size="21" font-weight="635" fill="#222222">Counselor Agent</text>
+<text x="1337.0" y="526.0" text-anchor="middle" font-size="16" font-weight="440" fill="#222222">검증 결과를 한 문장으로 안내</text>
+<polyline points="888,502 946,502" fill="none" stroke="#555555" stroke-width="1.6"/><polygon points="946,502 937,506.6 937,497.4" fill="#555555"/>
+<polyline points="1139,502 1195,502" fill="none" stroke="#555555" stroke-width="1.6"/><polygon points="1195,502 1186,506.6 1186,497.4" fill="#555555"/>
+<text x="942" y="601" text-anchor="middle" font-size="18" font-weight="470" fill="#222222">부모에 반환: 단계별 초안 또는 사용자가 보완할 조건</text>
+<polyline points="1479,194 1536,194 1536,648 723,648 723,707" fill="none" stroke="#555555" stroke-width="1.6"/><polygon points="723,707 718.4,698 727.6,698" fill="#555555"/>
+<polyline points="1337,537 1337,648 723,648 723,707" fill="none" stroke="#555555" stroke-width="1.6"/><polygon points="723,707 718.4,698 727.6,698" fill="#555555"/>
+<rect x="556" y="707" width="333" height="75" fill="#ffffff" stroke="#3c3c3c" stroke-width="1.3"/>
+<text x="722.5" y="744.5" text-anchor="middle" font-size="21" font-weight="635" fill="#222222">부모 그래프·사용자</text>
+<text x="722.5" y="768.5" text-anchor="middle" font-size="16" font-weight="440" fill="#222222">초안 확인 / 조건 보완 / 승인</text>
+<rect x="1055" y="707" width="335" height="75" fill="#ffffff" stroke="#3c3c3c" stroke-width="1.3"/>
+<text x="1222.5" y="744.5" text-anchor="middle" font-size="21" font-weight="635" fill="#222222">완료·세계 서비스</text>
+<text x="1222.5" y="768.5" text-anchor="middle" font-size="16" font-weight="440" fill="#222222">고유 과업 집계와 이동</text>
+<polyline points="889,744 1055,744" fill="none" stroke="#555555" stroke-width="1.6"/><polygon points="1055,744 1046,748.6 1046,739.4" fill="#555555"/>
+<text x="971" y="730" text-anchor="middle" font-size="15" font-weight="470" fill="#222222">승인 후 실천</text>
+</svg>

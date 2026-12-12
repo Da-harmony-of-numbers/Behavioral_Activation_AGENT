@@ -5,14 +5,42 @@ config:
 ---
 graph TD;
 	__start__([__start__])
-	ReadContext(ReadContext)
-	StepBuilderAgent(StepBuilderAgent)
-	ValidateAllocation(ValidateAllocation)
+	ProposalConfirmNode(ProposalConfirmNode)
 	__end__([__end__])
-	ReadContext --> StepBuilderAgent;
-	StepBuilderAgent --> ValidateAllocation;
-	__start__ --> ReadContext;
-	ValidateAllocation --> __end__;
+	ActionShapingNode\3a__end__ -.  confirm  .-> ProposalConfirmNode;
+	ActionShapingNode\3a__end__ -.  end  .-> __end__;
+	ProposalConfirmNode -.  revise  .-> ActionShapingNode\3a__start__;
+	ProposalConfirmNode -.  end  .-> __end__;
+	ReflectionNode\3a__end__ -.  replan  .-> ActionShapingNode\3a__start__;
+	ReflectionNode\3a__end__ -.  end  .-> __end__;
+	__start__ -.  shape  .-> ActionShapingNode\3a__start__;
+	__start__ -.  reflect  .-> ReflectionNode\3a__start__;
+	subgraph ActionShapingNode
+	ActionShapingNode\3a__start__(__start__)
+	ActionShapingNode\3aActionShapingLLM(ActionShapingLLM)
+	ActionShapingNode\3aAllocateAndValidateMVA(AllocateAndValidateMVA)
+	ActionShapingNode\3a__end__(__end__)
+	ActionShapingNode\3aActionShapingLLM -.  allocate  .-> ActionShapingNode\3aAllocateAndValidateMVA;
+	ActionShapingNode\3aActionShapingLLM -.  end  .-> ActionShapingNode\3a__end__;
+	ActionShapingNode\3aAllocateAndValidateMVA -.  retry  .-> ActionShapingNode\3aActionShapingLLM;
+	ActionShapingNode\3aAllocateAndValidateMVA -.  done  .-> ActionShapingNode\3a__end__;
+	ActionShapingNode\3a__start__ --> ActionShapingNode\3aActionShapingLLM;
+	ActionShapingNode\3aActionShapingLLM -.  retry  .-> ActionShapingNode\3aActionShapingLLM;
+	end
+	subgraph ReflectionNode
+	ReflectionNode\3a__start__(__start__)
+	ReflectionNode\3aReadHabitContext(ReadHabitContext)
+	ReflectionNode\3aBarrierReflectionLLM(BarrierReflectionLLM)
+	ReflectionNode\3aReviewInterrupt(ReviewInterrupt)
+	ReflectionNode\3a__end__(__end__)
+	ReflectionNode\3aBarrierReflectionLLM -.  ask  .-> ReflectionNode\3aReviewInterrupt;
+	ReflectionNode\3aBarrierReflectionLLM -.  replied  .-> ReflectionNode\3a__end__;
+	ReflectionNode\3aReadHabitContext -.  llm  .-> ReflectionNode\3aBarrierReflectionLLM;
+	ReflectionNode\3aReadHabitContext -.  end  .-> ReflectionNode\3a__end__;
+	ReflectionNode\3aReviewInterrupt -.  reply  .-> ReflectionNode\3aReadHabitContext;
+	ReflectionNode\3aReviewInterrupt -.  done  .-> ReflectionNode\3a__end__;
+	ReflectionNode\3a__start__ --> ReflectionNode\3aReadHabitContext;
+	end
 	classDef default fill:#f2f0ff,line-height:1.2
 	classDef first fill-opacity:0
 	classDef last fill:#bfb6fc

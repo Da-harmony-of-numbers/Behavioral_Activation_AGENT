@@ -9,15 +9,15 @@ const root = __dirname;
 const figures = [
   ['01_node_workflow', 'Main Workflow', ['code', 'agent', 'gate', 'support']],
   ['01_node_workflow_bilingual', 'Main Workflow', ['code', 'agent', 'gate', 'support']],
-  ['02_multi_agent_workflow', 'Main Workflow / Agent Roles', ['code', 'agent', 'gate', 'record', 'support']],
-  ['03_system_architecture', 'System Architecture', ['code', 'gate', 'record']],
+  ['02_multi_agent_workflow', 'Main Workflow / Clinical Subgraphs', ['code', 'agent', 'gate', 'record', 'support']],
+  ['03_system_architecture', 'Activator System Architecture', ['code', 'gate', 'record']],
   ['user-workflows', '사용자 여정', ['code', 'agent', 'gate', 'support']],
-  ['workflow', 'LangGraph / Optional PLAN subgraph', [], true],
-  ['main-workflow', 'LangGraph / Main Workflow', [], true],
+  ['main-workflow', 'LangGraph / Main Workflow (xray=False)', [], true],
+  ['main-workflow-xray', 'LangGraph / Multi-Agent Subgraphs (xray=True)', [], true],
 ];
 const swissSources = {
   fig_3_1_main_node_graph: 'native/main-workflow',
-  fig_3_2_plan_node_graph: 'native/workflow',
+  fig_3_2_plan_node_graph: 'native/main-workflow-xray',
   fig_3_3_plan_context: 'sources/plan-context',
   fig_3_4_main_multi_agent_xray: 'sources/02_multi_agent_workflow',
   fig_3_5_plan_planner: 'sources/plan-roles',
@@ -31,8 +31,8 @@ for (const [name, source] of Object.entries(swissSources)) {
 }
 const keys = {
   code: ['#2584a0', '코드 처리'], agent: ['#8666bd', '에이전트'],
-  gate: ['#c78a1c', '사용자 입력·승인'], support: ['#bd5c70', '지원 처리'],
-  record: ['#73828a', '조회·저장'], future: ['#73828a', '후속 설계'],
+  gate: ['#c78a1c', '사용자 입력 및 승인'], support: ['#bd5c70', '지원 처리'],
+  record: ['#73828a', '조회 및 저장'], future: ['#73828a', '후속 설계'],
 };
 const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
 const write = (f, data) => fs.writeFileSync(path.join(root, f), data);

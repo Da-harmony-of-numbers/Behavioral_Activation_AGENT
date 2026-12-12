@@ -1,14 +1,15 @@
 flowchart TD
-    Request["요청: 선택한 가치와 목표"]
-    Tasks["요청: 과업과 우선순위 모드"]
-    Time["요청: 사용할 수 있는 시간대"]
-    Energy["현재 에너지: low / regular"] --> Read
-    Edit["선택한 단계와 어려웠던 점"] --> Read
-    Past["저장소: 같은 사용자의 해당 과업 완료 횟수"]
-    Read["ReadContext"]
-    Planner["Step Builder Agent"]
-    Request --> Read
-    Tasks --> Read
-    Time --> Read
-    Past --> Read
-    Read -->|하나의 계획 입력| Planner
+    Values["온보딩 맥락: 선택한 삶의 영역, 가치, 편한 방식"]
+    Cue["실천 계기: 기본 추천 칩 또는 사용자 직접 입력(cue)"]
+    Barrier["회고 전달 맥락: 미실천 장벽 요약 및 자동 축소(auto_shrink)"]
+    Tasks["다단계 요청 시: 과업 목록, 우선순위 모드, 가용 시간대"]
+    Edit["조정 요청: 더 작게(make_smaller) 또는 특정 단계 재분할(step_edit)"]
+    Shaper["ActionShapingLLM (Action Shaping Agent)"]
+    Validator["AllocateAndValidateMVA (is_mva 및 allocate 검증)"]
+
+    Values --> Shaper
+    Cue --> Shaper
+    Barrier --> Shaper
+    Tasks --> Shaper
+    Edit --> Shaper
+    Shaper -->|관찰 가능한 행동 및 단계 후보| Validator
