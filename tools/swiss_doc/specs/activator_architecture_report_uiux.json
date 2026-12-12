@@ -16,7 +16,7 @@
       "rail_en": "Executive<br>Abstract",
       "rail_ko": "시스템 요약",
       "paragraphs": [
-        "<strong>Activator</strong>는 우울 및 무기력으로 일상 활동의 시작과 유지에 어려움을 겪는 사용자가 자신에게 중요한 삶의 가치를 <strong>오늘 혼자 시작해 끝을 확인할 수 있는 작은 행동 하나</strong>로 옮기도록 돕는 에이전틱 애플리케이션입니다. Dimidjian 등(2011)과 Lejuez 등(2011, BATD-R)의 행동활성화 임상 원리를 소프트웨어 제어 구조로 번역하여, 단일 통합 <strong>Main Workflow</strong> 안에서 <strong>Habit Agent</strong>(무엇을 얼마나 작게 할지), <strong>Schedule Agent</strong>(허용된 시간 중 언제 실행할지), 선택적 <strong>Step Builder Agent</strong>(막막한 과업의 첫 행동과 완료 기준 세분화)의 역할을 분리하고, 사전 상태 확인, 안전 가드레일, 사용자 승인(HITL), 비충돌 일정 검증, 비처벌적 3D 세계(전차 광장, 원시 지구) 피드백을 결정론적 서버 코드와 3중 SQLite 저장소로 보장합니다."
+        "<strong>Activator</strong>는 우울 및 무기력으로 일상 활동의 시작과 유지에 어려움을 겪는 사용자가 자신에게 중요한 삶의 가치를 <strong>오늘 혼자 시작해 끝을 확인할 수 있는 작은 행동 하나</strong>로 옮기도록 돕는 에이전틱 애플리케이션입니다. Dimidjian 등(2011)과 Lejuez 등(2011, BATD-R)의 행동활성화 임상 원리를 소프트웨어 제어 구조와 게임형 인터랙션으로 번역하여, 초기 이탈을 유발하던 사전 우울 설문(PHQ-9)과 중복 승인 마찰을 제거하고 단일 <strong>Main Workflow</strong>를 <strong>순수 3개 코어 노드(ActionShapingNode, ProposalConfirmNode, ReflectionNode)와 8개 간선</strong>으로 본질화했습니다. 내부에서는 <strong>Action Shaping Agent</strong>(가치 기반 행동 구체화 및 최소 시작 행동 세분화)와 <strong>Barrier &amp; Reflection Agent</strong>(최근 14일 실천 이력 기반 회고 및 미실천 최대 3턴 장벽 대화)가 역할을 분담하며, 결정론적 Python 비충돌 시간 검증(<code>allocate()</code>), 단일 확정 HITL, 상시 안전 지원 가드레일, 그리고 실천에 따라 석기 시대부터 세상의 끝까지 13개 시대로 발전하는 비처벌적 3D 세계를 도메인 분리형 <code>Activator API</code>와 3중 SQLite 저장소로 보장합니다."
       ],
       "metrics": []
     },
@@ -30,22 +30,22 @@
       {
         "num": "02",
         "title": "시스템 적용 원리",
-        "detail": "문헌 근거(Dimidjian et al., 2011; BATD-R) 기반 가치→행동 도출, 장벽과 단계 세분화, 비판단적 기록, 3D 세계 경계"
+        "detail": "문헌 근거(Dimidjian et al., 2011; BATD-R) 기반 가치→행동 도출, 대화형 장벽 해결, 비판단적 기록, 3D 세계 경계"
       },
       {
         "num": "03",
         "title": "에이전틱 워크플로우",
-        "detail": "강의 패턴(codes.zip) 매핑 및 LangGraph Graph API 기반 Main Workflow, PLAN 서브그래프, Multi-Agent (xray=True)"
+        "detail": "강의 패턴(codes.zip) 매핑 및 공식 LangGraph Graph API 기반 순수 3노드 Main Workflow, 2대 임상 에이전트 (xray=True)"
       },
       {
         "num": "04",
         "title": "Software Architecture",
-        "detail": "Frontend Layer 1 (UI, 큐, HITL) 및 Backend Layers 2–6 (API, LangGraph, LLM/Tool, 3-DB, Safety/Eval)"
+        "detail": "Frontend Layer 1 (3D 웹 및 모바일 UI, HITL) 및 Backend Layers 2–6 (도메인 분리 Activator API, LangGraph, 3-DB, CI)"
       },
       {
         "num": "05",
         "title": "UI/UX",
-        "detail": "서버가 결정하는 첫 방문과 반복 실천, 시대별 3D 세계, 시각 및 인터랙션 시스템, 안전 우선 UX와 구현 검증"
+        "detail": "설문 없는 저마찰 가치 온보딩과 계기 단일 확정, 미실천 대화형 회고, 13개 시대 3D 세계와 동료 NPC, 지원 우선 UX"
       }
     ]
   },
@@ -179,12 +179,12 @@
             [
               "1. 가치에서 파생되는 관찰 가능한 단일 행동<br/>(Values → Observable Action)",
               "Lejuez et al. (2011) pp. 8–10, 25–32;<br/>Dimidjian et al. (2011) pp. 4, 19–20",
-              "BATD-R의 <em>\"Activities are derived from values\"</em> 원칙에 따라 5대 삶의 영역(관계, 교육/커리어, 여가, 몸/마음/영성, 일상 책임)에서 개인 가치를 먼저 확인합니다(<code>HabitEntry</code>). <code>HabitSetupNode</code>의 <code>first_action()</code>은 최근 장면(<code>scene</code>)에서 일과, 의미 경험, 장벽을 원문 발췌하고, 통제 밖 결과를 배제한 채 <strong>혼자 시작해 끝나는 지점을 즉시 알 수 있는 행동 하나</strong>(예: <em>\"어머니께 안부 한 줄 보내기\"</em>)로 구체화합니다."
+              "BATD-R의 <em>\"Activities are derived from values\"</em> 원칙에 따라 호칭(선택) 확인 직후 5대 삶의 영역(관계, 배움과 일, 취미와 여가, 몸과 마음 돌보기, 일상 돌보기)에서 개인 가치와 시작하기 편한 실행 선호를 확인합니다(<code>HabitEntry</code>). <code>ActionShapingNode</code>(<strong>Action Shaping Agent</strong>)는 최근 장면(<code>scene</code>)과 선호 방식을 반영해 통제 밖 결과를 배제한 <strong>혼자 시작해 끝나는 지점을 즉시 알 수 있는 행동 하나</strong>로 구체화하며, 행동 제안 카드에서 실천 계기(<code>cue</code>, 직접 쓰기 포함)를 함께 단일 확정합니다."
             ],
             [
               "2. 루틴 붕괴 복원 및 장벽 원인별 분리 대응<br/>(Routine & Barrier Solving)",
               "Lewinsohn et al. (1985a);<br/>Dimidjian et al. (2011) pp. 4, 11, 19, 34",
-              "무너진 일상 스크립트(Fig. 2의 <code>B</code>)를 잇기 위해 계기(<code>cue</code>) 연결과 시각 배치를 모두 지원하며, <strong>무엇이 버거운지(Habit / Step Builder)</strong>와 <strong>언제 시간이 비는지(Schedule Agent)</strong>를 분리했습니다. 저에너지(<code>low</code>) 시 5분 이하 상한을 강제하고, 부담 시 <code>shrink</code>, <code>minimum</code> 또는 과업 세분화(<code>detail</code>, <code>shrink_step</code>: 5분 이하, 마찰도 2 이하 최소 행동 <code>is_mva</code> 및 완료 기준 제시), 일정 충돌 시 <code>reschedule</code>로 회피를 낮춥니다."
+              "무너진 일상 스크립트(Fig. 2의 <code>B</code>)를 잇기 위해 일상 계기(<code>cue</code>) 연결과 결정론적 Python 비충돌 시간 배치(<code>allocate()</code>)를 모두 지원합니다. 저에너지(<code>low</code>) 시 5분 이하 상한과 다단계 최소 시작 행동(<code>is_mva</code>: 5분 이하, 마찰도 2 이하)을 강제하며, 실천하지 못한 날에는 <code>ReflectionNode</code>(<strong>Barrier &amp; Reflection Agent</strong>)가 오늘 화면 안에서 최대 3턴 대화로 장벽 원인을 파악해 축소(<code>shrink</code>), 시간/계기 변경(<code>reschedule</code>), 다른 행동(<code>swap</code>), 쉬기(<code>rest</code>)를 추천합니다."
             ],
             [
               "3. 즉각적 기분 호전을 요구하지 않는 자기 모니터링<br/>(Decoupling Immediate Mood)",
@@ -194,17 +194,17 @@
             [
               "4. 비판단적 회고와 명시적 휴식권 보장<br/>(Non-judgmental Review)",
               "Martell et al. (2001, 2010);<br/>Dimidjian et al. (2011) p. 19;<br/>BATD-R pp. 32, 34",
-              "미접속이나 미응답을 '실패'로 기록하지 않으며, 모든 승인, 조건, 회고 카드에서 사용자가 <strong>쉬어가기(<code>RESTING</code>)</strong> 또는 <strong>보류(<code>DEFERRED</code>)</strong>를 정당한 결정으로 고를 수 있습니다. <code>ReviewAndAdjustNode</code>는 <code>get_habit_history()</code>로 조회된 실제 완료, 점수, 회고만 인용하며, 다음 실천일에 반복, 축소, 교체를 당사자 주도로 결정합니다."
+              "미접속이나 미실천을 '실패'로 기록하지 않으며, 모든 제안 및 회고 카드에서 사용자가 <strong>쉬어가기(<code>RESTING</code>)</strong> 또는 <strong>보류(<code>DEFERRED</code>)</strong>를 정당한 결정으로 고를 수 있습니다. <code>ReflectionNode</code>는 무인자 클로저 도구 <code>get_habit_history()</code>로 조회된 최근 14일 실제 완료, 점수, 회고만 인용하며, 다음 실천을 당사자 주도로 즉시 확정하거나 축소 재설계(<code>auto_shrink</code>)로 위임합니다."
             ],
             [
               "5. 외적 보상표 삭제 원리와 비처벌적 3D 세계 성장<br/>(Intrinsic vs. Game Feedback)",
               "Zeiss et al. (1979), Dimidjian et al. (2011) p. 16;<br/>Lejuez et al. (2011) p. 11",
-              "BATD-R의 외적 보상 계약표 삭제 근거(<em>진척 보상과 일상 활동 자체의 가치 혼동 방지</em>)에 따라 해금을 이유로 추가 과업을 권유하지 않습니다. <strong>'불빛이 연결된 도시'</strong>(<code>world.py</code>, 최소 행동 <code>is_mva</code> 완수 포함 고유 실천일 0–3단계)와 <strong>'원시 지구'</strong> 여정(<code>earth.py</code>, 가치 연결 실천과 반복일 기반 0–5단계 진화 및 <code>2n+1</code>회 달성 시 선택 출항)은 하루 처리량이 아닌 고유 실천 기회만 누적하며 휴식 시에도 절대 퇴행하지 않습니다."
+              "BATD-R의 외적 보상 계약표 삭제 근거(<em>진척 보상과 일상 활동 자체의 가치 혼동 방지</em>)에 따라 해금을 이유로 추가 과업을 권유하지 않습니다. 웹의 <strong>13개 시대 여정(석기 → 농경 → 중세 → 현대 ... → 세상의 끝)</strong>과 미션 동료 NPC, 모바일의 <strong>'불빛이 연결된 도시'</strong>(<code>plaza.py</code>) 및 <strong>'원시 지구'</strong>(<code>earth.py</code>, <code>2n+1</code>회 달성 시 선택 출항)는 고유 실천 기회만 누적하며 휴식 시에도 절대 퇴행하지 않습니다."
             ],
             [
               "6. 단계적 돌봄(Stepped Care) 경계와 위기 지원 이관<br/>(Safety Escalation)",
               "Christensen et al. (1978);<br/>Dimidjian et al. (2011) pp. 17–18, 28–29",
-              "첫 목표 전에 <code>ReadinessCheckNode</code>가 PHQ-9 선별과 현재 안전을 확인합니다(총점 20점 이상 시 <code>CARE_OFFER</code> 및 안전 확인 후 저에너지 보호 진행). 자해 및 자살 위험 구절, PHQ-9 9번 문항 양성, 명시적 도움 요청(<code>HELP</code>, <code>support</code>, <code>urgent_help</code>) 감지 시 즉시 <code>enter_support()</code>로 전환(<code>HELD</code>)하며, 임상 위험 사유 복귀 시에는 외부 임상 검토 기록(<code>FOLLOW_UP_REQUIRED</code>)을 검증합니다."
+              "캐주얼 습관 중심 진입을 가로막던 사전 PHQ-9 설문 게이트를 제거하여 개시 마찰을 낮추는 대신, 모든 화면에서 접근 가능한 명시적 도움 요청(<code>kind=\"help\"</code>, <code>109</code> 지원 카드)과 선택적 절 단위 위기 표현 감지(<code>safety.py</code>, <code>BA_CARE_CHECKS</code>)를 서버 코드로 유지합니다. 지원 전환 시 즉시 일반 제안을 보류(<code>HELD</code>, <code>epoch+1</code>)하며, 임상 위험 사유 복귀 시에는 외부 검토 기록(<code>FOLLOW_UP_REQUIRED</code>)을 검증합니다."
             ]
           ]
         },
@@ -244,7 +244,7 @@
               "width_pct": 25.0
             },
             {
-              "header": "저장소(server/goal_workflow/) 고도화 적용 방식",
+              "header": "프로덕션 엔진(server/app/domains/workflow/engine/) 적용 방식",
               "key_col": false
             }
           ],
@@ -252,27 +252,27 @@
             [
               "[CAU_IISD] LLM_Basic<br/><code>03, 04, 07, 08</code>",
               "System Persona, Prompt Injection 방어, 입출력 Guardrail",
-              "진입 전 <code>safety_reason()</code> + 최상단 <code>SafetyGuardNode</code>, <code>ReadinessCheckNode</code> 다중 게이트; 프롬프트 데이터 격리 지시문; <code>SceneFacts</code> 원문 검증(<code>v in scene</code>) 및 <code>ValidateAllocation</code> 최소 행동(5분, 마찰도 <code>&lt;=2</code>) 및 범위 재검증."
+              "HTTP 파이프라인(<code>GoalRequests</code>) 진입 안전 검사 + 마크다운 페르소나 데이터 격리 지시문; <code>SceneFacts</code> 원문 대조(<code>v in scene</code>) 및 <code>AllocateAndValidateMVA</code> 최소 시작 행동(5분, 마찰도 <code>&lt;=2</code>) 결정론적 검증."
             ],
             [
               "[IISD] Basic LangGraph<br/><code>01~02, 04~10</code>",
-              "<code>StateGraph</code>, Partial Update, Subgraph Schema, <code>add_conditional_edges</code>, <code>Command</code>",
-              "단일 통합 <code>StateGraph(HabitState, context_schema=Context)</code>(<code>Main Workflow</code>)와 입출력 스키마가 격리된 자식 <code>DetailedPlanSubgraph</code>(<code>DetailInput → DetailOutput</code>); 조건부 엣지 매핑 및 <code>Command(resume=d)</code> 재개."
+              "<code>StateGraph</code>, Partial Update, Subgraph, <code>add_conditional_edges</code>, <code>Command</code>",
+              "<code>START</code> 조건부 분기(<code>route_intent</code>)를 가진 <code>StateGraph(HabitState, context_schema=Context)</code> 위에서 <code>ActionShapingNode</code>, <code>ProposalConfirmNode</code>, <code>ReflectionNode</code> 순수 3노드와 <code>Command(resume=d)</code> 재개 구현."
             ],
             [
-              "[IISD] Workflow & LLM<br/><code>02, 03~05</code>",
+              "[IISD] Workflow &amp; LLM<br/><code>02, 03~05</code>",
               "<code>SqliteSaver</code> + <code>thread_id</code>, <code>@tool</code> + <code>bind_tools</code>, <code>with_structured_output</code>",
-              "부모 <code>AsyncSqliteSaver</code>(<code>goal-checkpoints.db</code>) 영속화 및 자식 <code>checkpointer=False</code> 위임; 무인자 읽기 도구 호출 검증(<code>INVALID_TOOL_CALL</code>) 후 Pydantic 스키마(<code>Mission</code>, <code>SlotChoice</code>, <code>StepBuilderOutput</code>) 구조화 반환."
+              "부모 <code>AsyncSqliteSaver</code>(<code>goal-checkpoints.db</code>) 영속화; 무인자 클로저 읽기 도구(<code>@tool get_habit_history</code>) 호출 검증(<code>INVALID_TOOL_CALL</code>) 후 Pydantic 스키마(<code>Mission</code>, <code>StepBuilderOutput</code>, <code>MissedReview</code>) 구조화 반환."
             ],
             [
-              "[IISD] Agentic Patterns & Multi Agents<br/><code>01~03</code>, <code>week13/01~04</code>",
-              "Routing, Subgraph Delegation, Closure Factory(<code>make_agent</code>), Handoff / Supervisor",
-              "LLM 라우터 대신 오분류 0%인 결정론적 <code>StageRouterNode</code> 채택; 클로저 팩토리로 사용자 스코프 읽기 도구 봉인; 부모 <code>Main Workflow</code> 통제형 순차, 서브그래프, 선택적 역방향 핸드오프 구현."
+              "[IISD] Agentic Patterns &amp; Multi Agents<br/><code>01~03</code>, <code>week13/01~04</code>",
+              "Routing, Subgraph Delegation, Closure Factory, Cross-Agent Handoff",
+              "LLM 라우터 대신 오분류 0%인 결정론적 <code>route_intent</code> 채택; 회고 에이전트(<code>ReflectionNode</code>)가 진단한 장벽 맥락을 행동 설계 에이전트(<code>ActionShapingNode</code>)로 넘기는 <code>replan</code> 핸드오프 구현."
             ],
             [
               "[IISD] Reasoning Agents<br/><code>02, 04, 05</code>",
               "<code>max_iterations</code> 반복 제한, <code>interrupt()</code> HITL, Plan-and-Execute",
-              "5종 HITL <code>interrupt()</code>(<code>readiness</code> 포함) + 노드 재실행 시 동일 선택지를 보장하는 <code>role_cache</code>; <code>rounds &lt; max_rounds(4)</code> 종료 보장; <code>StepBuilderOutput.steps</code> 분해와 특정 단계 축소(<code>shrink_step</code>) 후 결정론적 <code>allocate()</code> 배치."
+              "단일 확정 HITL(<code>ProposalConfirmNode</code>) 및 최대 3턴 장벽 대화(<code>ReviewInterrupt</code>) + 재실행 결정론을 보장하는 <code>role_cache</code>; <code>rounds &lt; max_rounds(4)</code> 상한 및 결정론적 <code>allocate()</code> 배치."
             ]
           ]
         },
@@ -291,8 +291,8 @@
               "idx": "State vs. Runtime Context",
               "title": "직렬화 상태(TypedDict)와 신뢰 경계(Context) 분리",
               "paragraphs": [
-                "부모 <code>HabitState</code>는 순수 JSON 직렬화 가능한 진행 데이터(<code>request</code>, <code>route</code>, <code>habit</code>, <code>mission</code>, <code>draft</code>, <code>version</code>, <code>detail_result</code>, <code>rounds</code>)만 담으며, 자식 서브그래프는 <code>DetailInput</code>, <code>DetailOutput</code> 경계 스키마로 필요한 값만 주고받습니다.",
-                "반면 인증된 <code>user</code>(<code>session_id</code>), <code>thread</code>, DB <code>store</code>, 모델 <code>roles</code>, <code>safety_check</code>는 <code>Runtime[Context]</code>로 매 호출 시 서버가 주입하여 클라이언트나 LLM에 의한 권한 변조를 차단합니다."
+                "<code>HabitState</code>는 순수 JSON 직렬화 가능한 진행 데이터(<code>request</code>, <code>route</code>, <code>habit</code>, <code>mission</code>, <code>draft</code>, <code>talk</code>, <code>missed_adjustment</code>, <code>preconfirmed</code>, <code>rounds</code>)만 담으며 각 노드는 변경된 키만 부분 갱신합니다.",
+                "반면 인증된 <code>user</code>(<code>session_id</code>), <code>thread</code>, 포트 인터페이스 <code>records</code>(<code>GoalRecords</code>, 어댑터 <code>ServiceGoalRecords</code>가 도메인 서비스로 위임), 모델 <code>roles</code>는 <code>Runtime[Context]</code>(<code>engine/context.py</code>)로 매 호출 주입하여 엔진의 DB 직접 참조와 권한 변조를 차단합니다."
               ]
             },
             {
@@ -310,8 +310,8 @@
       "header": {
         "num": "03",
         "category": "Agentic Workflow",
-        "title": "에이전틱 워크플로우 — 노드 그래프 & 멀티 에이전트",
-        "lead": "강의 레퍼런스 코드(<code>codes.zip</code>)의 패턴 체계와 저장소 내 단일 통합 <code>Main Workflow</code> 및 자식 <code>DetailedPlanSubgraph</code>(<code>get_graph()</code>, <code>get_graph(xray=True)</code> 공식 Graph API 추출) 기반 워크플로우 분석입니다."
+        "title": "에이전틱 워크플로우 — 순수 3노드 그래프 & 2대 임상 에이전트",
+        "lead": "강의 레퍼런스 코드(<code>codes.zip</code>)의 패턴 체계와 프로덕션 <code>Main Workflow</code>(<code>get_graph(xray=False)</code> 순수 3노드 / 8엣지 및 <code>get_graph(xray=True)</code> 2대 임상 에이전트 서브그래프 공식 추출) 기반 워크플로우 명세입니다."
       }
     },
     {
@@ -320,40 +320,59 @@
         {
           "type": "h3",
           "top": true,
-          "title": "3.1 Node Graph — 통합 Main Workflow (13 Nodes / 44 Edges)",
-          "sub_tag": "get_graph() Native Topology"
+          "title": "3.1 Node Graph — 순수 행동활성화 Main Workflow (3 Core Nodes / 8 Edges)",
+          "sub_tag": "get_graph(xray=False) Native Topology"
         },
         {
           "type": "p",
-          "text": "습관 미션(<code>HABIT*</code>), 상태 확인(<code>HABIT_CHECK</code>), 다단계 과업 계획(<code>PLAN</code>), 대화와 회고(<code>CHAT</code>, <code>REVIEW</code>)가 단일 진입점으로 실행되는 <code>build_main_graph()</code>(<code>main_graph.py</code>)의 공식 Graph API 토폴로지입니다. 실선은 고정 전이, 점선은 <code>state[\"route\"]</code> 조건부 전이입니다.",
-          "style": "margin-bottom:1.8mm;"
+          "text": "기존 16개 노드(부모 13 + 상세 서브그래프 3), 49개 전이, PHQ-9 선별 게이트 및 단순 배관 노드를 걷어내고 행동활성화의 임상적 본질(행동 구체화 → 단일 약속 확정 → 맥락적 장벽 회고)에 1:1로 대응시킨 <code>build_main_graph()</code>(<code>main_graph.py</code>)의 공식 Graph API 토폴로지입니다.",
+          "style": "margin-bottom:2mm;"
         },
         {
-          "type": "figure",
-          "fig_num": "FIG. 3.1 / MAIN WORKFLOW NODE GRAPH",
-          "caption": "build_main_graph().get_graph(), 13 Nodes / 44 Edges",
-          "height_class": "svg-h-habit",
-          "max_height_mm": 42,
-          "mermaid": "graph TD;\n\t__start__([__start__]):::first\n\tSafetyGuardNode(SafetyGuardNode)\n\tReadinessCheckNode(ReadinessCheckNode)\n\tDetailRequestNode(DetailRequestNode)\n\tDetailedPlanSubgraph(DetailedPlanSubgraph)\n\tDetailDraftNode(DetailDraftNode)\n\tStageRouterNode(StageRouterNode)\n\tScheduleContextNode(ScheduleContextNode)\n\tHabitSetupNode(HabitSetupNode)\n\tDailyMissionNode(DailyMissionNode)\n\tScheduleProposalNode(ScheduleProposalNode)\n\tUserConfirmationNode(UserConfirmationNode)\n\tPlanCommitNode(PlanCommitNode)\n\tReviewAndAdjustNode(ReviewAndAdjustNode)\n\t__end__([__end__]):::last\n\tDailyMissionNode -.  schedule  .-> ScheduleProposalNode;\n\tDailyMissionNode -.  end  .-> __end__;\n\tDetailDraftNode -.  detail_input  .-> DetailRequestNode;\n\tDetailDraftNode -.  confirm  .-> UserConfirmationNode;\n\tDetailRequestNode -.  detail  .-> DetailedPlanSubgraph;\n\tDetailRequestNode -.  stage  .-> StageRouterNode;\n\tDetailRequestNode -.  end  .-> __end__;\n\tDetailedPlanSubgraph --> DetailDraftNode;\n\tHabitSetupNode -.  mission  .-> DailyMissionNode;\n\tHabitSetupNode -.  end  .-> __end__;\n\tPlanCommitNode -.  detail_input  .-> DetailRequestNode;\n\tPlanCommitNode -.  schedule  .-> ScheduleProposalNode;\n\tPlanCommitNode -.  end  .-> __end__;\n\tReadinessCheckNode -.  stage  .-> StageRouterNode;\n\tReadinessCheckNode -.  end  .-> __end__;\n\tReviewAndAdjustNode -.  mission  .-> DailyMissionNode;\n\tReviewAndAdjustNode -.  context  .-> ScheduleContextNode;\n\tReviewAndAdjustNode -.  end  .-> __end__;\n\tSafetyGuardNode -.  readiness  .-> ReadinessCheckNode;\n\tSafetyGuardNode -.  end  .-> __end__;\n\tScheduleContextNode -.  mission  .-> DailyMissionNode;\n\tScheduleContextNode -.  setup  .-> HabitSetupNode;\n\tScheduleContextNode -.  schedule  .-> ScheduleProposalNode;\n\tScheduleContextNode -.  end  .-> __end__;\n\tScheduleProposalNode -.  mission  .-> DailyMissionNode;\n\tScheduleProposalNode -.  context  .-> ScheduleContextNode;\n\tScheduleProposalNode -.  confirm  .-> UserConfirmationNode;\n\tScheduleProposalNode -.  end  .-> __end__;\n\tStageRouterNode -.  mission  .-> DailyMissionNode;\n\tStageRouterNode -.  detail_input  .-> DetailRequestNode;\n\tStageRouterNode -.  setup  .-> HabitSetupNode;\n\tStageRouterNode -.  review  .-> ReviewAndAdjustNode;\n\tStageRouterNode -.  context  .-> ScheduleContextNode;\n\tStageRouterNode -.  end  .-> __end__;\n\tUserConfirmationNode -.  mission  .-> DailyMissionNode;\n\tUserConfirmationNode -.  detail_input  .-> DetailRequestNode;\n\tUserConfirmationNode -.  commit  .-> PlanCommitNode;\n\tUserConfirmationNode -.  schedule  .-> ScheduleProposalNode;\n\tUserConfirmationNode -.  end  .-> __end__;\n\t__start__ --> SafetyGuardNode;\n\tDetailRequestNode -.  detail_input  .-> DetailRequestNode;\n\tHabitSetupNode -.  setup  .-> HabitSetupNode;\n\tReadinessCheckNode -.  readiness  .-> ReadinessCheckNode;\n\tScheduleContextNode -.  context  .-> ScheduleContextNode;\n\tclassDef default fill:#FFFFFF,stroke:#1A1A1A,color:#0D0D0D,stroke-width:1.4px;\n\tclassDef first fill:#0D0D0D,stroke:#0D0D0D,color:#FFFFFF,stroke-width:1.5px;\n\tclassDef last fill:#262626,stroke:#0D0D0D,color:#FFFFFF,stroke-width:1.5px;"
+          "type": "dual_figure",
+          "ratios": [
+            1.0,
+            1.35
+          ],
+          "left": {
+            "type": "figure",
+            "fig_num": "FIG. 3.1 / MAIN WORKFLOW (XRAY=FALSE)",
+            "caption": "build_main_graph().get_graph(xray=False), 3 Core Nodes / 8 Edges",
+            "height_class": "svg-h-plan",
+            "max_height_mm": 102,
+            "mermaid": "graph TD;\n\t__start__([__start__]):::first\n\tActionShapingNode(ActionShapingNode)\n\tProposalConfirmNode(ProposalConfirmNode)\n\tReflectionNode(ReflectionNode)\n\t__end__([__end__]):::last\n\tActionShapingNode -.  confirm  .-> ProposalConfirmNode;\n\tActionShapingNode -.  end  .-> __end__;\n\tProposalConfirmNode -.  revise  .-> ActionShapingNode;\n\tProposalConfirmNode -.  end  .-> __end__;\n\tReflectionNode -.  replan  .-> ActionShapingNode;\n\tReflectionNode -.  end  .-> __end__;\n\t__start__ -.  shape  .-> ActionShapingNode;\n\t__start__ -.  reflect  .-> ReflectionNode;\n\tclassDef default fill:#FFFFFF,stroke:#1A1A1A,color:#0D0D0D,stroke-width:1.4px;\n\tclassDef first fill:#0D0D0D,stroke:#0D0D0D,color:#FFFFFF,stroke-width:1.5px;\n\tclassDef last fill:#262626,stroke:#0D0D0D,color:#FFFFFF,stroke-width:1.5px;"
+          },
+          "right": [
+            {
+              "type": "card",
+              "idx": "Architectural Reduction / 16 → 3 Nodes",
+              "title": "아키텍처 본질화 및 이중 승인 마찰 제거",
+              "paragraphs": [
+                "<strong>게이트 및 배관 노드 통합:</strong> HTTP 파이프라인이 이미 멱등성과 안전 보류를 검증하므로 직렬 3단 게이트(<code>SafetyGuard → ReadinessCheck → StageRouter</code>)를 제거하고 <code>START</code> 조건부 분기(<code>route_intent</code>)로 직결해 최상위 노드를 81%, 간선을 82% 감축했습니다.",
+                "<strong>단일 확정 커밋(preconfirmed):</strong> 첫 행동 카드(<code>ProposalStage</code>)나 회고 카드에서 사용자가 이미 행동과 계기(<code>cue</code>)를 확정한 경우 <code>ProposalConfirmNode</code>가 중복 승인 인터럽트 없이 동일 노드에서 즉시 원자적 DB 커밋을 완료합니다.",
+                "<strong>결정론적 시간 배정 통합:</strong> 비충돌 슬롯 인덱스 하나만 고르던 구 <code>Schedule Agent</code> LLM을 제거하고 <code>ActionShapingNode</code> 내부의 결정론적 Python <code>allocate()</code>로 일원화했습니다."
+              ]
+            }
+          ]
         },
         {
           "type": "table",
           "compact": true,
           "columns": [
             {
-              "header": "노드 등록명",
+              "header": "노드 / 분기 등록명",
               "key_col": true,
-              "width_pct": 20
+              "width_pct": 21
             },
             {
               "header": "유형",
               "key_col": false,
-              "width_pct": 10
+              "width_pct": 14
             },
             {
-              "header": "담당 로직 및 상태 갱신",
+              "header": "담당 임상 및 시스템 로직",
               "key_col": false,
-              "width_pct": 29
+              "width_pct": 33
             },
             {
               "header": "interrupt()",
@@ -361,95 +380,39 @@
               "width_pct": 14
             },
             {
-              "header": "전이 (route)",
+              "header": "상위 전이 (route)",
               "key_col": false,
-              "width_pct": 27
+              "width_pct": 18
             }
           ],
           "rows": [
             [
-              "SafetyGuardNode",
-              "Code Guard",
-              "<code>support_hold</code> 및 입력 위험과 도움 신호 검사, 감지 시 <code>enter_support()</code>",
-              "—",
-              "<code>readiness, end</code>"
-            ],
-            [
-              "ReadinessCheckNode",
-              "HITL Gate",
-              "가치, PHQ-9 선별, 현재 안전 확인(고점수 <code>CARE_OFFER</code> 저에너지 전환)",
-              "<code>readiness</code>",
-              "<code>readiness, stage, end</code>"
-            ],
-            [
-              "StageRouterNode",
+              "START<br/>(<code>route_intent</code>)",
               "Code Router",
-              "<code>intent</code>, 당일 확정 계획, 기존 <code>habit</code> 보유 여부로 진입 경로 분기",
+              "PHQ-9 게이트 없이 요청 <code>intent</code>에 따라 행동 구체화(<code>HABIT_SETUP, HABIT, PLAN</code>) 또는 회고/질문(<code>HABIT_REVIEW, REVIEW, HABIT_CHAT, CHAT</code>)으로 즉시 분기",
               "—",
-              "<code>detail_input, context, setup, mission, review, end</code>"
+              "<code>shape, reflect</code>"
             ],
             [
-              "ScheduleContextNode",
-              "HITL Gate",
-              "일상 경로의 시간, 가치 누락 또는 <code>INSUFFICIENT_TIME</code> 보완, 휴식, 축소 대기",
-              "<code>conditions</code>",
-              "<code>context, setup, mission, schedule, end</code>"
+              "ActionShapingNode",
+              "Agent 1 Subgraph",
+              "<code>ActionShapingLLM → AllocateAndValidateMVA</code>. 가치, 실행 선호, 일상 계기(<code>cue</code>), 저에너지 상한(5분 이하), 다단계 최소 시작 행동(<code>is_mva</code>) 도출 및 Python <code>allocate()</code> 비충돌 초안 저장",
+              "<code>first_action</code><br/><code>topic_choice</code><br/><code>conditions</code>",
+              "<code>confirm, end</code>"
             ],
             [
-              "HabitSetupNode",
-              "Habit + HITL",
-              "장면 사실 발췌(<code>SceneFacts</code>) 및 첫 행동(<code>PracticeAction</code>), 후보 제안",
-              "<code>first_action</code><br/><code>topic_choice</code>",
-              "<code>setup, mission, end</code>"
-            ],
-            [
-              "DailyMissionNode",
-              "Habit Agent",
-              "오늘의 단일 행동과 시간(<code>Mission</code>) 산출(저에너지, 한도 시 5분 이하)",
-              "—",
-              "<code>schedule, end</code>"
-            ],
-            [
-              "ScheduleProposalNode",
-              "Code + Sched",
-              "계기(<code>cue</code>) 초안 또는 비충돌 슬롯(최대 4개) 선택 후 버전 초안 저장",
-              "—",
-              "<code>confirm, context, mission, end</code>"
-            ],
-            [
-              "DetailRequestNode",
-              "Code + HITL",
-              "<code>PLAN</code> 과업과 시간 검증, 미완료 필터링, 토픽 선택, 최소 행동 전환",
-              "<code>conditions</code><br/><code>topic_choice</code>",
-              "<code>detail_input, detail, stage, end</code>"
-            ],
-            [
-              "DetailedPlanSubgraph →<br/>DetailDraftNode",
-              "Subgraph +<br/>Code Draft",
-              "<code>DetailInput → DetailOutput</code> 실행 후 성공 시 버전 초안 저장, 실패 시 재입력",
-              "—",
-              "<code>detail_input, confirm</code>"
-            ],
-            [
-              "UserConfirmationNode",
-              "HITL Gate",
-              "통합 승인 대기. 확정, 시간변경, 축소, 상세화(<code>detail</code>), 단계축소(<code>shrink_step</code>)",
+              "ProposalConfirmNode",
+              "HITL + Commit",
+              "단일 승인 대기 및 원자적 커밋 노드. <code>approve</code> 또는 사전 확인(<code>preconfirmed</code>) 시 <code>(draft_id, version)</code>과 <code>calendar_revision</code>을 검증해 확정하고, 축소/시간변경 시 재진입",
               "<code>plan_approval</code>",
-              "<code>commit, schedule, mission, detail_input, end</code>"
+              "<code>revise, end</code>"
             ],
             [
-              "PlanCommitNode",
-              "Code Commit",
-              "트랜잭션 내 <code>calendar_revision</code> 재검증 커밋, 일정 변경 시 재배치 복귀",
-              "—",
-              "<code>end, schedule, detail_input</code>"
-            ],
-            [
-              "ReviewAndAdjustNode",
-              "Habit + HITL",
-              "질문 즉답(<code>CHAT</code>) 또는 실천 회고(<code>Insight</code>) 후 기록, 휴식, 재계획 연결",
+              "ReflectionNode",
+              "Agent 2 Subgraph",
+              "<code>ReadHabitContext → BarrierReflectionLLM → ReviewInterrupt</code>. 최근 14일 실천 이력 조회 후 질문 즉답, 완료 회고, 미실천 최대 3턴 장벽 대화(<code>reply</code>) 및 재설계 핸드오프(<code>replan</code>)",
               "<code>review</code>",
-              "<code>mission, context, end</code>"
+              "<code>replan, end</code>"
             ]
           ]
         }
@@ -461,45 +424,51 @@
         {
           "type": "h3",
           "top": true,
-          "title": "3.2 Node Graph — 과업 세분화 서브그래프 (DetailedPlanSubgraph, 3 Nodes / 4 Edges)",
-          "sub_tag": "Scoped Plan-and-Execute"
+          "title": "3.2 Multi-Agent X-Ray — 2대 임상 에이전트 서브그래프와 장벽 핸드오프 (xray=True)",
+          "sub_tag": "get_graph(xray=True) / 12 Vertices & 21 Edges"
         },
         {
           "type": "p",
-          "text": "직접 <code>PLAN</code>을 요청하거나 일상 미션 승인 카드에서 상세 분할(<code>detail</code>) 또는 특정 단계 축소(<code>shrink_step</code>)를 선택하면 실행되는 자식 서브그래프 <code>build_detail_graph()</code>(<code>detail_graph.py</code>, <code>checkpointer=False</code>)입니다. 선행 의존성(<code>depends_on</code>)과 우선순위 모드(<code>general</code> 중요도 vs. <code>rush</code> 마감)를 보존합니다.",
+          "text": "자율 <code>transfer_tool</code> 대신 부모 <code>Main Workflow</code>가 에이전트 간 핸드오프를 통제하고, 각 임상 에이전트는 <strong>클로저로 봉인된 무인자 읽기 도구(<code>@tool</code>)와 구조화 출력 스키마</strong>만 사용하는 아키텍처입니다. 아래는 <code>get_graph(xray=True)</code>로 두 에이전트 서브그래프 내부를 펼친 실제 토폴로지입니다.",
           "style": "margin-bottom:2mm;"
         },
         {
           "type": "dual_figure",
           "ratios": [
-            1.15,
-            1.25
+            1.2,
+            1.15
           ],
           "left": {
             "type": "figure",
-            "fig_num": "FIG. 3.2 / PLAN SUBGRAPH TOPOLOGY",
-            "caption": "build_detail_graph().get_graph(), 3 Nodes / 4 Edges",
-            "height_class": "svg-h-plan",
-            "max_height_mm": 96,
-            "mermaid": "graph TD;\n\t__start__([__start__]):::first\n\tReadContext(ReadContext)\n\tStepBuilderAgent(StepBuilderAgent)\n\tValidateAllocation(ValidateAllocation)\n\t__end__([__end__]):::last\n\tReadContext --> StepBuilderAgent;\n\tStepBuilderAgent --> ValidateAllocation;\n\t__start__ --> ReadContext;\n\tValidateAllocation --> __end__;\n\tclassDef default fill:#FFFFFF,stroke:#1A1A1A,color:#0D0D0D,stroke-width:1.4px;\n\tclassDef first fill:#0D0D0D,stroke:#0D0D0D,color:#FFFFFF,stroke-width:1.5px;\n\tclassDef last fill:#262626,stroke:#0D0D0D,color:#FFFFFF,stroke-width:1.5px;"
+            "fig_num": "FIG. 3.2 / MULTI-AGENT X-RAY (XRAY=TRUE)",
+            "caption": "build_main_graph().get_graph(xray=True), 12 Vertices / 21 Edges",
+            "height_class": "svg-h-xray",
+            "max_height_mm": 94,
+            "mermaid": "graph TD;\n\t__start__([__start__]):::first\n\tProposalConfirmNode(ProposalConfirmNode)\n\t__end__([__end__]):::last\n\tActionShapingNode\\3a__end__ -.  confirm  .-> ProposalConfirmNode;\n\tActionShapingNode\\3a__end__ -.  end  .-> __end__;\n\tProposalConfirmNode -.  revise  .-> ActionShapingNode\\3a__start__;\n\tProposalConfirmNode -.  end  .-> __end__;\n\tReflectionNode\\3a__end__ -.  replan  .-> ActionShapingNode\\3a__start__;\n\tReflectionNode\\3a__end__ -.  end  .-> __end__;\n\t__start__ -.  shape  .-> ActionShapingNode\\3a__start__;\n\t__start__ -.  reflect  .-> ReflectionNode\\3a__start__;\n\tsubgraph ActionShapingNode\n\tActionShapingNode\\3a__start__(__start__)\n\tActionShapingNode\\3aActionShapingLLM(ActionShapingLLM)\n\tActionShapingNode\\3aAllocateAndValidateMVA(AllocateAndValidateMVA)\n\tActionShapingNode\\3a__end__(__end__)\n\tActionShapingNode\\3aActionShapingLLM -.  allocate  .-> ActionShapingNode\\3aAllocateAndValidateMVA;\n\tActionShapingNode\\3aActionShapingLLM -.  end  .-> ActionShapingNode\\3a__end__;\n\tActionShapingNode\\3aAllocateAndValidateMVA -.  retry  .-> ActionShapingNode\\3aActionShapingLLM;\n\tActionShapingNode\\3aAllocateAndValidateMVA -.  done  .-> ActionShapingNode\\3a__end__;\n\tActionShapingNode\\3a__start__ --> ActionShapingNode\\3aActionShapingLLM;\n\tActionShapingNode\\3aActionShapingLLM -.  retry  .-> ActionShapingNode\\3aActionShapingLLM;\n\tend\n\tsubgraph ReflectionNode\n\tReflectionNode\\3a__start__(__start__)\n\tReflectionNode\\3aReadHabitContext(ReadHabitContext)\n\tReflectionNode\\3aBarrierReflectionLLM(BarrierReflectionLLM)\n\tReflectionNode\\3aReviewInterrupt(ReviewInterrupt)\n\tReflectionNode\\3a__end__(__end__)\n\tReflectionNode\\3aBarrierReflectionLLM -.  ask  .-> ReflectionNode\\3aReviewInterrupt;\n\tReflectionNode\\3aBarrierReflectionLLM -.  replied  .-> ReflectionNode\\3a__end__;\n\tReflectionNode\\3aReadHabitContext -.  llm  .-> ReflectionNode\\3aBarrierReflectionLLM;\n\tReflectionNode\\3aReadHabitContext -.  end  .-> ReflectionNode\\3a__end__;\n\tReflectionNode\\3aReviewInterrupt -.  reply  .-> ReflectionNode\\3aReadHabitContext;\n\tReflectionNode\\3aReviewInterrupt -.  done  .-> ReflectionNode\\3a__end__;\n\tReflectionNode\\3a__start__ --> ReflectionNode\\3aReadHabitContext;\n\tend\n\tclassDef default fill:#FFFFFF,stroke:#1A1A1A,color:#0D0D0D,stroke-width:1.4px;\n\tclassDef first fill:#0D0D0D,stroke:#0D0D0D,color:#FFFFFF,stroke-width:1.5px;\n\tclassDef last fill:#262626,stroke:#0D0D0D,color:#FFFFFF,stroke-width:1.5px;"
           },
           "right": [
             {
-              "type": "figure",
-              "fig_num": "FIG. 3.3 / SUBGRAPH SCHEMA BOUNDARY",
-              "caption": "DetailInput → StepBuilderInput/Output → DetailOutput",
-              "height_class": "svg-h-sm",
-              "max_height_mm": 40,
-              "mermaid": "graph LR;\n\tPIn([DetailInput]):::first\n\tRC[\"ReadContext<br/>(StepBuilderInput)\"]\n\tSB[\"StepBuilderAgent<br/>(ActionStep[])\"]\n\tVA[\"ValidateAllocation<br/>(MVA + allocate)\"]\n\tPOut([DetailOutput]):::last\n\tPIn --> RC --> SB --> VA --> POut;\n\tclassDef default fill:#FFFFFF,stroke:#1A1A1A,color:#0D0D0D,stroke-width:1.4px;\n\tclassDef first fill:#0D0D0D,stroke:#0D0D0D,color:#FFFFFF,stroke-width:1.5px;\n\tclassDef last fill:#262626,stroke:#0D0D0D,color:#FFFFFF,stroke-width:1.5px;"
+              "type": "card",
+              "idx": "Mechanism 01 / Least-Privilege Tool Isolation",
+              "title": "최소 권한 도구 격리 (@tool get_habit_history)",
+              "paragraphs": [
+                "최근 14일 실천, 기분 변화, 회고 원문을 조회하는 무인자 클로저 도구 <code>history_tool(ctx, habit_id)</code>는 오직 <strong>Barrier &amp; Reflection Agent</strong>에게만 바인딩되며, 인자 주입 시 <code>INVALID_TOOL_CALL</code>로 차단합니다."
+              ]
             },
             {
               "type": "card",
-              "idx": "Deterministic Allocation & MVA",
-              "title": "최소 시작 행동(is_mva) 검증과 결정론적 시간 및 보상 배치",
+              "idx": "Mechanism 02 / Cross-Agent Barrier Handoff",
+              "title": "미실천 장벽 진단 → 최소 행동 축소 핸드오프",
               "paragraphs": [
-                "<code>Step Builder Agent</code>는 과업을 관찰 가능한 행동(<code>ActionStep</code>: 동사형 제목, 소요시간, 시각적 <code>completion_criteria</code>, 마찰도 1–5)으로 분할하며, 첫 단계는 반드시 <strong>5분 이하, 마찰도 2 이하(<code>is_mva=True</code>)</strong>여야 합니다(<code>MVA_TOO_LARGE</code> / <code>MVA_TOO_HARD</code> 검증).",
-                "<code>allocate()</code>는 선행 완료 과업을 제외한 준비 과업을 위상 정렬해 비충돌 가용 창에 순차 배치하며, <code>shrink_step</code> 시 지정 단계만 1–3개 행동으로 교체하고 원래 과업 총시간(<code>TASK_DURATION_CHANGED</code> 검증)을 보존합니다.",
-                "전체 계획(<code>full</code>)은 과업당 기본 80점 비례 배분 + 최종 완료 시 <strong>20점 보너스(총 100점)와 수집품 1종</strong>을 부여하며, 최소 행동 단독 계획(<code>first_action</code>)은 첫 단계 점수와 당일 실천 인정을 부여합니다."
+                "못 한 날 대화에서 사용자가 <em>'더 작은 첫 동작 추천받기'</em>(<code>auto_shrink</code>)를 고르면 <code>ReflectionNode</code>의 장벽 맥락이 <code>replan</code> 간선을 타고 <code>ActionShapingNode</code>로 전달되어 5분 이하 첫 동작으로 재구성됩니다."
+              ]
+            },
+            {
+              "type": "card",
+              "idx": "Mechanism 03 / Deterministic MVA & Slot Guard",
+              "title": "최소 시작 행동(is_mva) 및 보상 규칙 코드 검증",
+              "paragraphs": [
+                "<code>AllocateAndValidateMVA</code>는 첫 단계 5분 이하 및 마찰도 2 이하(<code>is_mva=True</code>) 제약과 과업 위상 정렬 배치를 순수 Python으로 검증하며, 단계 비례 포인트(80+20점)와 3종 수집품 추첨을 멱등 보장합니다."
               ]
             }
           ]
@@ -507,20 +476,20 @@
         {
           "type": "h3",
           "top": false,
-          "title": "통합 워크플로우 3대 역할 에이전트 명세",
-          "sub_tag": "Role-Scoped Structured Inference"
+          "title": "3.3 2대 임상 역할 에이전트 및 결정론적 실행기 명세",
+          "sub_tag": "Clinical Role Specification"
         },
         {
           "type": "table",
           "compact": true,
           "columns": [
             {
-              "header": "에이전트 역할",
+              "header": "역할 / 실행기",
               "key_col": true,
-              "width_pct": 13
+              "width_pct": 18
             },
             {
-              "header": "호출 노드 / 서브그래프",
+              "header": "서브그래프 노드",
               "key_col": false,
               "width_pct": 20
             },
@@ -532,105 +501,36 @@
             {
               "header": "출력 스키마",
               "key_col": false,
-              "width_pct": 15
+              "width_pct": 16
             },
             {
-              "header": "핵심 추론 책임",
+              "header": "핵심 임상 및 엔지니어링 책임",
               "key_col": false,
-              "width_pct": 34
+              "width_pct": 28
             }
           ],
           "rows": [
             [
-              "Habit Agent",
-              "<code>HabitSetupNode</code>, <code>DailyMissionNode</code>, <code>ReviewAndAdjustNode</code>, <code>DetailRequestNode</code>",
-              "<code>profile</code>, <code>scene</code>, <code>habit</code> + <code>@tool get_habit_history</code>",
-              "<code>SceneFacts</code>, <code>PracticeAction</code>, <code>Topics</code>, <code>Mission</code>, <code>Insight</code>",
-              "장면 사실 원문 발췌, 가치 기반 관찰 가능 단일 행동과 저에너지(5분 이하) 일일 미션 제안, 회고 및 일반 대화 응답 전담"
+              "Action Shaping Agent",
+              "<code>ActionShapingNode</code> →<br/><code>ActionShapingLLM</code>",
+              "<code>profile</code>, <code>scene</code>, <code>energy</code>, <code>tasks</code> (도구 없음)",
+              "<code>SceneFacts</code>, <code>PracticeAction</code>, <code>Topics</code>, <code>Mission</code>, <code>StepBuilderOutput</code>",
+              "가치와 실행 선호 기반 첫 행동 도출, 저에너지 5분 이하 미션 조정, 막막한 과업의 최소 시작 행동(<code>is_mva</code>) 및 완료 기준 세분화"
             ],
             [
-              "Schedule Agent",
-              "<code>ScheduleProposalNode</code>",
-              "<code>mission(title, minutes)</code>, 검증 <code>slots</code> + <code>@tool find_available_slots</code>",
-              "<code>SlotChoice</code>",
-              "기분과 회고 원문 접근 없이 서버가 비충돌 계산한 슬롯 후보(최대 4개) 중 최적 인덱스 선택 및 배치 안내문 생성"
+              "Barrier &amp; Reflection Agent",
+              "<code>ReflectionNode</code> →<br/><code>BarrierReflectionLLM</code>",
+              "<code>habit</code>, <code>talk</code>(최대 3턴) + <code>@tool get_habit_history</code>",
+              "<code>Insight</code>, <code>MissedReview</code>, <code>ChatReply</code>",
+              "비판단적 완료 회고, 미실천 날의 맥락적 장벽 탐색(시간, 깜빡함, 기력, 부담 등)과 단일 맞춤 조정(<code>shrink, reschedule, swap, rest</code>) 추천"
             ],
             [
-              "Step Builder Agent",
-              "<code>DetailedPlanSubgraph</code> → <code>StepBuilderAgent</code>",
-              "<code>StepBuilderInput</code>(<code>tasks</code>, <code>free_windows</code>, <code>source_step</code>, 도구 없음)",
-              "<code>StepBuilderOutput</code> (<code>ActionStep[]</code>)",
-              "막막한 과업의 최소 시작 행동(<code>is_mva</code>, 5분, 마찰도 2 이하), 시각적 완료 기준(<code>completion_criteria</code>), 특정 단계 재분할(<code>downscale</code>) 생성"
+              "Deterministic Allocator",
+              "<code>ActionShapingNode</code> →<br/><code>AllocateAndValidateMVA</code>",
+              "<code>steps</code>, <code>windows</code>, <code>busy_periods</code> (순수 Python)",
+              "<code>GoalPlan</code> 버전 초안",
+              "LLM 호출 없이 선행 과업 위상 정렬, 비충돌 시간 슬롯 배치(<code>allocate()</code>), 일상 계기(<code>cue</code>) 연결 및 MVA 한도 검증"
             ]
-          ]
-        }
-      ]
-    },
-    {
-      "page_break": true,
-      "blocks": [
-        {
-          "type": "h3",
-          "top": true,
-          "title": "3.3 Multi-Agent Graph — 역할 분리 및 서브그래프 도구 협업 (xray=True)",
-          "sub_tag": "Code-Orchestrated Handoff"
-        },
-        {
-          "type": "p",
-          "text": "자율 <code>transfer_tool</code> 네트워크나 단일 LLM Supervisor 대신, 부모 <code>Main Workflow</code>가 핸드오프를 통제하고 각 에이전트는 <strong>클로저로 봉인된 무인자 읽기 전용 도구(<code>@tool</code>)와 구조화 출력 스키마</strong>만 사용하는 아키텍처입니다. 아래 두 다이어그램은 일상 에이전트 도구 루프와 <code>DetailedPlanSubgraph</code> 내부 협업과 재분할 루프를 펼친 토폴로지입니다.",
-          "style": "margin-bottom:2mm;"
-        },
-        {
-          "type": "dual_figure",
-          "ratios": [
-            1.0,
-            1.0
-          ],
-          "left": {
-            "type": "figure",
-            "fig_num": "FIG. 3.4 / HABIT (XRAY=TRUE)",
-            "caption": "HabitAgent × ScheduleAgent (+ detail)",
-            "height_class": "svg-h-xray",
-            "max_height_mm": 122,
-            "mermaid": "graph TD;\n\t__start__([__start__]):::first\n\tSafetyAndReadiness(SafetyAndReadiness)\n\tSlotAllocationBridge(SlotAllocationBridge)\n\tUserConfirmationNode(UserConfirmationNode)\n\tDetailEscalation(DetailedPlanSubgraph)\n\tPlanCommitNode(PlanCommitNode)\n\tSupportExit(SupportExit)\n\t__end__([__end__]):::last\n\tHabitAgent\\3a__end__ -.  propose_slots  .-> SlotAllocationBridge;\n\tHabitAgent\\3a__end__ -.  reviewed / replied  .-> __end__;\n\tPlanCommitNode -.  calendar_changed  .-> SlotAllocationBridge;\n\tPlanCommitNode -.  confirmed  .-> __end__;\n\tSafetyAndReadiness -.  setup / mission / review  .-> HabitAgent\\3a__start__;\n\tSafetyAndReadiness -.  support / hold  .-> SupportExit;\n\tScheduleAgent\\3a__end__ --> UserConfirmationNode;\n\tSlotAllocationBridge -.  verified_slots  .-> ScheduleAgent\\3a__start__;\n\tSlotAllocationBridge -.  cue_only / no_slots  .-> UserConfirmationNode;\n\tUserConfirmationNode -.  shrink  .-> HabitAgent\\3a__start__;\n\tUserConfirmationNode -.  detail  .-> DetailEscalation;\n\tDetailEscalation --> UserConfirmationNode;\n\tUserConfirmationNode -.  approve  .-> PlanCommitNode;\n\tUserConfirmationNode -.  reschedule  .-> SlotAllocationBridge;\n\tUserConfirmationNode -.  rest / cancel  .-> __end__;\n\t__start__ --> SafetyAndReadiness;\n\tSupportExit --> __end__;\n\tsubgraph HabitAgent\n\tHabitAgent\\3a__start__(__start__)\n\tHabitAgent\\3aHabitLLM(HabitLLM)\n\tHabitAgent\\3aread_tools[\"read_tools (@tool: get_habit_history)\"]\n\tHabitAgent\\3a__end__(__end__)\n\tHabitAgent\\3aHabitLLM -.-> HabitAgent\\3a__end__;\n\tHabitAgent\\3aHabitLLM -.  tools  .-> HabitAgent\\3aread_tools;\n\tHabitAgent\\3a__start__ --> HabitAgent\\3aHabitLLM;\n\tHabitAgent\\3aread_tools --> HabitAgent\\3aHabitLLM;\n\tend\n\tsubgraph ScheduleAgent\n\tScheduleAgent\\3a__start__(__start__)\n\tScheduleAgent\\3aScheduleLLM(ScheduleLLM)\n\tScheduleAgent\\3aread_tools[\"read_tools (@tool: find_available_slots)\"]\n\tScheduleAgent\\3a__end__(__end__)\n\tScheduleAgent\\3aScheduleLLM -.-> ScheduleAgent\\3a__end__;\n\tScheduleAgent\\3aScheduleLLM -.  tools  .-> ScheduleAgent\\3aread_tools;\n\tScheduleAgent\\3a__start__ --> ScheduleAgent\\3aScheduleLLM;\n\tScheduleAgent\\3aread_tools --> ScheduleAgent\\3aScheduleLLM;\n\tend\n\tclassDef default fill:#FFFFFF,stroke:#1A1A1A,color:#0D0D0D,stroke-width:1.4px;\n\tclassDef first fill:#0D0D0D,stroke:#0D0D0D,color:#FFFFFF,stroke-width:1.5px;\n\tclassDef last fill:#262626,stroke:#0D0D0D,color:#FFFFFF,stroke-width:1.5px;"
-          },
-          "right": {
-            "type": "figure",
-            "fig_num": "FIG. 3.5 / PLAN (XRAY=TRUE)",
-            "caption": "DetailedPlanSubgraph, Downscale & HITL",
-            "height_class": "svg-h-xray",
-            "max_height_mm": 122,
-            "mermaid": "graph TD;\n\t__start__([__start__]):::first\n\tSafetyAndRouter(SafetyAndReadinessRouter)\n\tDetailRequestNode(DetailRequestNode)\n\tDetailDraftNode(DetailDraftNode)\n\tUserConfirmationNode(UserConfirmationNode)\n\tPlanCommitNode(PlanCommitNode)\n\t__end__([__end__]):::last\n\t__start__ --> SafetyAndRouter;\n\tSafetyAndRouter -.  plan  .-> DetailRequestNode;\n\tSafetyAndRouter -.  support / end  .-> __end__;\n\tDetailRequestNode -.  detail  .-> DetailedPlanSubgraph\\3a__start__;\n\tDetailRequestNode -.  first_step  .-> SafetyAndRouter;\n\tDetailRequestNode -.  rest / defer  .-> __end__;\n\tDetailedPlanSubgraph\\3a__end__ --> DetailDraftNode;\n\tDetailDraftNode -.  issue  .-> DetailRequestNode;\n\tDetailDraftNode -.  valid_draft  .-> UserConfirmationNode;\n\tUserConfirmationNode -.  approve  .-> PlanCommitNode;\n\tUserConfirmationNode -.  shrink_step / minimum / revise  .-> DetailRequestNode;\n\tUserConfirmationNode -.  rest / cancel  .-> __end__;\n\tPlanCommitNode -.  calendar_changed  .-> DetailRequestNode;\n\tPlanCommitNode -.  confirmed  .-> __end__;\n\tsubgraph DetailedPlanSubgraph\n\tDetailedPlanSubgraph\\3a__start__(__start__)\n\tDetailedPlanSubgraph\\3aReadContext(ReadContext)\n\tDetailedPlanSubgraph\\3aStepBuilderAgent(StepBuilderAgent)\n\tDetailedPlanSubgraph\\3aValidateAllocation(ValidateAllocation)\n\tDetailedPlanSubgraph\\3a__end__(__end__)\n\tDetailedPlanSubgraph\\3a__start__ --> DetailedPlanSubgraph\\3aReadContext;\n\tDetailedPlanSubgraph\\3aReadContext --> DetailedPlanSubgraph\\3aStepBuilderAgent;\n\tDetailedPlanSubgraph\\3aStepBuilderAgent --> DetailedPlanSubgraph\\3aValidateAllocation;\n\tDetailedPlanSubgraph\\3aValidateAllocation --> DetailedPlanSubgraph\\3a__end__;\n\tend\n\tclassDef default fill:#FFFFFF,stroke:#1A1A1A,color:#0D0D0D,stroke-width:1.4px;\n\tclassDef first fill:#0D0D0D,stroke:#0D0D0D,color:#FFFFFF,stroke-width:1.5px;\n\tclassDef last fill:#262626,stroke:#0D0D0D,color:#FFFFFF,stroke-width:1.5px;"
-          }
-        },
-        {
-          "type": "card_grid",
-          "columns": 3,
-          "cards": [
-            {
-              "type": "card",
-              "idx": "Mechanism 01 / Role Isolation",
-              "title": "정보 최소 권한 분리",
-              "paragraphs": [
-                "<code>Habit Agent</code>는 <em>무엇을 할지</em>만, <code>Schedule Agent</code>는 회고 원문 없이 검증 슬롯 인덱스만, <code>Step Builder Agent</code>는 DB와 도구 접근 없이 단계와 완료 기준만 생성합니다."
-              ]
-            },
-            {
-              "type": "card",
-              "idx": "Mechanism 02 / Closure @tool",
-              "title": "무인자 클로저 읽기 도구",
-              "paragraphs": [
-                "<code>history_tool(ctx, habit_id)</code>와 <code>slots_tool(slots)</code>가 인증된 사용자를 클로저로 고정하며, 인자 전달 시 <code>INVALID_TOOL_CALL</code>로 즉시 차단합니다."
-              ]
-            },
-            {
-              "type": "card",
-              "idx": "Mechanism 03 / Selective Re-entry",
-              "title": "선택적 역방향 핸드오프 & 단계 축소",
-              "paragraphs": [
-                "<code>reschedule</code>은 일정 경로로, <code>shrink</code>는 습관 경로로, <code>detail</code>, <code>shrink_step</code>, <code>minimum</code>은 <code>DetailedPlanSubgraph</code>로만 분기하며 <code>role_cache</code>로 재개 일관성을 유지합니다."
-              ]
-            }
           ]
         }
       ]
@@ -643,8 +543,8 @@
           "fig_num": "FIG. 4.1 / END-TO-END 6-LAYER ARCHITECTURE",
           "caption": "Strict Layer Hierarchy: Frontend Layer 01 → Backend Layers 02–06",
           "height_class": "svg-h-arch",
-          "max_height_mm": 172,
-          "mermaid": "flowchart TB\n    subgraph L1[\"01 / INTERACTION & TRIGGER LAYER — FRONTEND (EXPO SDK 58 / RN / WEB)\"]\n        direction LR\n        UI[\"ValueOnboarding, ReadinessCard, GoalWorkspace, 3D Plaza & Earth\"] --> HITL[\"HITL Cards (FirstAction, ClockPicker, ShrinkStep, NextPractice)\"] --> Queue[\"SessionEngine Write-Ahead Queue (SQLCipher / IndexedDB)\"]\n    end\n    subgraph L2[\"02 / APPLICATION & API LAYER — BACKEND (FASTAPI / PYDANTIC V2)\"]\n        direction LR\n        Auth[\"Bearer SHA-256 Token Auth, Session & Support Review Guard\"] --> Journal[\"Idempotent Request Journal, asyncio.Lock, Effects Outbox/ACK\"]\n    end\n    subgraph L3[\"03 / ORCHESTRATION LAYER — LANGGRAPH 1.2 RUNTIME\"]\n        direction LR\n        Graphs[\"Unified Main Workflow (13 Nodes) + DetailedPlanSubgraph (3 Nodes)\"] --- Saver[\"Runtime[Context] Isolation, Parent AsyncSqliteSaver (interrupt / Command)\"]\n    end\n    subgraph L4[\"04 / COGNITIVE & EXECUTION LAYER — ROLE LLM & DETERMINISTIC CODE\"]\n        direction LR\n        Roles[\"RoleProvider (Demo / Anthropic), Habit / Schedule / StepBuilder, role_cache\"] --- Tools[\"Closure Zero-Arg @tool (get_habit_history, find_available_slots)\"] --- Exec[\"Deterministic Python: allocate(), MVA, world.py, earth.py\"]\n    end\n    subgraph L5[\"05 / MEMORY & KNOWLEDGE LAYER — 3-SQLITE WAL & PERSONA PROMPTS\"]\n        direction LR\n        DBs[\"app.db (Session/Epoch/Effects), goals.db (Plans/World/Earth/Reviews), goal-checkpoints.db\"] --- Know[\"BATD-R Markdown Persona Prompts, 14-Day Structured Episodic History\"]\n    end\n    subgraph L6[\"06 / CROSS-CUTTING SAFETY, OPS & EVAL LAYER — GUARDRAILS & CI\"]\n        direction LR\n        Safe[\"Clause Crisis Regex (safety.py), ReadinessCheckNode (PHQ-9), Support Review Gate\"] --- Eval[\"Local SQLite Traces, pytest (9 Suites), OpenAPI Check, Playwright E2E CI\"]\n    end\n    L1 -->|\"REST JSON (SessionView Snapshot + Effects ACK)\"| L2\n    L2 -->|\"Verified user + thread_id\"| L3\n    L3 -->|\"Role Inference & State Commit\"| L4\n    L4 -->|\"BEGIN IMMEDIATE WAL Tx / Scoped Read\"| L5\n    L5 -.->|\"Audit & Contract Verification\"| L6\n    classDef default fill:#FFFFFF,stroke:#1A1A1A,color:#0D0D0D,stroke-width:1.3px;"
+          "max_height_mm": 132,
+          "mermaid": "flowchart TB\n    subgraph L1[\"01 / INTERACTION & TRIGGER LAYER — WEB (TANSTACK START / R3F) & MOBILE (EXPO SDK 58)\"]\n        direction LR\n        UI[\"Low-Friction Value Onboarding, 13-Era 3D World, Mission Companions\"] --> HITL[\"Single-Click Proposal & Cue Card, 3-Turn Missed Barrier Review\"] --> Queue[\"Idempotent requestId Retry & Mobile Write-Ahead Queue\"]\n    end\n    subgraph L2[\"02 / APPLICATION & API LAYER — ACTIVATOR API (FASTAPI / DOMAIN MODULES)\"]\n        direction LR\n        Auth[\"Bearer SHA-256 Auth, Session & Support Hold Guard\"] --> Journal[\"AppRequests & GoalRequests Idempotency Pipelines, asyncio.Lock, Effects Outbox\"]\n    end\n    subgraph L3[\"03 / ORCHESTRATION LAYER — LANGGRAPH 1.2 PURE 3-NODE RUNTIME\"]\n        direction LR\n        Graphs[\"Main Workflow: START(route_intent) → ActionShapingNode / ProposalConfirmNode / ReflectionNode\"] --- Saver[\"Runtime[Context] Port Isolation, AsyncSqliteSaver (interrupt / Command)\"]\n    end\n    subgraph L4[\"04 / COGNITIVE & EXECUTION LAYER — 2 CLINICAL AGENTS & DETERMINISTIC PYTHON\"]\n        direction LR\n        Roles[\"RoleProvider (Demo / Anthropic), Action Shaping & Barrier Reflection Agents, role_cache\"] --- Tools[\"Closure Zero-Arg @tool (get_habit_history)\"] --- Exec[\"Deterministic Python: allocate(), MVA Guard, earth.py, plaza.py\"]\n    end\n    subgraph L5[\"05 / MEMORY & KNOWLEDGE LAYER — 3-SQLITE WAL & PERSONA PROMPTS\"]\n        direction LR\n        DBs[\"app.db (Session/Epoch/Effects), goals.db (Plans/Habits/Earth/Reviews), goal-checkpoints.db\"] --- Know[\"BATD-R Persona Markdown Prompts, 14-Day Structured Episodic History\"]\n    end\n    subgraph L6[\"06 / CROSS-CUTTING SAFETY, OPS & EVAL LAYER — GUARDRAILS & CI\"]\n        direction LR\n        Safe[\"Explicit Help (109 Card) & Optional Crisis Phrase Guard (safety.py), Support Review Gate\"] --- Eval[\"Architecture Import Rules, pytest (148), Vitest (115), OpenAPI & Graph CI, Playwright E2E\"]\n    end\n    L1 -->|\"REST JSON (SessionView Snapshot + Zod / OpenAPI Contract)\"| L2\n    L2 -->|\"Verified user + thread_id\"| L3\n    L3 -->|\"Subgraph Inference & Atomic Plan Commit\"| L4\n    L4 -->|\"Scoped GoalRecords Port & WAL Tx\"| L5\n    L5 -.->|\"Contract, Topology & E2E Verification\"| L6\n    classDef default fill:#FFFFFF,stroke:#1A1A1A,color:#0D0D0D,stroke-width:1.3px;"
         },
         {
           "type": "layer_list",
@@ -654,14 +554,14 @@
               "client": true,
               "name": "Interaction &<br/>Trigger Layer",
               "files": [
-                "mobile/src/components/*",
-                "mobile/src/state/sessionEngine.ts",
-                "mobile/src/world/*"
+                "web/src/features/*",
+                "web/src/routes/*",
+                "mobile/src/components/*"
               ],
               "bullets": [
-                "<strong>크로스플랫폼 UI/UX &amp; 3D 세계:</strong> Expo SDK 58, React Native 0.88, Expo Router로 iOS, Android, 웹을 단일 구현하고, <code>openapi-typescript</code>로 서버 계약(<code>schema.d.ts</code>)을 정적 동기화합니다. Three.js/GLB 기반 3D 전차 광장(<code>world.stage</code> 0–3)과 원시 지구 여정(<code>EarthCanvas</code>, <code>earth.growth</code> 0–5 및 출항 <code>Arrival</code>)은 서버 확정 상태만 렌더링합니다.",
-                "<strong>스트리밍(SSE/WebSocket) 배제와 영속 스냅샷 및 이펙트 동기화:</strong> 안전 검사와 비충돌 시간 배정을 거치지 않은 원시 LLM 토큰을 사용자에게 노출하지 않기 위해 토큰 스트리밍 대신 원자적 <code>SessionView</code> 스냅샷과 <code>/api/effects</code> ACK 모델을 채택했습니다. <code>SessionEngine</code>이 네이티브 SQLite(SQLCipher 암호화 + OS <code>SecureStore</code> 키) 및 웹 IndexedDB에 요청을 선저장(Write-Ahead Queue)하여 오프라인이나 재실행 시에도 동일 <code>request_id</code>로 무손실 재전송합니다.",
-                "<strong>HITL(승인, 수정) 인터페이스:</strong> <code>interrupts[0].kind</code>에 맞춰 <code>ReadinessCard</code>(PHQ-9, 현재 안전, 돌봄 선택), <code>FirstActionCard</code>, <code>ClockPicker</code>(<code>reschedule</code>), 승인 카드 내 상세 분할과 특정 단계 축소(<code>detail</code>/<code>minimum</code>/<code>shrink_step</code>, <code>is_mva</code>/<code>completion_criteria</code> 표시), <code>NextPractice</code>(<code>replan</code>)를 렌더링하고 <code>thread_id</code>, <code>interrupt_id</code>, <code>draft_id</code>, <code>version</code>을 함께 제출합니다."
+                "<strong>게임형 3D 웹(<code>web/</code>) &amp; 크로스플랫폼 모바일(<code>mobile/</code>):</strong> 웹은 TanStack Start, React 19, React Three Fiber로 석기부터 세상의 끝까지 13개 시대 3D 월드와 미션 동료 NPC를 렌더링하며 <code>contract.test.ts</code>로 OpenAPI와 Zod 스키마를 검증합니다. 모바일은 Expo SDK 58과 <code>openapi-typescript</code>(<code>schema.d.ts</code>)로 전차 광장 및 원시 지구를 동기화합니다.",
+                "<strong>스트리밍 배제와 원자적 스냅샷 동기화:</strong> 안전 및 MVA 검증을 거치지 않은 원시 토큰 노출을 막기 위해 최신 상태가 담긴 <code>SessionView</code> 스냅샷 응답과 동일 <code>request_id</code> 재전송 모델을 사용하며, 민감 자유 입력은 브라우저 영구 저장소에 남기지 않습니다.",
+                "<strong>저마찰 단일 확정 &amp; 대화형 회고 UI:</strong> PHQ-9 선별 화면 없이 제안 카드(<code>ProposalStage</code>) 한 곳에서 행동과 실천 계기(<code>cue</code>, 직접 쓰기 포함)를 즉시 확정하고, 못 한 날에는 <code>MissedReviewStage</code>에서 최대 3턴 대화로 맞춤 조정을 선택합니다."
               ]
             },
             {
@@ -670,13 +570,12 @@
               "name": "Application &<br/>API Layer",
               "files": [
                 "server/app/main.py",
-                "server/app/goal_service.py",
-                "server/app/service.py"
+                "server/app/container.py",
+                "server/app/core/idempotency/*"
               ],
               "bullets": [
-                "<strong>FastAPI 계약 검증 및 에러 정규화:</strong> <code>/api/goals/{start,resume,complete,experience,world,calendar,support-return}</code> 등 모든 경로가 개별 Pydantic v2 요청 스키마를 강제하며, 도메인 및 버전 충돌은 <code>DomainError</code> 및 HTTP 409(<code>Conflict</code>) 코드로 일관되게 응답합니다.",
-                "<strong>해시 기반 Bearer 인증:</strong> <code>POST /api/sessions</code>에서 발급한 256비트 랜덤 토큰은 SHA-256 해시(<code>token_hash</code>)로만 DB에 보관되며(생성 시 초기 지구 여정 함께 개설), 인증 미들웨어가 해석한 <code>session_id</code>만 워크플로우 <code>user</code>로 주입해 타인 세션 접근을 차단합니다.",
-                "<strong>동시성 직렬화 &amp; 멱등 요청 저널(Outbox):</strong> 사용자 및 스레드별 <code>asyncio.Lock</code>과 <code>host_requests</code> / <code>request_journal</code> 테이블이 <code>(user, request_id, fingerprint, epoch)</code>를 대조해 재전송 요청에 <code>replayed: True</code>를 반환하고, 완료 피드백과 알림은 안정된 UUIDv5 키로 <code>effects</code> 큐에 적재합니다."
+                "<strong>도메인 분리형 Activator API:</strong> 모든 서버 코드는 <code>app/domains/</code> 아래 도메인별(<code>session</code>, <code>planning</code>, <code>practice</code>, <code>workflow</code>, <code>world</code>, <code>support</code>, <code>wellbeing</code>, <code>companion</code>, <code>workspace</code>) <code>controller → service → repository</code> 계층으로 격리되며 <code>container.py</code>에서만 의존성을 조립합니다.",
+                "<strong>해시 기반 Bearer 인증 &amp; 동시성 직렬화:</strong> 256비트 세션 토큰은 SHA-256 해시로만 저장되며, <code>AppRequests</code>와 <code>GoalRequests</code> 파이프라인이 사용자별 <code>asyncio.Lock</code>과 지문 영수증으로 중복 요청에 <code>replayed: True</code>를 보장합니다."
               ]
             },
             {
@@ -684,14 +583,13 @@
               "client": false,
               "name": "Orchestration<br/>Layer",
               "files": [
-                "goal_workflow/main_graph.py",
-                "goal_workflow/detail_graph.py",
-                "goal_workflow/graph.py"
+                "workflow/engine/main_graph.py",
+                "workflow/engine/runner.py",
+                "workflow/ports.py"
               ],
               "bullets": [
-                "<strong>단일 통합 Main Workflow &amp; 자식 서브그래프 위임:</strong> <code>GoalService</code>는 단일 <code>Main Workflow</code>(<code>build_main_graph()</code>, 13개 노드, 44개 전이)만 구동합니다. 일상 습관(<code>HABIT*</code>), 상태 확인(<code>HABIT_CHECK</code>), 대화와 회고(<code>CHAT</code>, <code>REVIEW</code>), 다단계 계획(<code>PLAN</code>)이 동일한 안전 및 준비도 게이트를 통과하며, 과업 세분화가 필요할 때만 스키마가 격리된 <code>DetailedPlanSubgraph</code>(3개 노드, 4개 전이)를 호출해 동일 승인 게이트로 합류합니다.",
-                "<strong>State와 Runtime[Context] 분리 및 부모 전담 체크포인트:</strong> 체크포인트 대상인 <code>HabitState</code>(부분 갱신)와 런타임 서비스 주입 객체(<code>Context</code>, <code>max_rounds=4</code>)를 분리하고 자식 서브그래프는 <code>checkpointer=False</code>로 컴파일하며, LLM 호출 및 <code>interrupt()</code> 대기 중에는 SQLite 트랜잭션을 점유하지 않습니다.",
-                "<strong>AsyncSqliteSaver 중단과 재개 &amp; 에포크 마이그레이션:</strong> <code>goal-checkpoints.db</code>가 스레드 상태를 영속 보관하며(<code>_migrate_thread_epochs</code>로 구버전 스레드 안전 만료), 재개 시 대기 중인 <code>interrupt_id</code> 일치 여부를 선검증(<code>STALE_INTERRUPT</code> 방지)한 뒤 <code>Command(resume=decision)</code>으로 복원합니다."
+                "<strong>순수 3노드 Main Workflow &amp; 포트 격리:</strong> <code>START</code> 조건부 분기(<code>route_intent</code>)가 <code>ActionShapingNode</code>, <code>ProposalConfirmNode</code>, <code>ReflectionNode</code> 3개 코어 노드(8개 간선)를 구동하며, 엔진은 DB나 서비스를 직접 참조하지 않고 <code>GoalRecords</code> 포트(<code>ServiceGoalRecords</code> 어댑터)만 호출합니다.",
+                "<strong>AsyncSqliteSaver 중단/재개 &amp; 스테일 방지:</strong> <code>goal-checkpoints.db</code>가 승인 및 회고 대기를 영속 복원하며, 재개 시 활성 <code>interrupt_id</code>와 <code>support_epoch</code>를 선검증해 만료된 결정을 차단합니다."
               ]
             },
             {
@@ -699,13 +597,13 @@
               "client": false,
               "name": "Cognitive &<br/>Execution Layer",
               "files": [
-                "goal_workflow/habit_agents.py",
-                "goal_workflow/providers.py",
-                "world.py, earth.py"
+                "workflow/engine/agents.py",
+                "workflow/engine/allocation.py",
+                "world/earth.py, plaza.py"
               ],
               "bullets": [
-                "<strong>교체형 RoleProvider &amp; 3대 역할 구조화 출력 폴백:</strong> API 키 없이 전체 흐름을 재현하는 <code>DemoRoles</code>와 실제 모델(<code>ChatAnthropic</code>, <code>BA_HABIT_MODEL</code>)을 감싸는 <code>LangChainRoles</code>/<code>advise()</code>를 제공하며, <code>Habit</code>, <code>Schedule</code>, <code>Step Builder</code> 추론 모두 <code>with_structured_output(schema)</code> + 타임아웃(30–35s) + 폴백 + <code>role_cache</code> 캐싱으로 보호됩니다.",
-                "<strong>내장 클로저 도구 &amp; 결정론적 실행기 분리:</strong> 프로세스 내 클로저로 사용자 스코프를 고정한 무인자 읽기 전용 <code>@tool</code>(<code>get_habit_history</code>, <code>find_available_slots</code>)만 허용합니다. 반면 최소 행동 검증(<code>is_mva</code>, 5분, 마찰도 2 이하), 일정 배치(<code>allocate</code>), 원장 커밋(<code>commit</code>), 범위별 보상(<code>full</code> 80+20점과 수집품 vs. <code>first_action</code> 첫 단계 점수), 3D 광장(<code>world.py</code>) 및 지구 여정(<code>earth.py</code>)은 순수 Python 트랜잭션으로만 실행합니다."
+                "<strong>교체형 RoleProvider &amp; 2대 임상 에이전트:</strong> API 키 없이 전체 흐름을 재현하는 <code>DemoRoles</code>와 실제 LLM(<code>LangChainRoles</code>, <code>BA_HABIT_MODEL</code>)을 동일 인터페이스로 제공하며, <code>Action Shaping Agent</code>와 <code>Barrier &amp; Reflection Agent</code> 및 미션 동료(<code>CompanionService</code>) 추론을 구조화 스키마와 <code>role_cache</code>로 보호합니다.",
+                "<strong>클로저 읽기 도구 &amp; 결정론적 실행기:</strong> 에이전트에게는 무인자 읽기 전용 <code>@tool get_habit_history</code>만 허용하고, 비충돌 슬롯 배치(<code>allocate()</code>), 최소 행동 검증(<code>is_mva</code>), 보상 추첨 및 13개 시대 진행(<code>earth.py</code>)은 순수 Python 트랜잭션으로 실행합니다."
               ]
             },
             {
@@ -713,13 +611,13 @@
               "client": false,
               "name": "Memory &<br/>Knowledge Layer",
               "files": [
-                "goal_workflow/store.py",
-                "server/app/store.py",
-                "docs/architecture/*-persona.md"
+                "core/database/app_db.py, goals_db.py",
+                "docs/architecture/action-shaping-agent-persona.md",
+                "docs/architecture/reflection-agent-persona.md"
               ],
               "bullets": [
-                "<strong>3-SQLite WAL 저장소 격리:</strong> ① <code>app.db</code>(세션 인증, 안전 <code>epoch</code>, 체크인, PHQ-9, <code>effects</code>, <code>traces</code>), ② <code>goals.db</code>(습관, 일별 미션, 버전별 초안과 확정 계획, 캘린더 이벤트, 단계 완료, 경험, 회고, 보상, 광장과 지구 여정 <code>earth_voyages</code>/<code>earth_opportunities</code>, 상태 확인과 임상 검토 <code>readiness_acks</code>/<code>support_reviews</code>, <code>role_cache</code>), ③ <code>goal-checkpoints.db</code>(LangGraph 체크포인트)로 분리합니다.",
-                "<strong>Vector Store / 비정형 RAG 배제와 정밀 기억 조회:</strong> 임상 문맥 오염을 막기 위해 유사도 벡터 검색 대신, 정적 임상 지식(BATD-R 원리)은 버전 관리되는 마크다운 페르소나 파일의 <code>&lt;!-- system-prompt --&gt;</code> 블록으로 정밀 주입하고, 개인 장기 기억은 SQLite 정규화 조인(<code>habit_history()</code>: 최근 14일 실천, 전후 기분 변화, 회고)으로 정확히 조회합니다. <code>DELETE /api/session</code> 호출 시 3개 DB와 캐시가 일괄 파기됩니다."
+                "<strong>3-SQLite WAL 저장소 격리:</strong> ① <code>app.db</code>(세션 인증, 지원 상태와 <code>epoch</code>, 선택적 기분 체크인, <code>effects</code>), ② <code>goals.db</code>(습관, 초안과 확정 계획, 캘린더, 완료, 경험, 회고, 보상, 광장과 지구 여정, <code>support_reviews</code>, <code>role_cache</code>), ③ <code>goal-checkpoints.db</code>(LangGraph 체크포인트)로 분리합니다.",
+                "<strong>정밀 페르소나 주입 &amp; 정규화 에피소드 조회:</strong> 비정형 벡터 RAG 대신 버전 관리되는 2개 임상 페르소나 마크다운의 <code>&lt;!-- system-prompt --&gt;</code> 블록을 빌드 시 포함(<code>hatch_build.py</code>)하고 최근 14일 실천 이력을 SQLite 정규화 쿼리로 조회합니다."
               ]
             },
             {
@@ -727,13 +625,13 @@
               "client": false,
               "name": "Safety, Ops &<br/>Eval Layer",
               "files": [
-                "server/app/safety.py",
-                "scripts/record_support_review.py",
-                "server/tests/*, mobile/tests/*"
+                "domains/support/safety.py, recovery.py",
+                "tests/test_architecture.py",
+                "server/tests/*, web/src/**/*.test.ts"
               ],
               "bullets": [
-                "<strong>절 단위 위기 감지, 사전 상태 확인 &amp; 임상 복귀 게이트:</strong> <code>safety.py</code>는 문장 부호 및 역접 접속사 단위로 절을 분리해 자해 및 자살 신호, PHQ-9 9번 문항 양성, 명시적 도움 요청(<code>HELP</code>, <code>support</code>, <code>urgent_help</code>)을 즉시 포착합니다. 감지 시 <code>support_hold=1</code>, <code>epoch+1</code>로 전환하고 이전 스레드를 만료(<code>WORKFLOW_EXPIRED</code>)시키며, 임상 위험(<code>CLINICAL_SUPPORT</code>) 사유 보류는 외부 임상 검토 기록(<code>record_support_review.py</code>)이 있어야만 복귀(<code>FOLLOW_UP_REQUIRED</code>)한 뒤 안전을 재확인합니다.",
-                "<strong>프라이버시 보존 로컬 트레이싱 &amp; 다단계 자동 검증(CI):</strong> 민감 대화를 외부 트레이싱 SaaS로 내보내지 않고 <code>app.db</code>의 <code>traces</code>, <code>request_journal</code>, <code>record_edits</code>로 로컬 감사 추적을 제공합니다. 백엔드 <code>pytest</code> 9개 스위트(<code>test_unified_workflow.py</code> 포함), OpenAPI 스키마 일치 검사, Graph API 노드, 엣지 및 오버랩 검증(<code>render-check.json</code>), 프론트엔드 GitHub Actions + Playwright E2E(<code>journey.spec.ts</code>)로 상시 검증합니다."
+                "<strong>명시적 도움 요청 우선 &amp; 선택적 위기 표현 가드:</strong> 기본 설정(<code>BA_CARE_CHECKS=false</code>)에서는 설문 없이 명시적 도움 요청(<code>kind=\"help\"</code>)만 즉시 지원 보류(<code>HELD</code>)로 전환하며, <code>BA_CARE_CHECKS=true</code> 환경에서는 절 단위 위기 표현 감지 시 외부 검토 기록(<code>record_support_review.py</code>)을 통한 복귀 게이트까지 활성화됩니다.",
+                "<strong>아키텍처 규칙 &amp; 전 구간 CI 자동 검증:</strong> <code>test_architecture.py</code>가 도메인 간 import 및 SQL 경계를 강제하며, 백엔드 <code>pytest</code> 11개 파일(148건), 웹 <code>Vitest</code> 6개 파일(115건, OpenAPI 계약 및 3D 배치 감사 포함), Graph API 토폴로지 일치 검사, 모바일 Playwright E2E가 GitHub Actions에서 상시 검증됩니다."
               ]
             }
           ]
@@ -752,7 +650,7 @@
         "num": "05",
         "category": "UI/UX Design",
         "title": "UI/UX — 게임형 웹 경험과 화면 설계",
-        "lead": "통합 브랜치(<code>integration/pr-9-12</code>)의 웹 클라이언트(<code>web/</code>)를 기준으로 첫 방문, 반복 실천, 3D 세계, 지원 화면의 설계와 구현을 정리한 명세입니다. 모바일 UI는 4장의 Frontend Layer 01에서 다룹니다."
+        "lead": "최신 <code>main</code> 브랜치의 게임형 3D 웹 클라이언트(<code>web/</code>)를 기준으로 설문 없는 첫 방문, 단일 계기 확정, 미실천 대화형 회고, 13개 시대 3D 세계와 동료 NPC, 지원 우선 화면의 설계와 구현을 정리한 명세입니다."
       },
       "blocks": [
         {
@@ -763,7 +661,7 @@
         },
         {
           "type": "p",
-          "text": "웹은 첫 방문 단계를 자체 계산하지 않고 서버의 <code>onboarding_step</code>(<code>basics</code>, <code>area</code>, <code>value</code>, <code>readiness</code>, <code>first_plan</code>, <code>done</code>)에 맞춰 화면을 표시합니다. <strong>첫 계획이 승인되기 전에는 모든 게임 경로를 <code>/start</code>로 보내며</strong>, 새로고침 후에는 저장된 단계나 승인 대기 중인 초안에서 재개합니다."
+          "text": "웹은 첫 방문 단계를 자체 계산하지 않고 서버의 <code>onboarding_step</code>(<code>basics</code>, <code>area</code>, <code>value</code>, <code>first_plan</code>, <code>done</code>)에 맞춰 화면을 표시합니다. <strong>PHQ-9 설문이나 사전 반복 일상 질문 없이</strong> 호칭(선택)에서 곧바로 영역과 가치 선택으로 이어지며, 첫 계획이 확정되기 전에는 모든 경로를 <code>/start</code>로 안내합니다."
         },
         {
           "type": "figure",
@@ -771,7 +669,7 @@
           "caption": "First Visit → Daily Practice, Support First",
           "height_class": "svg-h-habit",
           "max_height_mm": 66,
-          "mermaid": "flowchart TB\n    subgraph J1[\"01 / FIRST VISIT (/start)\"]\n        direction LR\n        A[\"기본 정보 (선택)\"] --> B[\"영역 선택\"] --> C[\"가치 문장\"] --> D[\"편한 방식 (선택)\"] --> E[\"상태와 안전 확인\"] --> F[\"첫 목표\"] --> G[\"계획 승인\"]\n    end\n    subgraph J2[\"02 / DAILY PRACTICE (/, /today)\"]\n        direction LR\n        H[\"세계 홈\"] --> I[\"오늘의 실천\"] --> J[\"서버에 완료 저장\"] --> K[\"세계 변화\"] --> L[\"회고와 다음 선택\"]\n    end\n    subgraph J3[\"03 / SUPPORT FIRST (/support)\"]\n        direction LR\n        M[\"위험 신호 또는 쉬기 확인\"] --> N[\"지원 모드와 109 카드\"] --> O[\"복귀 요청과 서버 확인\"]\n    end\n    J1 -->|\"첫 계획 승인\"| J2\n    J2 -.->|\"모든 단계에서 지원 우선\"| J3\n    classDef default fill:#FFFFFF,stroke:#1A1A1A,color:#0D0D0D,stroke-width:1.3px;"
+          "mermaid": "flowchart TB\n    subgraph J1[\"01 / LOW-FRICTION FIRST VISIT (/start)\"]\n        direction LR\n        A[\"호칭 (선택)\"] --> B[\"5대 영역 선택\"] --> C[\"가치 문장\"] --> D[\"편한 방식 (선택)\"] --> E[\"내 모습 꾸미기\"] --> F[\"첫 행동 + 계기(cue) 단일 확정\"]\n    end\n    subgraph J2[\"02 / DAILY PRACTICE & CONVERSATIONAL REVIEW (/, /today, /people)\"]\n        direction LR\n        H[\"13개 시대 3D 세계 & 동료 NPC\"] --> I[\"오늘의 실천\"] --> J[\"완료 또는 미실천 3턴 장벽 대화\"] --> K[\"반복 / 더 작게 / 변경 / 쉬기\"]\n    end\n    subgraph J3[\"03 / SUPPORT FIRST (/support)\"]\n        direction LR\n        M[\"도움 요청 또는 제안 쉬기\"] --> N[\"지원 모드와 109 고정 카드\"] --> O[\"복귀 요청과 서버 확인\"]\n    end\n    J1 -->|\"단일 클릭 계획 확정\"| J2\n    J2 -.->|\"언제든 지원 우선 전환\"| J3\n    classDef default fill:#FFFFFF,stroke:#1A1A1A,color:#0D0D0D,stroke-width:1.3px;"
         },
         {
           "type": "table",
@@ -792,34 +690,29 @@
           ],
           "rows": [
             [
-              "첫 방문<br/><code>/start</code>",
-              "호칭과 생활 리듬, 5대 영역, 가치 문장, 실행 선호, 저장 전 요약",
-              "기본 정보는 모두 비워도 다음 단계로 이동합니다. 가치 단계에서는 영역만 저장하고 <strong>나중에 이어하기</strong>를 선택할 수 있으며, 영역을 바꾸면 이전 영역의 가치, 선호, 행동 후보를 비웁니다."
+              "첫 방문 &amp; 진화 튜토리얼<br/><code>/start</code>",
+              "조력자 대사와 생물 진화 연출(<code>protist → amphibian → reptile → mammal → human → stone</code>), 호칭, 5대 영역, 가치, 실행 선호, 캐릭터 꾸미기",
+              "당연한 반복 일상을 미리 묻지 않고 호칭도 비운 채 건너뛸 수 있습니다. 가치 단계에서 영역만 저장하고 <strong>나중에 이어하기</strong>가 가능하며, 첫 사람이 되면 내 모습을 꾸민 뒤 석기 마을에서 첫 행동을 정합니다."
             ],
             [
-              "세계 홈<br/><code>/</code>",
-              "시대와 진행도, 전체 화면 3D 세계, 현재 단계 카드, 하단 탭",
-              "지금 할 일 하나를 카드로 안내하며, <strong>승인 전에는 보상을 약속하지 않습니다.</strong>"
+              "세계 홈 &amp; 마을 사람들<br/><code>/</code>, <code>/people</code>",
+              "시대 배지와 진행도, 전체 화면 3D 세계, 내 캐릭터와 에이전트가 만든 미션 동료 NPC 카드, 하단 탭",
+              "진행 중인 미션에 어울리는 역할과 오늘의 응원 한마디를 가진 마을 동료가 합류하며, 언제든 얼굴과 복장, 소품을 다시 꾸밀 수 있습니다."
             ],
             [
-              "오늘<br/><code>/today</code>",
-              "행동 추천과 직접 입력, 계획 승인, 완료, 회고",
-              "추천과 직접 입력 중 선택한 방식의 내용만 전송합니다. 회고에서는 <strong>그대로 다시 하기, 더 작게 하기, 다른 행동 고르기, 오늘은 여기까지</strong>를 제공합니다."
+              "오늘의 실천 &amp; 대화형 회고<br/><code>/today</code>",
+              "기운 선택, 행동 추천/직접 입력, 계기(<code>cue</code> + 직접 쓰기) 단일 확정, 완료 및 미실천 장벽 대화",
+              "첫 행동 카드(<code>ProposalStage</code>)에서 행동과 <strong>언제 해볼까요?</strong>를 함께 골라 한 번에 확정합니다. 못 한 날에는 별도 채팅창이 아닌 오늘 시트 안에서 에이전트가 이유를 듣고 맞춤 조정을 추천합니다."
             ],
             [
               "성장과 기록<br/><code>/growth</code><br/><code>/records</code>",
-              "실천 횟수와 실천일, 세계의 변화, 다음 시대 선택, 완료 기록",
-              "완료가 서버에 저장된 뒤에만 세계를 바꾸고, 다음 시대로 이동할지는 사용자가 결정합니다. 쉬어도 세계는 퇴행하지 않습니다."
+              "실천 횟수와 여정일, 시대 건축물 변화, 우주선 발사 및 다음 시대 출발, 완료 기록",
+              "완료가 서버에 저장된 뒤에만 세계가 발전하며, 목표 횟수(<code>2n+1</code>)를 채운 뒤 다음 시대로 떠날지는 사용자가 직접 결정합니다. 쉬어도 세계는 절대 퇴행하지 않습니다."
             ],
             [
-              "내 정보<br/><code>/profile</code>",
-              "기본 정보, 영역, 가치, 선호 수정",
-              "첫 방문과 동일한 <code>ProfileFlow</code>를 재사용하며, 수정한 내용은 다음 제안부터 반영합니다."
-            ],
-            [
-              "지원<br/><code>/support</code>",
-              "109, 112, 119 연락처, 활동 제안 쉬기, 복귀 요청",
-              "도움 버튼은 연락처 화면만 열고, 활동 제안 쉬기는 별도로 확인합니다. 화면을 닫아도 지원 모드는 유지됩니다."
+              "내 정보 &amp; 지원<br/><code>/profile</code><br/><code>/support</code>",
+              "호칭, 영역, 가치, 선호 수정 및 하단 109 안내; 109/112/119 긴급 연락처와 활동 제안 쉬기",
+              "수정한 프로필은 다음 제안부터 반영됩니다. 활동 제안 쉬기(지원 모드) 중에는 제안과 완료를 멈추고 세계 화면에 109 카드를 고정합니다."
             ]
           ]
         }
@@ -831,12 +724,12 @@
         {
           "type": "h3",
           "top": true,
-          "title": "5.2 3D 세계 — 실천에 따라 완성되는 시대",
+          "title": "5.2 3D 세계 — 석기 시대부터 세상의 끝까지 이어지는 13개 시대",
           "sub_tag": "Progress-Linked World"
         },
         {
           "type": "p",
-          "text": "세계 번호가 시대를 결정하고, 서버가 확정한 완료 횟수가 세계의 변화를 결정합니다. 신규 세계의 완료 목표는 <code>2n+1</code>회입니다. 통합 브랜치는 <strong>석기, 농경, 중세, 현대</strong>의 4개 시대를 제공하며, 준비된 시대를 모두 지나면 마지막 시대를 계속 표시합니다."
+          "text": "세계 번호가 시대를 결정하고 서버가 확정한 고유 실천 횟수가 시대 내 건축물과 풍경 변화를 결정합니다(목표 횟수 <code>2n+1</code>회). 최신 <code>main</code>은 <strong>석기부터 세상의 끝까지 총 13개 시대</strong>와 건설 연출, 우주 시대 이후의 우주선 발사 연출을 제공합니다."
         },
         {
           "type": "table",
@@ -861,34 +754,28 @@
           ],
           "rows": [
             [
-              "석기 시대",
-              "3회",
-              "모닥불, 움집 마을, 사냥과 고기잡이 터",
-              "PR #12"
+              "1–3. 석기 / 농경 / 중세",
+              "3회 / 5회 / 7회",
+              "모닥불과 움집 마을 → 채소밭, 우물, 풍차와 곳간 → 장터, 대장간, 성벽과 마을 축제",
+              "구현 완료"
             ],
             [
-              "농경 시대",
-              "5회",
-              "첫 채소밭, 마을 우물, 황금빛 밀밭, 가축우리, 풍차와 곳간",
-              "PR #12"
+              "4–6. 현대 / 정보 / 원자력",
+              "9회 / 11회 / 13회",
+              "골목 카페와 노면전차 → 데이터 타워와 연결망 → 청정 에너지 돔과 연구 단지",
+              "구현 완료"
             ],
             [
-              "중세 시대",
-              "7회",
-              "장이 서는 날, 대장간, 광장 분수, 여행자의 여관, 성문과 성벽, 높은 망루, 마을 축제",
-              "PR #12 이후 추가"
+              "7–9. 우주 / 궤도 / 태양계",
+              "15회 / 17회 / 19회",
+              "발사대와 첫 로켓 발사 연출 → 궤도 정거장 → 행성 간 항해 전함과 탐사 기지",
+              "구현 완료"
             ],
             [
-              "현대",
-              "9회<br/>(PR #12에서는 7회)",
-              "골목 카페, 노면전차, 동네 연구소, 도시의 불빛 등 11개 변화",
-              "PR #12"
-            ],
-            [
-              "산업, 우주",
-              "미정",
-              "시대 아이콘만 구현되었으며 3D 장면은 없음",
-              "미구현"
+              "10–13. 은하 / 별 / 경계 / 세상의 끝",
+              "21회 ~ 27회",
+              "성간 항해선과 성운 관측소 → 우주의 경계 너머 고요한 세상의 끝 정박지 도달",
+              "구현 완료"
             ]
           ]
         },
@@ -995,24 +882,24 @@
           "columns": 3,
           "cards": [
             {
-              "idx": "Screening / Official Form",
-              "title": "PHQ-9 원문 표시",
+              "idx": "Low Friction / No Screening Gate",
+              "title": "설문 없는 진입과 상시 지원",
               "paragraphs": [
-                "건강검진 실시기준 별지 제14호서식(2025. 1. 1. 개정)의 9개 문항과 4개 응답을 원문 그대로 표시합니다. 현재 안전은 별도로 확인하고, 9번 문항이 양성이면 지원 화면을 먼저 엽니다."
+                "첫 방문에서 이탈을 부르던 PHQ-9 설문 게이트를 제거해 행동 시작 문턱을 낮추고, 대신 내 정보 하단 109 안내와 활동 제안 쉬기(<code>/support</code>)로 언제든 부담 없이 멈출 수 있게 했습니다."
               ]
             },
             {
-              "idx": "Privacy / Minimal Input",
-              "title": "최소한의 개인정보",
+              "idx": "Privacy / Context-Fit Input",
+              "title": "최소 수집과 맥락 시점 선택",
               "paragraphs": [
-                "웹 첫 방문에서는 나이와 성별을 받지 않습니다. 최근 경험은 위험 표현 확인에만 사용하고 저장하지 않으며, 경험을 적은 경우에는 사용자가 기억하도록 확인한 선호만 저장합니다."
+                "나이와 성별, 사전 반복 일상을 묻지 않고 실천 계기(<code>cue</code>)는 행동 확정 카드에서 한 번만 고릅니다. 최근 경험 원문은 DB나 브라우저 저장소에 저장하지 않습니다."
               ]
             },
             {
-              "idx": "Access / Alternative Use",
-              "title": "접근성과 대체 이용",
+              "idx": "Access / Resilient Fallback",
+              "title": "접근성과 3D 대체 이용",
               "paragraphs": [
-                "도움 버튼은 첫 방문부터 화면 오른쪽 위에 둡니다. 키보드 조작, 레이블, 포커스 표시와 움직임 줄이기 설정을 지원합니다. 3D를 열 수 없으면 세계를 글로 설명하며, 실천과 기록은 계속 사용할 수 있습니다."
+                "키보드 포커스 이동, 레이블, 움직임 줄이기(<code>reduced-motion</code>)를 지원합니다. WebGL을 열 수 없는 환경에서는 시대 풍경을 글로 안내하며 실천과 회고 기능은 동일하게 동작합니다."
               ]
             }
           ]
@@ -1025,7 +912,7 @@
         },
         {
           "type": "p",
-          "text": "2026년 11월 30일 기준 PR #11과 #12는 통합 브랜치에 병합되었으며 <code>main</code>에는 반영 전입니다. 중세 시대는 PR #12 이후에 추가되어 PR #12(<code>f62251a</code>)의 검증 결과와 구분합니다."
+          "text": "2026년 12월 기준 통합 브랜치, 미실천 대화형 장벽 회고, 순수 3노드 BA 워크플로우 개편 및 PHQ-9 제거가 모두 <code>main</code> 브랜치에 병합되었으며 GitHub Actions 전 구간 CI를 통과했습니다."
         },
         {
           "type": "table",
@@ -1046,35 +933,25 @@
           ],
           "rows": [
             [
-              "PR #12 CI",
-              "서버와 모바일 검사를 통과했습니다. 모바일은 단위 테스트 12개와 E2E 테스트 20개를 통과했고, GUI 테스트는 24개를 통과하고 4개를 건너뛰었습니다.",
-              "<code>web/</code> 검사는 CI에 포함되지 않았습니다."
+              "GitHub Actions CI (<code>main</code>)",
+              "백엔드(<code>ruff</code>, <code>pytest</code> 148건, OpenAPI 및 Graph API 토폴로지 일치)와 프론트엔드(<code>schema.d.ts</code> 동기화, <code>lint</code>, <code>typecheck</code>, <code>format</code>, 단위/GUI/Playwright E2E, 웹 번들 내보내기) 전체 통과.",
+              "실제 모바일 단말(iOS/Android) 네이티브 캘린더 권한 실기기 검증"
             ],
             [
-              "웹 테스트와 빌드",
-              "로컬에서 PR #12는 Vitest 75개, 중세 시대를 추가한 코드는 79개를 통과했습니다. 두 코드 모두 프로덕션 빌드에 성공했습니다.",
-              "중세 시대를 포함한 전체 플레이 흐름은 확인하지 않았습니다."
+              "웹 테스트 및 3D 레이아웃 감사",
+              "<code>Vitest</code> 6개 스위트 115건 통과: OpenAPI ↔ Zod 스키마 계약 검증(45건), 튜토리얼 및 13개 시대 3D 오브젝트 충돌/동선/화면 이탈 자동 감사(42건), 프로필/상태 변환 검증 포함.",
+              "다양한 저사양 모바일 브라우저에서의 WebGL 프레임 측정"
             ],
             [
-              "브라우저 확인",
-              "중세 시대를 추가하기 전, 첫 방문, 완료, 시대 이동, 지원 모드에서 53개 항목을 확인했습니다. 첫 방문 화면은 4가지 크기에서 총 24회 확인했습니다.",
-              "일회성 스크립트로 실행했으며 저장소에 자동 검사로 포함되지 않았습니다."
-            ],
-            [
-              "사용 환경",
-              "로컬 Chrome과 데모 추천으로 확인했습니다.",
-              "실제 휴대폰, Safari, 실제 AI 모델과 사용자 평가가 남아 있습니다."
-            ],
-            [
-              "기능 범위",
-              "생활 속 계기에 맞춰 한 번에 하나의 행동을 실천하는 흐름을 제공합니다.",
-              "산업과 우주 시대, 웹의 시각 지정과 여러 단계로 나누기가 남아 있습니다."
+              "에이전트 실행 모드",
+              "API 키 없이 전체 승인, 복원, 대화형 장벽 회고, 동료 생성을 재현하는 <code>DemoRoles</code>와 실제 LLM(<code>BA_HABIT_MODEL</code>) 연동 인터페이스를 모두 검증했습니다.",
+              "실제 사용자 코호트 대상 장기 실천 유지율 및 장벽 대화 정성 평가"
             ]
           ]
         },
         {
           "type": "callout",
-          "text": "<strong>공개 전 검토:</strong> 실제 사용자에게 공개하기 전에 PHQ-9 사용 방식과 위험 신호 대응을 임상 전문가가 검토해야 합니다."
+          "text": "<strong>운영 유의사항:</strong> 본 시스템은 자가 가이드형 일상 행동활성화 도구이므로, 임상 고위험군 대상 배포 시에는 <code>BA_CARE_CHECKS=true</code> 활성화 및 외부 전문가 후속 검토(<code>record_support_review.py</code>) 운영 절차를 함께 수립해야 합니다."
         }
       ]
     }

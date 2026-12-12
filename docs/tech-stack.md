@@ -1,54 +1,46 @@
-# 행동활성화 기반 목표·일정 관리 앱 기술 스택
+# 행동활성화 기반 목표 및 습관 에이전틱 앱 기술 스택 (`Activator`)
 
-사용자는 중요한 가치를 고르고, 그 가치를 실천할 행동 하나를 오늘 일정에 넣는다. 앱에서 승인과 완료를 입력하면 서버가 기록과 보상을 확정한다. **무엇을 할지**는 Habit Agent가 제안하고, **언제 할지**는 Schedule Agent가 제안한다.
+사용자는 중요한 삶의 영역과 가치를 고르고, 그 가치를 실천할 작은 행동 하나를 일상 계기(`cue`) 또는 오늘 일정에 연결한다. 승인과 완료를 입력하면 서버가 기록과 시대 성장 보상을 확정한다. **무엇을 얼마나 작게 시작할지**는 **Action Shaping Agent**가 구체화하고, **언제 시간이 비는지**는 결정론적 Python `allocate()`가 검증하며, **실천을 가로막은 장벽 탐색과 회고**는 **Barrier & Reflection Agent**가 담당한다.
 
 ## 1. 계층별 기술 선택
 
 | 계층 | 선택 기술 | 담당 기능과 선정 이유 | 적용 상태 |
 | --- | --- | --- | --- |
-| 앱 | TypeScript 6, React Native 0.88, Expo SDK 58, Expo Router | 프로필, 목표, 퀘스트, 승인, 회고 화면을 iOS·Android·웹에서 공유한다. 입력 형식은 서버의 OpenAPI에서 생성한다. | 사용 중 |
-| 앱 저장 | 네이티브 Expo SQLite·SQLCipher·SecureStore, 웹 IndexedDB | 앱을 닫거나 연결이 끊겨도 입력 당시의 단계와 전송 상태를 복원한다. 네이티브 암호화 키는 OS 보안 저장소에 둔다. | 사용 중 |
-| API·데이터 검증 | Python 3.12, FastAPI, Pydantic 2, Uvicorn | 프로필·목표·시간·승인 요청을 같은 규격으로 검사한다. 앱의 TypeScript 타입은 `openapi-typescript`로 생성한다. | 사용 중 |
-| 에이전트 | LangGraph 1.2.20, LangChain Core, SQLite 체크포인터 | 9개 노드가 습관 선택부터 회고까지 연결한다. 두 역할은 읽기 도구로 자료를 조회하고, 사용자 결정은 중단·재개로 받는다. 모델 없이 시연하는 모드와 선택형 Anthropic 연동을 제공한다. | 사용 중 |
-| 일정·우선순위 | Python 배치 함수, 일정 등록 API, SQLite | 선행 과업, 가용 시간, 마감과 일정 충돌을 코드로 확인한다. 같은 조건에 같은 정렬 규칙을 적용할 수 있다. | 사용 중 |
-| 기기 캘린더 | Expo Calendar | 사용자가 허용한 캘린더의 점유 시간대를 기존 일정 API에 전달한다. 웹은 .ics 파일을 읽고 권한을 거부하면 직접 입력한다. | 앱 연결 구현 · iOS/Android 기기 검증 예정 |
-| 보상·성장 | Python 점수 계산, `secrets.choice`, SQLite 트랜잭션 | 단계 점수와 마지막 완료 보너스를 계산하고 수집품을 추첨한다. 완료와 지급 결과를 함께 저장해 재전송에도 같은 결과를 사용한다. | 포인트·수집품 구현 |
-| 게임 화면 | `react-native-svg`, React Native Animated | 기존 SVG·모션 컴포넌트로 우주선 모습과 행성을 표시할 수 있다. 서버가 확정한 누적 점수로 장면을 선택한다. | 표현 기술 사용 중 · 우주 테마 적용 예정 |
-| 개발·검증 | Node.js 24·npm, uv, pytest·HTTPX, Playwright | 서버의 정렬·승인·보상 규칙과 앱의 승인·완료·재접속을 각각 검사한다. | 사용 중 |
+| 웹 클라이언트 (`web/`) | TypeScript 6, TanStack Start, React 19, Tailwind CSS 4, Three.js / React Three Fiber | PHQ-9 없이 가벼운 가치 온보딩, 단일 확정 제안 카드, 최대 3턴 대화형 미실천 회고, 석기부터 세상의 끝까지 13개 시대 3D 월드와 미션 동료 NPC를 제공한다. `contract.test.ts`로 OpenAPI와 Zod 스키마를 상시 대조한다. | 사용 중 |
+| 모바일 클라이언트 (`mobile/`) | TypeScript 6, React Native 0.88, Expo SDK 58, Expo Router | 프로필, 목표, 승인, 회고, 3D 광장 및 원시 지구 화면을 iOS, Android, 웹에서 공유하며 `openapi-typescript`로 `schema.d.ts`를 생성한다. | 사용 중 |
+| 클라이언트 영속 큐 | 웹 메모리 상태 및 재전송 `requestId`, 모바일 SQLCipher / IndexedDB | 응답 유실이나 오프라인 재접속 시에도 동일 `request_id`로 멱등 재전송하고, 민감 자유 입력을 브라우저 영구 저장소에 남기지 않는다. | 사용 중 |
+| API 및 데이터 검증 (`server/`) | Python 3.12, FastAPI (`Activator API`), Pydantic 2, Uvicorn | 도메인별(`session`, `planning`, `practice`, `workflow`, `world`, `support`, `companion`, `workspace`) 계층 분리와 엄격한 입출력 스키마 검증을 수행한다. | 사용 중 |
+| 에이전트 오케스트레이션 | LangGraph 1.2.20, LangChain Core, `AsyncSqliteSaver` | 순수 **3코어 노드(`ActionShapingNode`, `ProposalConfirmNode`, `ReflectionNode`) / 8엣지**와 2대 임상 에이전트 서브그래프로 구성된다. 사용자 결정은 `interrupt()`와 `Command(resume=...)`로 복원한다. | 사용 중 |
+| 일정 및 최소 행동 검증 | Python `allocate()`, MVA 규칙 검증기, SQLite | 별도 일정 LLM 없이 선행 과업 위상 정렬, 비충돌 슬롯 배정, 최소 시작 행동(`is_mva`: 5분 이하, 마찰도 2 이하) 검증을 결정론적 코드로 처리한다. | 사용 중 |
+| 보상 및 시대 진화 | `earth.py`, `plaza.py`, `secrets.choice`, SQLite 트랜잭션 | 고유 실천 횟수(`2n+1`회)에 따라 3D 시대가 발전하며 쉬어가도 절대 퇴행하지 않는 비처벌적 성장을 보장한다. | 사용 중 |
+| 개발 및 자동 검증 (CI) | Node.js 24, uv, Ruff, pytest(148건), Vitest(115건), Playwright E2E | 백엔드 아키텍처 의존성 규칙, OpenAPI 및 Graph API 다이어그램 일치 여부, 웹 및 모바일 E2E 시나리오를 GitHub Actions에서 상시 검증한다. | 사용 중 |
 
-시연 서버는 단일 프로세스에서 SQLite를 사용한다. `app.db`는 세션과 지원 상태, `goals.db`는 목표 계획·습관·완료·보상, `goal-checkpoints.db`는 그래프의 재개 지점을 맡는다. [SQLite 적용 기준](https://www.sqlite.org/whentouse.html) · [LangGraph](https://docs.langchain.com/oss/python/langgraph/overview) · [Expo Calendar](https://docs.expo.dev/versions/v58.0.0/sdk/calendar/)
+시연 및 로컬 서버는 단일 프로세스에서 3중 SQLite(`app.db`: 세션과 지원 상태, `goals.db`: 습관과 계획, 완료, 회고, 세계 상태, `goal-checkpoints.db`: LangGraph 재개 지점)를 사용한다.
 
-## 2. 프로필과 목표
+## 2. 프로필과 행동 구체화 입력
 
-| 입력 | 제품에서 사용할 내용 | 현재 코드와 다음 변경 |
+| 입력 요소 | 제품에서 사용하는 내용 | 현재 구현 방식 |
 | --- | --- | --- |
-| 카테고리 | 건강, 배움, 관계, 휴식 등 사용자가 챙기고 싶은 생활 영역 | 현재는 가치를 문자열 목록으로 받는다. 영역별 탐색을 위해 카테고리 ID와 직접 입력한 가치를 구분하는 방안을 제안한다. |
-| 가치·성향(Ego) | “관계를 챙기고 싶다”, “짧게 시작하는 편이 좋다” | `GoalProfile.values`와 `preferences`가 사용자의 자기보고를 담는다. 후보가 여러 개면 사용자의 선택을 받는다. |
-| 생활 패턴(Routine) | 점심 뒤 시간을 쓰는 습관, 반복 수업·식사 등 | `routines`는 평소 패턴을 기록한다. 실제 일정 배치에는 사용자가 허용한 시간대와 등록된 일정을 사용한다. |
-| 월·주·일 목표 | 배움을 이어가기 → 이번 주 논문 한 편 읽기 → 오늘 초록 읽기 | `Goal.period`와 `parent_id`로 기간과 상위 목표를 연결한다. 첫날에는 목표 하나로 시작할 수 있다. |
+| 호칭 (선택) | 사용자에게 부를 이름 또는 별명 (최대 12자) | 비워 두고 건너뛰어도 곧바로 영역 선택으로 넘어간다. |
+| 삶의 영역과 가치 | 5대 삶의 영역(`RELATIONSHIPS`, `EDUCATION_CAREER`, `RECREATION`, `MIND_BODY_SPIRIT`, `DAILY_RESPONSIBILITIES`)과 가치 문장 | BATD-R 원리에 따라 영역별 예시 선택 또는 직접 수정을 지원하며, 행동을 먼저 적은 경우 첫 행동 후보(`action_candidate`)로 보존한다. |
+| 실행 선호 | 영역별 시작하기 편한 방식 (예: 짧은 글로 전하기, 눈에 보이는 한 곳부터) | `Action Shaping Agent`가 같은 가치에서도 사용자의 선호 방식에 맞는 첫 행동을 제안한다. |
+| 실천 계기(`cue`) | `아침에 일어나서`, `점심을 먹고 나서`, `집에 돌아와서`, `잠들기 전`, `편한 때`, 또는 `직접 쓰기` | 온보딩에서 미리 묻지 않고, 실제로 행동이 제안되는 `ProposalStage`의 `"언제 해볼까요?"`에서 행동을 보며 한 번만 선택해 즉시 확정한다. |
 
-[프로필·목표 모델](../server/app/domains/workflow/schemas.py) · [앱 입력 화면](../mobile/src/components/GoalWorkspace.tsx)
+[워크플로우 요청 스키마](../server/app/domains/workflow/schemas.py) / [웹 제안 및 회고 화면](../web/src/features/quest/plan-stages.tsx)
 
-## 3. 일정 참조와 퀘스트 제안
+## 3. 제안, 단일 확정, 대화형 장벽 회고 흐름
 
-| 사용자 상황 | 제안과 승인 흐름 | 구현 범위 |
+| 사용자 상황 | 제안과 승인 흐름 | 처리 노드 및 에이전트 |
 | --- | --- | --- |
-| 예정된 과업이 여러 개 | 선행 조건을 만족한 과업 중 `general`은 중요도 → 마감, `rush`는 마감 → 중요도 순으로 정한다. 과업을 단계로 나누고 빈 시간에 배치한 뒤 승인을 받는다. | 다단계 `PLAN` 경로에서 실행한다. 현재 앱의 기본 미션은 습관 또는 명시적으로 선택한 첫 과업 하나를 다룬다. |
-| 오늘 정해진 과업이 없음 | 첫 방문에는 가치·목표로 토픽을 제안해 사용자가 고른다. 다음 방문에는 저장한 습관에서 오늘 할 행동 하나를 꺼낸다. | 앱의 기본 `HABIT` 경로다. 기운이 적은 날에는 5분 이내로 줄이고, 사용자가 시간 변경·행동 축소·휴식을 선택할 수 있다. |
-| 캘린더에 새 일정이 생김 | 사용자가 허용한 시간대에서 이미 점유된 구간을 뺀다. 승인 전 일정이 바뀌면 새 시간을 제안해 다시 확인받는다. | 직접 입력과 `POST /api/goals/calendar`가 동작한다. 휴대폰 캘린더에서 일정 변경·삭제를 가져오는 동기화는 후속 작업이다. |
+| 첫 행동 또는 새 습관 설정 | 기운(`regular` / `low`, 저에너지 시 5분 이하 상한)에 맞춰 첫 행동과 계기(`cue`)를 한 카드에서 편집하고 `[이 계획으로 정하기]` 한 번으로 즉시 확정한다. | `ActionShapingNode` (`Action Shaping Agent`) → `ProposalConfirmNode` (`preconfirmed` 원자적 커밋) |
+| 다단계 과업 계획 및 세분화 | 예정된 과업(`PLAN`)이나 세분화 요청(`detail`, `shrink_step`, `minimum`)을 최소 시작 행동(`is_mva`)이 포함된 단계로 나누고 비충돌 시간대에 배치한다. | `ActionShapingNode` (`ActionShapingLLM → AllocateAndValidateMVA`) → `ProposalConfirmNode` |
+| 실천 완료 또는 미실천 날의 회고 | 완료 후에는 그대로 반복, 축소, 다른 행동, 휴식을 고른다. 못 한 날(`outcome="missed"`)에는 최대 3턴 대화로 무엇이 걸렸는지 듣고 맞춤 조정을 추천하며, 축소 위임(`auto_shrink`) 시에만 `ActionShapingNode`로 핸드오프한다. | `ReflectionNode` (`Barrier & Reflection Agent` + `@tool get_habit_history`) |
 
-**앱에서 이어야 할 기능은 ‘과업으로 계획하기’ 진입점이다.** 과업별 중요도와 마감을 받아 `PLAN` 요청으로 보내고, 오늘의 작은 습관에는 `HABIT`을 사용한다. 현재 입력 화면은 과업 중요도를 3으로 고정하고 마감 시각을 받지 않는다. 두 값을 입력할 수 있어야 같은 목록에서 일반·긴급 모드의 차이가 드러난다.
+[통합 메인 그래프](../server/app/domains/workflow/engine/main_graph.py) / [과업 배치 및 우선순위 코드](../server/app/domains/workflow/engine/allocation.py)
 
-[습관 미션 그래프](../server/app/domains/workflow/engine/main_graph.py) · [과업 배치·우선순위 코드](../server/app/domains/workflow/engine/allocation.py)
+## 4. 단계 보상과 비처벌적 세계 진화
 
-## 4. 단계 보상과 무작위 수집품
-
-**진행할수록 점수가 커지고, 마지막 단계에서 어떤 수집품을 얻을지만 무작위로 결정한다.** 적립 점수와 추첨 결과 모두 서버의 완료 기록에 귀속된다.
-
-| 항목 | 현재 동작 | 앱 반영 방향 |
+| 항목 | 현재 동작 | 화면 반영 |
 | --- | --- | --- |
-| 단계별 포인트 | 과업 1회의 기본 80점을 단계 순번에 비례해 배분하고, 마지막에 20점을 더한다. 3단계 예시는 **13점 → 26점 → 61점**, 합계 100점이다. | 완료 카드에는 이번에 얻은 점수와 과업 누적 점수를 함께 표시한다. |
-| 무작위 요소 | 과업을 모두 마치면 `secrets.choice`로 3종의 수집품 중 하나를 뽑아 저장한다. 같은 완료를 재전송해도 추가 점수나 재추첨이 발생하지 않는다. | 서버가 반환한 수집품 ID에 대응하는 그래픽을 보여준다. |
-| 우주 테마 | 하루 미션은 현재 한 단계여서 완료 시 100점이 반영된다. 다단계 보상 차이는 과업 계획에서 확인할 수 있다. | 누적 경험치로 우주선 외형을 바꾸고, 일정 기준을 넘으면 다음 행성으로 이동하는 방안을 제안한다. 이동 기준과 보상 곡선은 시연에서 결정한다. |
-
-예를 들어 ‘발표 준비’를 자료 찾기·개요 쓰기·소리 내어 연습하기로 나누면 각 완료가 점수로 이어진다. 휴식과 회고는 다음 행동을 고르는 자료로 활용한다. 기분 점수는 보상 계산에 쓰지 않는다. [단계 점수 산정](../server/app/domains/workflow/engine/allocation.py) · [완료·보상 저장](../server/app/domains/practice/service.py) · [Python 추첨 함수](https://docs.python.org/3.12/library/secrets.html#secrets.choice) · [Expo SVG](https://docs.expo.dev/versions/latest/sdk/svg/)
+| 단계별 포인트 및 수집품 | 과업 기본 80점을 단계 순번에 비례 배분하고 최종 완료 시 20점 보너스(합계 100점)와 `secrets.choice` 기반 3종 수집품 중 1종을 멱등 저장한다. | 같은 완료 요청이 재전송되어도 중복 점수나 재추첨이 발생하지 않는다. |
+| 13개 시대 여정 (`earth.py`) | 고유 실천 목표(`2n+1`회: 석기 3회, 농경 5회, 중세 7회, 현대 9회 ... 세상의 끝까지 총 13개 시대)를 달성하면 사용자가 원할 때 다음 시대로 출발한다. | 실천마다 마을 건축물과 미션 동료 NPC가 늘어나며, 쉬는 날에도 세계는 절대 퇴행하지 않는다. |

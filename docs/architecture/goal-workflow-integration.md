@@ -1,73 +1,40 @@
-# 다단계 과업 계획 워크플로우 통합
+# 행동활성화 통합 워크플로우(`Main Workflow`) 설계 및 연동
 
-이 문서의 14개 노드는 다단계 과업 계획과 기존 세션을 위한 경로다. 앱에서 기본으로 여는 9개 노드 습관 미션은 [가치에서 첫 행동으로](value-to-first-action.md), [서버 안내](../../server/README.md), [제품 기술 스택](../tech-stack.md)에서 확인할 수 있다.
-
-앱의 요청을 인증된 세션에 연결하고, LangGraph가 사용자의 선택을 기다렸다 이어갑니다.
-계획의 확정·일정 배치·보상 지급은 코드가 담당합니다.
+웹(`web/`)과 모바일(`mobile/`)의 모든 목표, 습관, 회고 요청은 인증된 세션 위에서 단일 통합 **`Main Workflow`**(순수 3코어 노드 / 8엣지 / 2대 임상 에이전트 서브그래프)로 처리됩니다. 계획의 원자적 확정, 비충돌 시간 배치, 보상 지급, 위기 지원 보류는 결정론적 서버 코드가 담당합니다.
 
 ## 호출 흐름
 
-1. 앱은 목표·가치·성향·루틴·과업·가용 시간을 `/api/goals/start`로 보냅니다.
-2. `GoalService`는 세션과 요청 ID를 확인하고 원래 입력의 지문을 저장합니다.
-3. `GoalWorkflow`는 14개 노드와 조건 분기로 계획·토픽·회고·대화를 처리합니다.
-4. Director와 Analysis의 독립 준비가 끝나면 Act-Planner를 호출합니다.
-5. 토픽 선택·조건 보완·계획 승인·회고 선택은 interrupt로 앱에 전달합니다.
-6. 앱은 thread·interrupt·초안 버전을 유지해 `/api/goals/resume`으로 응답합니다.
-7. 승인 후 일정과 계획을 저장하고 실행을 종료합니다.
-8. 앱의 완료 입력은 특정 단계의 완료·보상으로 기록합니다.
+1. 클라이언트는 가치, 실행 선호, 일상 장면 또는 과업, 에너지 수준을 `/api/goals/start`로 보냅니다.
+2. `GoalRequests` 파이프라인은 세션 소유권, 지원 보류 상태, 요청 ID 지문(멱등성)을 선검증합니다.
+3. `Main Workflow`는 `START`의 결정론적 조건 분기(`route_intent`)로 요청 의도에 따라 즉시 **`ActionShapingNode`**(`shape`) 또는 **`ReflectionNode`**(`reflect`)로 진입합니다(PHQ-9 설문 게이트 없음).
+4. **`ActionShapingNode`**(`ActionShapingLLM → AllocateAndValidateMVA`)는 **Action Shaping Agent**를 통해 가치 기반 단일 행동 또는 다단계 최소 시작 행동(`is_mva`: 5분 이하, 마찰도 2 이하)을 생성하고 Python `allocate()`로 일정 충돌과 MVA 제약을 검증한 뒤 초안 버전을 저장합니다.
+5. **`ProposalConfirmNode`**는 사용자 승인 대기(`interrupt`)와 원자적 DB 커밋을 단일 노드에서 처리합니다. 첫 제안 카드나 회고에서 이미 확인된 선택(`approve` / `confirm=true`)은 중복 승인 카드 없이 즉시 확정합니다.
+6. **`ReflectionNode`**(`ReadHabitContext → BarrierReflectionLLM → ReviewInterrupt`)는 **Barrier & Reflection Agent**와 전용 무인자 클로저 도구 `@tool get_habit_history`로 질문 즉답, 완료 회고, 미실천 날의 최대 3턴 장벽 대화(`reply` 루프)를 수행하고 필요 시 `ActionShapingNode`로 축소 재설계 핸드오프(`replan`)를 전달합니다.
+7. 클라이언트는 `thread_id`, `interrupt_id`, 초안 `draft_id` 및 `version`을 유지해 `/api/goals/resume`으로 응답하며, 단계 완료 입력(`/api/goals/complete`)은 완료 기록 및 시대 성장 보상으로 확정됩니다.
 
-`ConversationNode`와 조건 안내는 Counselor, 회고는 Analysis가 담당합니다.
-관리 LLM은 두지 않으며 부모 그래프와 서버 코드가 실행을 조정합니다.
+## 보존 코드 및 3중 SQLite 저장 경계
 
-## 보존 코드와의 호환
-
-| 기존 기반 | 연결 방식 |
+| 기반 요소 | 연결 방식 |
 |---|---|
-| FastAPI Bearer 세션 | 인증된 session_id만 그래프의 user로 주입 |
-| SessionView | goal_workspace 필드를 추가해 기존 큐·오류 화면 재사용 |
-| SessionEngine | 입력 선저장·동일 ID 재전송 유지, 새 완료 입력의 단계·시각 보존 |
-| AsyncSqliteSaver | 서버 수명주기에 연결해 재시작 후 같은 승인 대기 복원 |
-| effects·ACK | 단계 완료 후 안정된 effect ID로 기존 출력·ACK 경로 연결 |
-| 공통 지원 | 지원 epoch를 읽어 이전 실행을 만료하고 새 입력으로 복귀 |
-| 이전 활동 DB | 데이터를 이동·삭제하지 않고 과거 기록의 읽기·완료 호환 유지 |
+| FastAPI Bearer 세션 | 인증된 `session_id`만 `Runtime[Context]`의 `user`로 주입 |
+| `SessionView` 스냅샷 | `goal_workspace` 필드로 실행 상태, 인터럽트, 계획, 시대 진행도(`earth`) 일괄 반환 |
+| 멱등성 파이프라인 | `AppRequests`(`app.db`)와 `GoalRequests`(`goals.db`)가 동일 요청 재전송에 `replayed: True` 보장 |
+| `AsyncSqliteSaver` | `goal-checkpoints.db`에서 서버 재시작 후에도 동일한 승인/회고 대기 지점 복원 |
+| `effects` 및 ACK | 단계 완료 후 안정된 effect ID로 출력 큐 및 ACK 경로 연결 |
+| 지원 우선 제어 | 명시적 도움 요청(`kind="help"`) 또는 `BA_CARE_CHECKS=true` 환경의 위기 표현 감지 시 지원 epoch를 올려 이전 실행을 만료 |
 
-`app.db`는 인증·지원·공통 출력의 기준이고, `goals.db`는 새 목표·일정의 기준입니다.
-두 저장소를 가로지르는 처리에는 요청 영수증과 안정된 effect ID를 사용합니다.
-완료 이후 응답이 유실되어도 같은 요청을 재전송해 출력 생성까지 복구합니다.
-모델 추론이나 사용자 대기 동안 업무 DB 트랜잭션을 열어두지 않습니다.
+`app.db`는 인증, 지원 상태, 공통 출력의 권위 저장소이고, `goals.db`는 습관, 계획, 완료, 회고, 시대 여정의 업무 저장소이며, `goal-checkpoints.db`는 LangGraph 중단 지점을 보관합니다. 모델 추론이나 사용자 대기(`interrupt`) 동안에는 업무 DB 트랜잭션을 열어 두지 않습니다.
 
-## 입력·재개 계약
+## 입력 및 재개 계약
 
-같은 요청 ID에 다른 내용이 오면 충돌로 반환합니다.
-승인에는 draft_id와 version, 모든 재개에는 interrupt_id가 필요합니다.
-응답 유실 후 재전송은 이전 결정을 다음 질문에 다시 적용하지 않습니다.
-완료에는 plan_id·version·step_id·occurred_at을 사용합니다.
-완료 시각은 클라이언트 입력 때 고정하고 재시작 후에도 바꾸지 않습니다.
-선행 단계 미완료, 승인 전 입력, 타인 계획, 오래된 승인 버전은 충돌로 반환합니다.
-
-지원 입력은 공통 서버가 즉시 처리하고 앱은 지원 화면을 표시합니다.
-복귀 버튼은 새 입력과 현재 support_epoch를 전달합니다.
-복귀는 기존 승인 대기를 재개하지 않으며, 새 요청에서 다시 계획합니다.
-
-## 화면 연결 범위
-
-API 모드에서 홈은 목표·일정 화면으로 연결됩니다.
-월·주·일 목표, 가치·선호·루틴, 과업 목록과 가용 시간의 기본 입력을 제공합니다.
-토픽 선택·조건 보완·승인·취소·단계 완료·회고·질문을 연결했습니다.
-기록장에는 새 단계 완료 기록을 표시합니다.
-예시 모드는 기존 합성 활동 시나리오를 분리해 보존합니다.
-현재 GUI의 시간 창은 ‘지금부터 가능한 시간’이며, 정밀 캘린더 편집은 후속 화면입니다.
-
-## 실행 경계
-
-기본 통합은 DemoRoles를 사용합니다. 실제 모델용 LangChainRoles는 별도 주입 인터페이스입니다.
-앱은 캘린더에서 사용자가 고른 바쁜 시간을 저장하고, 승인된 단계의 완료를 보고합니다. 첫 세계의 성장과 화면 반응은 [마을 제작 계획](first-world-gameplay.md)을 따릅니다.
+- 같은 `request_id`에 다른 페이로드가 오면 `409 Conflict`를 반환합니다.
+- 초안 승인에는 `draft_id`와 `version`, 모든 재개에는 `interrupt_id`가 필요하며 오래된 인터럽트 재전송은 `STALE_INTERRUPT`로 차단합니다.
+- 완료(`/api/goals/complete`)에는 `plan_id`, `version`, `step_id`, `occurred_at`을 사용하며 선행 단계 미완료, 타인 계획, 만료 버전은 충돌로 거부합니다.
 
 ## 참고
 
-- [부모 그래프](../../server/app/domains/workflow/engine/main_graph.py) · [상세 계획 서브그래프](../../server/app/domains/workflow/engine/detail_graph.py)
-- [서버 연결 코드](../../server/app/domains/workflow/service.py)
-- [새 화면](../../mobile/src/components/GoalWorkspace.tsx)
-- [다이어그램](../../diagrams/README.md)
-- [LangGraph interrupt 공식 문서](https://docs.langchain.com/oss/python/langgraph/interrupts)
-- [Expo Router SDK 58](https://docs.expo.dev/versions/v58.0.0/sdk/router/)
+- [순수 3노드 통합 그래프](../../server/app/domains/workflow/engine/main_graph.py) / [2대 임상 에이전트](../../server/app/domains/workflow/engine/agents.py)
+- [최소 BA 워크플로우 설계 명세](minimal-ba-workflow-design.md)
+- [Action Shaping Agent 페르소나](action-shaping-agent-persona.md) / [Barrier & Reflection Agent 페르소나](reflection-agent-persona.md)
+- [웹 클라이언트](../../web/src/features/quest/quest-stage.tsx) / [모바일 클라이언트](../../mobile/src/components/GoalWorkspace.tsx)
+- [공식 Graph API 다이어그램](../../diagrams/native/main-workflow.png)

@@ -1,4 +1,4 @@
-> 이전 버전 설계·구현 기록입니다. 현재 기준은 `docs/architecture/goal-workflow-integration.md`와 `server/app/domains/workflow/`입니다.
+> 이전 버전 설계 및 구현 기록입니다. 현재 프로덕션 기준은 `docs/architecture/minimal-ba-workflow-design.md`, `docs/architecture/goal-workflow-integration.md`, `server/app/domains/workflow/`입니다.
 
 # Agentic System core summary
 
