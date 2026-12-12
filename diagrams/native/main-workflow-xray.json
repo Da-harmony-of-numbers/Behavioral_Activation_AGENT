@@ -1,0 +1,275 @@
+{
+  "nodes": [
+    {
+      "id": "__start__",
+      "type": "runnable",
+      "data": {
+        "id": [
+          "langgraph",
+          "_internal",
+          "_runnable",
+          "RunnableCallable"
+        ],
+        "name": "__start__"
+      }
+    },
+    {
+      "id": "EntryGateNode",
+      "type": "runnable",
+      "data": {
+        "id": [
+          "langgraph",
+          "_internal",
+          "_runnable",
+          "RunnableCallable"
+        ],
+        "name": "EntryGateNode"
+      }
+    },
+    {
+      "id": "ProposalConfirmNode",
+      "type": "runnable",
+      "data": {
+        "id": [
+          "langgraph",
+          "_internal",
+          "_runnable",
+          "RunnableCallable"
+        ],
+        "name": "ProposalConfirmNode"
+      }
+    },
+    {
+      "id": "__end__"
+    },
+    {
+      "id": "ActionShapingNode:__start__",
+      "type": "runnable",
+      "data": {
+        "id": [
+          "langgraph",
+          "_internal",
+          "_runnable",
+          "RunnableCallable"
+        ],
+        "name": "ActionShapingNode:__start__"
+      }
+    },
+    {
+      "id": "ActionShapingNode:ActionShapingLLM",
+      "type": "runnable",
+      "data": {
+        "id": [
+          "langgraph",
+          "_internal",
+          "_runnable",
+          "RunnableCallable"
+        ],
+        "name": "ActionShapingNode:ActionShapingLLM"
+      }
+    },
+    {
+      "id": "ActionShapingNode:AllocateAndValidateMVA",
+      "type": "runnable",
+      "data": {
+        "id": [
+          "langgraph",
+          "_internal",
+          "_runnable",
+          "RunnableCallable"
+        ],
+        "name": "ActionShapingNode:AllocateAndValidateMVA"
+      }
+    },
+    {
+      "id": "ActionShapingNode:__end__"
+    },
+    {
+      "id": "ReflectionNode:__start__",
+      "type": "runnable",
+      "data": {
+        "id": [
+          "langgraph",
+          "_internal",
+          "_runnable",
+          "RunnableCallable"
+        ],
+        "name": "ReflectionNode:__start__"
+      }
+    },
+    {
+      "id": "ReflectionNode:ReadHabitContext",
+      "type": "runnable",
+      "data": {
+        "id": [
+          "langgraph",
+          "_internal",
+          "_runnable",
+          "RunnableCallable"
+        ],
+        "name": "ReflectionNode:ReadHabitContext"
+      }
+    },
+    {
+      "id": "ReflectionNode:BarrierReflectionLLM",
+      "type": "runnable",
+      "data": {
+        "id": [
+          "langgraph",
+          "_internal",
+          "_runnable",
+          "RunnableCallable"
+        ],
+        "name": "ReflectionNode:BarrierReflectionLLM"
+      }
+    },
+    {
+      "id": "ReflectionNode:ReviewInterrupt",
+      "type": "runnable",
+      "data": {
+        "id": [
+          "langgraph",
+          "_internal",
+          "_runnable",
+          "RunnableCallable"
+        ],
+        "name": "ReflectionNode:ReviewInterrupt"
+      }
+    },
+    {
+      "id": "ReflectionNode:__end__"
+    }
+  ],
+  "edges": [
+    {
+      "source": "ActionShapingNode:__end__",
+      "target": "ProposalConfirmNode",
+      "data": "confirm",
+      "conditional": true
+    },
+    {
+      "source": "ActionShapingNode:__end__",
+      "target": "__end__",
+      "data": "end",
+      "conditional": true
+    },
+    {
+      "source": "EntryGateNode",
+      "target": "ActionShapingNode:__start__",
+      "data": "shape",
+      "conditional": true
+    },
+    {
+      "source": "EntryGateNode",
+      "target": "EntryGateNode",
+      "data": "gate",
+      "conditional": true
+    },
+    {
+      "source": "EntryGateNode",
+      "target": "ReflectionNode:__start__",
+      "data": "reflect",
+      "conditional": true
+    },
+    {
+      "source": "EntryGateNode",
+      "target": "__end__",
+      "data": "end",
+      "conditional": true
+    },
+    {
+      "source": "ProposalConfirmNode",
+      "target": "ActionShapingNode:__start__",
+      "data": "revise",
+      "conditional": true
+    },
+    {
+      "source": "ProposalConfirmNode",
+      "target": "__end__",
+      "data": "end",
+      "conditional": true
+    },
+    {
+      "source": "ReflectionNode:__end__",
+      "target": "ActionShapingNode:__start__",
+      "data": "replan",
+      "conditional": true
+    },
+    {
+      "source": "ReflectionNode:__end__",
+      "target": "__end__",
+      "data": "end",
+      "conditional": true
+    },
+    {
+      "source": "__start__",
+      "target": "EntryGateNode"
+    },
+    {
+      "source": "ActionShapingNode:ActionShapingLLM",
+      "target": "ActionShapingNode:ActionShapingLLM",
+      "data": "retry",
+      "conditional": true
+    },
+    {
+      "source": "ActionShapingNode:ActionShapingLLM",
+      "target": "ActionShapingNode:AllocateAndValidateMVA",
+      "data": "allocate",
+      "conditional": true
+    },
+    {
+      "source": "ActionShapingNode:ActionShapingLLM",
+      "target": "ActionShapingNode:__end__",
+      "data": "end",
+      "conditional": true
+    },
+    {
+      "source": "ActionShapingNode:AllocateAndValidateMVA",
+      "target": "ActionShapingNode:ActionShapingLLM",
+      "data": "retry",
+      "conditional": true
+    },
+    {
+      "source": "ActionShapingNode:AllocateAndValidateMVA",
+      "target": "ActionShapingNode:__end__",
+      "data": "done",
+      "conditional": true
+    },
+    {
+      "source": "ActionShapingNode:__start__",
+      "target": "ActionShapingNode:ActionShapingLLM"
+    },
+    {
+      "source": "ReflectionNode:BarrierReflectionLLM",
+      "target": "ReflectionNode:ReviewInterrupt",
+      "data": "ask",
+      "conditional": true
+    },
+    {
+      "source": "ReflectionNode:BarrierReflectionLLM",
+      "target": "ReflectionNode:__end__",
+      "data": "replied",
+      "conditional": true
+    },
+    {
+      "source": "ReflectionNode:ReadHabitContext",
+      "target": "ReflectionNode:BarrierReflectionLLM"
+    },
+    {
+      "source": "ReflectionNode:ReviewInterrupt",
+      "target": "ReflectionNode:ReadHabitContext",
+      "data": "reply",
+      "conditional": true
+    },
+    {
+      "source": "ReflectionNode:ReviewInterrupt",
+      "target": "ReflectionNode:__end__",
+      "data": "done",
+      "conditional": true
+    },
+    {
+      "source": "ReflectionNode:__start__",
+      "target": "ReflectionNode:ReadHabitContext"
+    }
+  ]
+}

@@ -4,22 +4,18 @@
 
 앱의 오늘의 미션은 `HABIT` 요청으로 시작한다. 습관을 바꾸려면 `HABIT_SETUP`, 회고는 `HABIT_REVIEW`, 질문은 `HABIT_CHAT`을 사용한다. 새 PLAN 요청도 Main Workflow로 진입해 상세 계획 서브그래프를 호출한다. 앱을 다시 열면 같은 Main Workflow 스레드에서 승인 대기를 복원한다.
 
-| 실행 단계 | 담당 및 처리 |
+| 실행 노드 | 담당 에이전트 및 처리 |
 | --- | --- |
-| ReadinessCheckNode | 첫 방문에는 가치 입력 후 PHQ-9와 별도의 현재 안전 질문을 확인한다. HABIT_CHECK는 이 과정만 마치고 첫 목표 화면으로 돌아간다. |
-| DetailRequestNode → DetailedPlanSubgraph → DetailDraftNode | 코드가 선택한 가치·목표·과업·가용 시간과 해당 과업의 완료 횟수를 모은다. Step Builder가 단계를 제안하면 코드가 일정 배치와 안내를 맡는다. 부모가 초안을 저장하고 승인을 받는다. |
-| SafetyGuardNode / StageRouterNode | 지원 요청을 우선 처리한다. 같은 날짜에 승인한 미션이 있으면 기존 계획을 반환한다. |
-| ScheduleContextNode → HabitSetupNode | 허용 시간과 가치를 확인한다. 첫날에는 사용자가 반복할 습관을 선택하고 이후에는 저장한 습관을 사용한다. |
-| DailyMissionNode | Habit Agent가 실천할 행동 하나와 이유를 반환한다. 과거 기록은 사용자·습관 범위의 읽기 도구 `get_habit_history`로 조회한다. 에너지가 낮으면 예상 시간을 최대 5분으로 제한한다. |
-| ScheduleProposalNode | 코드가 사용자 가용 시간과 등록된 일정으로 충돌 없는 시간 후보를 계산한다. Schedule Agent는 `find_available_slots`로 현재 후보를 조회하고 인덱스를 제안한다. |
-| UserConfirmationNode → PlanCommitNode | 승인·시간 변경·행동 축소·휴식을 기다린다. 시간 변경은 시간 제안으로, 축소는 행동 제안으로 돌아간다. 승인 때에는 초안 ID·버전, 일정 버전, 활성 습관과 날짜별 중복을 검증한다. |
-| ReviewAndAdjustNode | 완료 이력·자가평가·회고로 다음 행동을 논의한다. 기록, 휴식, 재계획 중 사용자가 선택한다. |
+| `EntryGateNode` | 위기 신호 감지 시 즉시 `SUPPORT` 모드로 전환하고, 상태 확인(`care_checks`)이 켜진 첫 방문에서는 PHQ-9와 현재 안전을 확인한다. 이후 당일 확정 미션 중복을 검사해 `ActionShapingNode` 또는 `ReflectionNode`로 분기한다. |
+| `ActionShapingNode` | **Action Shaping Agent** 서브그래프(`ActionShapingLLM → AllocateAndValidateMVA`). 가치와 실행 선호에서 첫 행동 또는 반복 후보를 도출하고, 에너지 상한(저에너지 시 5분 이하)과 다단계 과업 최소 시작 행동(`is_mva`, 5분 및 마찰도 2 이하)을 설계한 뒤 파이썬 `allocate()`로 비충돌 시간 또는 일상 계기(`cue`) 초안을 저장한다. |
+| `ProposalConfirmNode` | 단일 HITL 승인 및 원자적 커밋 노드. 초안 ID와 버전, 캘린더 리비전, 날짜별 중복을 검증해 즉시 확정하며, 첫 제안이나 회고에서 이미 확인된 선택(`approve` / `confirm=true`)은 중복 승인 카드 없이 바로 커밋한다. |
+| `ReflectionNode` | **Barrier & Reflection Agent** 서브그래프(`ReadHabitContext → BarrierReflectionLLM → ReviewInterrupt`). 사용자 전용 무인자 클로저 도구 `get_habit_history`로 최근 14일 실천과 회고를 읽고 질문 즉답(`HABIT_CHAT`), 완료 회고, 미실천 날의 최대 3턴 장벽 대화(`outcome=missed`)와 재설계 핸드오프를 수행한다. |
 
 부모 노드는 요청에 따라 분기하며 상태에서 바뀐 키만 반환한다. 체크포인터는 승인 대기를 복원하고, SQLite 업무 저장소는 습관·날짜별 미션·경험을 다음 요청까지 보관한다. 모델 호출 결과는 스레드·역할·입력별로 캐시한다. 시간과 행동 수정에는 기본 4회의 상한이 있다.
 
 앱에서 승인된 단계의 전후 점수는 선택 사항이다. `POST /api/goals/experience`는 계획 ID·버전·단계 ID와 `before` 또는 `after`를 받는다. 완료 전에는 기분·에너지, 완료 후에는 즐거움·성취감도 기록할 수 있다. 기분 변화는 양쪽 기분 점수가 있을 때 계산한다. 완료·보상은 기존 이벤트 ID와 단계 중복 검사를 사용한다.
 
-[Habit Agent](../docs/architecture/habit-agent-persona.md)와 [Schedule Agent](../docs/architecture/schedule-agent-persona.md)의 ‘시스템 프롬프트’가 실제 모델 지시문의 원본이다. 두 HTML 주석 사이의 본문을 수정한다. 소스 실행 시 서버를 재시작하고, 패키지 배포 시 다시 빌드해 배포한다. 새 모델 호출부터 반영되며, 재개한 요청은 이미 사용자에게 제시한 후보를 캐시에서 복원한다. 기본 데모 모드는 모델 호출 없이 정해진 예시를 반환한다.
+[Action Shaping Agent](../docs/architecture/action-shaping-agent-persona.md)와 [Barrier & Reflection Agent](../docs/architecture/reflection-agent-persona.md)의 ‘시스템 프롬프트’가 실제 모델 지시문의 원본이다. 두 HTML 주석 사이의 본문을 수정한다. 소스 실행 시 서버를 재시작하고, 패키지 배포 시 다시 빌드해 배포한다. 새 모델 호출부터 반영되며, 재개한 요청은 이미 사용자에게 제시한 후보를 캐시에서 복원한다. 기본 데모 모드는 모델 호출 없이 정해진 예시를 반환한다.
 
 기본 실행은 API 키가 필요 없는 데모 제공자를 사용한다. 실제 모델로 실행하려면 서버 환경에 `ANTHROPIC_API_KEY`와 사용 가능한 모델 ID인 `BA_HABIT_MODEL`을 설정하고, server 디렉터리에서 아래 명령을 사용한다.
 

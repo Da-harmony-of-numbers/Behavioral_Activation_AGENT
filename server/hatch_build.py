@@ -8,7 +8,7 @@ class PersonaBuildHook(BuildHookInterface):
 
     def initialize(self, version, build_data):
         root = Path(self.root)
-        for role in ("habit", "schedule"):
+        for role in ("action-shaping", "reflection"):
             filename = f"{role}-agent-persona.md"
             target = f"app/domains/workflow/engine/personas/{filename}"
             # In an unpacked sdist, the documents are already regular package data.

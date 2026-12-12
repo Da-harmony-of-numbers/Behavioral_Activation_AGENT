@@ -29,6 +29,7 @@ export function ProposalStage({ stage }: { stage: StageOf<'proposal'> }) {
   const cues = !stage.cue || CUES.includes(stage.cue) ? CUES : [stage.cue, ...others]
   const [cue, setCue] = useState(stage.cue || '편한 때')
   const { answer, pending } = useDecision(stage)
+  const directApprove = stage.actions.includes('approve')
   return (
     <>
       <p className="text-sm text-ink-soft">{stage.goal}</p>
@@ -57,10 +58,12 @@ export function ProposalStage({ stage }: { stage: StageOf<'proposal'> }) {
       <Button
         block
         disabled={pending || !action.trim()}
-        onClick={() => void answer('select', { changes: { action, cue } })}
+        onClick={() =>
+          void answer(directApprove ? 'approve' : 'select', { changes: { action, cue } })
+        }
       >
-        계획 확인하기
-        <Icon name="next" tone="paper" />
+        <Icon name={directApprove ? 'done' : 'next'} tone="paper" />
+        {directApprove ? '이 계획으로 정하기' : '계획 확인하기'}
       </Button>
       <Button variant="ghost" block disabled={pending} onClick={() => void answer('defer')}>
         나중에 정하기
@@ -196,7 +199,7 @@ export function ReviewStage({ stage, ...clock }: { stage: StageOf<'review'> } & 
       <Button
         block
         disabled={pending}
-        onClick={() => void answer('replan', { changes: { nextDay } })}
+        onClick={() => void answer('replan', { changes: { nextDay, confirm: true } })}
       >
         <Icon name="today" tone="paper" />
         그대로 다시 하기
@@ -239,12 +242,24 @@ export function ReviewStage({ stage, ...clock }: { stage: StageOf<'review'> } & 
           <Button
             block
             disabled={pending || !action.trim()}
-            onClick={() =>
-              void answer('replan', { changes: { nextDay, action, minutes, smaller } })
-            }
+            onClick={() => {
+              const autoShrink = smaller && action.trim() === (last?.title ?? '').trim()
+              void answer('replan', {
+                changes: {
+                  nextDay,
+                  action,
+                  minutes,
+                  smaller,
+                  autoShrink,
+                  confirm: !autoShrink,
+                },
+              })
+            }}
           >
-            계획 확인하기
-            <Icon name="next" tone="paper" />
+            <Icon name="done" tone="paper" />
+            {smaller && action.trim() === (last?.title ?? '').trim()
+              ? '더 작은 첫 동작 추천받기'
+              : '이 계획으로 정하기'}
           </Button>
         </div>
       </Reveal>

@@ -112,7 +112,7 @@ async def test_detail_uses_one_planner_and_parent_approval(fresh):
             changes={"tasks": plan_request()["tasks"], "goals": plan_request()["goals"]},
         ),
     )
-    assert [role for role, _ in calls] == ["Step Builder Agent"]
+    assert [role for role, _ in calls] == ["Action Shaping Agent"]
     data = calls[0][1]
     assert data["values"] == ["배움"]
     assert data["goals"][0]["title"] == "학습"
@@ -213,7 +213,7 @@ async def test_detail_failure_returns_to_parent_without_new_agent(fresh, failure
     state = await post(client, "resume", decision(state, "continue_safe"))
     assert pending(state)["reason"] == reason
     assert pending(state)["guidance"]
-    assert calls == ["Step Builder Agent"] * attempts
+    assert calls == ["Action Shaping Agent"] * attempts
     assert not state["goal_workspace"]["plans"]
     state = await post(client, "resume", decision(state, "rest"))
     assert state["goal_workspace"]["run"]["status"] == "RESTING"

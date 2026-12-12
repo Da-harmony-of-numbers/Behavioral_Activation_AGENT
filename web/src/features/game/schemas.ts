@@ -199,6 +199,8 @@ export const decisionInputSchema = z.object({
       minutes: z.number().int().min(1).max(60),
       nextDay: day,
       smaller: z.boolean(),
+      autoShrink: z.boolean(),
+      confirm: z.boolean(),
       /** 회고 대화에 이어서 하는 말 */
       message: text(500).min(1),
     })

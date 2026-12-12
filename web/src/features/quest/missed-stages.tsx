@@ -148,11 +148,21 @@ export function MissedReviewStage({
     setAction(next === 'shrink' ? (last?.title ?? '') : '')
   }
 
+  const autoShrink = change === 'shrink' && action.trim() === (last?.title ?? '').trim()
+
   function replan() {
-    if (change === 'reschedule') return answer('replan', { changes: { nextDay, cue } })
+    if (change === 'reschedule')
+      return answer('replan', { changes: { nextDay, cue, confirm: true } })
     const smaller = change === 'shrink'
     return answer('replan', {
-      changes: { nextDay, action, minutes: smaller ? minutes : 5, smaller },
+      changes: {
+        nextDay,
+        action,
+        minutes: smaller ? minutes : 5,
+        smaller,
+        autoShrink,
+        confirm: !autoShrink,
+      },
     })
   }
 
@@ -242,8 +252,8 @@ export function MissedReviewStage({
             disabled={pending || (change !== 'reschedule' && !action.trim())}
             onClick={() => void replan()}
           >
-            계획 확인하기
-            <Icon name="next" tone="paper" />
+            <Icon name={autoShrink ? 'next' : 'done'} tone="paper" />
+            {autoShrink ? '더 작은 첫 동작 추천받기' : '이 계획으로 정하기'}
           </Button>
         </div>
       </Reveal>

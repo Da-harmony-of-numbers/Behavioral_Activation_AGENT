@@ -1,1 +1,1 @@
-"""느루 prototype server."""
+"""Activator backend server."""

@@ -198,7 +198,7 @@ export const decide = createServerFn({ method: 'POST' })
   .validator(s.decisionInputSchema)
   .handler(({ data }) =>
     attempt(() => {
-      const { nextDay, ...changes } = data.changes ?? {}
+      const { nextDay, autoShrink, ...changes } = data.changes ?? {}
       return backend.resumeGoal(requireToken(), {
         request_id: data.requestId,
         thread_id: data.threadId,
@@ -207,7 +207,11 @@ export const decide = createServerFn({ method: 'POST' })
           action: data.action,
           ...(data.draft ? { draft_id: data.draft.id, version: data.draft.version } : {}),
           ...(data.topicId ? { topic_id: data.topicId } : {}),
-          changes: { ...changes, ...(nextDay ? { next_day: nextDay } : {}) },
+          changes: {
+            ...changes,
+            ...(nextDay ? { next_day: nextDay } : {}),
+            ...(autoShrink !== undefined ? { auto_shrink: autoShrink } : {}),
+          },
         },
       })
     }),
