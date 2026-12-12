@@ -16,15 +16,6 @@ async function openOnboarding(page: Page) {
   await expect(page).toHaveURL(/onboarding/);
 }
 
-async function readiness(page: Page) {
-  await page.getByRole('button', { name: '상태 확인하기', exact: true }).click();
-  const answers = page.getByRole('button', { name: '전혀 아니다', exact: true });
-  await expect(answers).toHaveCount(9);
-  for (const answer of await answers.all()) await answer.click();
-  await page.getByRole('button', { name: '응답 저장하고 이어가기' }).click();
-  await page.getByRole('button', { name: '지금은 안전해요. 이어갈게요' }).click();
-}
-
 async function connect(page: Page) {
   await openOnboarding(page);
   await page.getByRole('button', { name: '건너뛰기', exact: true }).click();
@@ -33,7 +24,6 @@ async function connect(page: Page) {
   await page.getByRole('button', { name: '다음', exact: true }).click();
   await page.getByRole('button', { name: '내 속도를 지키며 꾸준히 실력을 쌓고 싶어요.' }).click();
   await page.getByRole('button', { name: '이 가치로 첫 목표 정하기' }).click();
-  await readiness(page);
   await expect(page).toHaveURL(/goals/);
 }
 
@@ -178,7 +168,6 @@ test('가치 보류 뒤 복귀 · 장면 추천 · 같은 목표로 다음 실�
   await page.getByRole('button', { name: '가치 정하기 이어가기' }).click();
   await page.getByRole('button', { name: '고마운 마음을 미루지 않고 표현하고 싶어요.' }).click();
   await page.getByRole('button', { name: '이 가치로 첫 목표 정하기' }).click();
-  await readiness(page);
   await page.getByLabel('최근의 한 장면 (선택)').fill('친구와 자주 점심을 먹어요.');
   await page.getByRole('button', { name: '첫 과업 제안받기' }).click();
   await expect(page.getByText('평소 하는 일 · 친구와 자주 점심을 먹어요')).toBeVisible();
@@ -301,7 +290,6 @@ test('첫날 입력한 루틴과 마감 과업을 제안에 전달하고, 고른
   await page.getByRole('button', { name: '다음', exact: true }).click();
   await page.getByRole('button', { name: '내 속도를 지키며 꾸준히 실력을 쌓고 싶어요.' }).click();
   await page.getByRole('button', { name: '이 가치로 첫 목표 정하기' }).click();
-  await readiness(page);
   const goal = page.waitForResponse((r) => r.url().endsWith('/api/goals/start'));
   await page.getByRole('button', { name: '첫 과업 제안받기' }).click();
   const started = await goal;

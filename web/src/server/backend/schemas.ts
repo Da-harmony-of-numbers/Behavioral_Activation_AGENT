@@ -20,6 +20,7 @@ export const decisionActionSchema = z.enum([
   'defer',
   'update',
   'replan',
+  'reply',
   'record',
   'rest',
   'reschedule',
@@ -28,7 +29,6 @@ export const decisionActionSchema = z.enum([
   'first_step',
   'minimum',
   'shrink_step',
-  'continue_safe',
   'support',
   'urgent_help',
 ])
@@ -60,14 +60,7 @@ export const preferencesSchema = z.object({
 })
 
 /** 서버가 확인한 시작 단계. 첫 계획을 승인하면 done이 된다. */
-export const onboardingStepSchema = z.enum([
-  'basics',
-  'area',
-  'value',
-  'readiness',
-  'first_plan',
-  'done',
-])
+export const onboardingStepSchema = z.enum(['basics', 'area', 'value', 'first_plan', 'done'])
 
 export const scheduledStepSchema = z.object({
   id: z.string(),
@@ -105,7 +98,15 @@ export const interruptSchema = z.object({
   draft: planSchema.nullish(),
   reason: z.string().nullish(),
   guidance: z.string().nullish(),
-  review: z.looseObject({ summary: z.string().optional() }).nullish(),
+  review: z
+    .looseObject({
+      summary: z.string().optional(),
+      /** 하지 못한 날의 회고에만 있다. 에이전트가 들은 장벽과 추천한 조정 하나 */
+      barrier: z.string().optional(),
+      suggestion: z.enum(['shrink', 'reschedule', 'swap', 'rest']).optional(),
+      talk: z.array(z.object({ role: z.enum(['user', 'agent']), text: z.string() })).optional(),
+    })
+    .nullish(),
 })
 
 export const runSchema = z.object({
@@ -197,11 +198,12 @@ export const goalProfileSchema = z.object({
 
 export const goalRequestSchema = z.object({
   request_id: id,
-  intent: z.enum(['HABIT', 'HABIT_CHECK', 'HABIT_SETUP', 'HABIT_REVIEW']),
+  intent: z.enum(['HABIT', 'HABIT_SETUP', 'HABIT_REVIEW']),
   local_day: localDay,
   // 시간 배치는 아직 화면에서 받지 않는다. 계기(cue)로 실천하는 흐름만 사용한다.
   calendar_known: z.literal(false),
   message: z.string().max(2000).optional(),
+  outcome: z.enum(['done', 'missed']).optional(),
   energy: z.enum(['low', 'regular']).optional(),
   profile: goalProfileSchema.optional(),
   habit_entry: habitEntrySchema.optional(),
@@ -220,11 +222,6 @@ export const goalResumeRequestSchema = z.object({
   thread_id: z.string(),
   interrupt_id: z.string(),
   decision: decisionSchema,
-})
-
-export const assessmentRequestSchema = z.object({
-  request_id: z.uuid(),
-  answers: z.array(z.number().int().min(0).max(3)).length(9),
 })
 
 export const goalCompletionRequestSchema = z.object({

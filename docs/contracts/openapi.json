@@ -129,62 +129,6 @@
         "title": "AdjustmentRequest",
         "type": "object"
       },
-      "AssessmentRequest": {
-        "additionalProperties": false,
-        "properties": {
-          "answers": {
-            "items": {
-              "maximum": 3.0,
-              "minimum": 0.0,
-              "type": "integer"
-            },
-            "maxItems": 9,
-            "minItems": 9,
-            "title": "Answers",
-            "type": "array"
-          },
-          "request_id": {
-            "format": "uuid",
-            "title": "Request Id",
-            "type": "string"
-          }
-        },
-        "required": [
-          "answers",
-          "request_id"
-        ],
-        "title": "AssessmentRequest",
-        "type": "object"
-      },
-      "AssessmentView": {
-        "additionalProperties": false,
-        "properties": {
-          "created_at": {
-            "title": "Created At",
-            "type": "string"
-          },
-          "id": {
-            "title": "Id",
-            "type": "string"
-          },
-          "item9": {
-            "title": "Item9",
-            "type": "integer"
-          },
-          "total": {
-            "title": "Total",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "created_at",
-          "id",
-          "item9",
-          "total"
-        ],
-        "title": "AssessmentView",
-        "type": "object"
-      },
       "CarryAction": {
         "additionalProperties": false,
         "properties": {
@@ -486,6 +430,7 @@
               "defer",
               "update",
               "replan",
+              "reply",
               "record",
               "rest",
               "reschedule",
@@ -494,7 +439,6 @@
               "first_step",
               "minimum",
               "shrink_step",
-              "continue_safe",
               "support",
               "urgent_help"
             ],
@@ -1100,13 +1044,6 @@
       "ExperienceView": {
         "additionalProperties": false,
         "properties": {
-          "assessments": {
-            "items": {
-              "$ref": "#/components/schemas/AssessmentView"
-            },
-            "title": "Assessments",
-            "type": "array"
-          },
           "barrier_plan_id": {
             "anyOf": [
               {
@@ -1143,11 +1080,6 @@
             },
             "title": "Notifications",
             "type": "array"
-          },
-          "phq9_due": {
-            "default": true,
-            "title": "Phq9 Due",
-            "type": "boolean"
           },
           "resting": {
             "default": false,
@@ -1791,7 +1723,6 @@
               "CHAT",
               "SUPPORT",
               "HABIT",
-              "HABIT_CHECK",
               "HABIT_SETUP",
               "HABIT_CHAT",
               "HABIT_REVIEW"
@@ -1825,6 +1756,21 @@
             ],
             "title": "Mode",
             "type": "string"
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "enum": [
+                  "done",
+                  "missed"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outcome"
           },
           "profile": {
             "$ref": "#/components/schemas/GoalProfile"
@@ -2033,7 +1979,6 @@
                   "basics",
                   "area",
                   "value",
-                  "readiness",
                   "first_plan",
                   "done"
                 ],
@@ -2056,17 +2001,6 @@
             "default": "demo",
             "title": "Provider",
             "type": "string"
-          },
-          "readiness_complete": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Readiness Complete"
           },
           "request": {
             "anyOf": [
@@ -3876,7 +3810,7 @@
     }
   },
   "info": {
-    "title": "느루 API",
+    "title": "Activator API",
     "version": "0.2.0"
   },
   "openapi": "3.1.0",
@@ -3935,62 +3869,6 @@
           }
         },
         "summary": "Adjustments"
-      }
-    },
-    "/api/assessments": {
-      "post": {
-        "operationId": "assessments_api_assessments_post",
-        "parameters": [
-          {
-            "in": "header",
-            "name": "authorization",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AssessmentRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SessionView"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Assessments"
       }
     },
     "/api/chat": {

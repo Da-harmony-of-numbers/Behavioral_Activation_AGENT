@@ -23,12 +23,10 @@ export function questSummary(stage: Stage): { icon: IconName; text: string; cta:
     case 'topics':
       return { icon: 'spark', text: '해볼 만한 행동을 찾았어요', cta: '확인' }
     case 'review':
+      if (stage.missed) return { icon: 'write', text: '조력자가 답했어요', cta: '보기' }
       return { icon: 'growth', text: '다음 실천을 정해 볼까요?', cta: '정하기' }
     case 'running':
       return { icon: 'spark', text: '행동을 고르고 있어요', cta: '보기' }
-    case 'screening':
-    case 'safety':
-      return { icon: 'help', text: '시작하기 전에 지금 상태를 확인할게요', cta: '확인' }
     case 'conditions':
       return { icon: 'today', text: '몇 가지를 더 확인해 주세요', cta: '확인' }
     case 'idle':

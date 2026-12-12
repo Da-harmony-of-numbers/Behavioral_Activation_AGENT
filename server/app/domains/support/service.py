@@ -54,9 +54,5 @@ class SupportService:
         self.enter(sid, reason)
         self.planning.suspend(sid)
 
-    def returned_after(self, user: str, assessment_id: str) -> bool:
-        """Whether a reviewed return from support followed this assessment."""
-        return self.repository.returned_after(self.goals.connection, user, assessment_id)
-
     def erase(self, db: Connection, user: str):
         self.repository.erase(db, user)

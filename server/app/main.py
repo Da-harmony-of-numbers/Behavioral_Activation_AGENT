@@ -52,7 +52,7 @@ def create_app(settings: Settings | None = None, *, roles=None):
             app.state.container = container
             yield
 
-    app = FastAPI(title="느루 API", version="0.2.0", lifespan=lifespan)
+    app = FastAPI(title="Activator API", version="0.2.0", lifespan=lifespan)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins.split(","),

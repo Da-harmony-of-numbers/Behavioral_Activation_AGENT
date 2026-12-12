@@ -4,7 +4,6 @@ from app.core.idempotency.applied import AppliedOperations
 from app.core.idempotency.goal_requests import GoalReceipt
 from app.domains.planning.service import PlanningService
 from app.domains.session.service import SessionService
-from app.domains.wellbeing.service import WellbeingService
 from app.domains.workflow.threads import ThreadService
 
 from .repository import SupportRepository
@@ -21,7 +20,6 @@ class SupportReturn:
         operations: AppliedOperations,
         sessions: SessionService,
         planning: PlanningService,
-        wellbeing: WellbeingService,
         threads: ThreadService,
     ):
         self.goals = goals
@@ -29,7 +27,6 @@ class SupportReturn:
         self.operations = operations
         self.sessions = sessions
         self.planning = planning
-        self.wellbeing = wellbeing
         self.threads = threads
 
     def applied(self, sid: str, request_id: str) -> bool:
@@ -58,6 +55,4 @@ class SupportReturn:
         with self.goals.tx() as db:
             if not self.repository.has_review(db, sid, epoch, session["context_revision"]):
                 raise Conflict("FOLLOW_UP_REQUIRED")
-            # Ask about current safety again after the return.
-            self.wellbeing.clear_readiness(db, sid)
             self.repository.mark_returned(db, sid, epoch)

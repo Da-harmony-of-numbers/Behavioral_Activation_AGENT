@@ -14,9 +14,11 @@ import { Route as LabRouteImport } from './routes/lab'
 import { Route as WorldGameRouteImport } from './routes/_world._game'
 import { Route as WorldStartRouteImport } from './routes/_world.start'
 import { Route as WorldSupportRouteImport } from './routes/_world.support'
+import { Route as LabPeopleRouteImport } from './routes/lab_.people'
 import { Route as LabUiRouteImport } from './routes/lab_.ui'
 import { Route as WorldGameIndexRouteImport } from './routes/_world._game.index'
 import { Route as WorldGameGrowthRouteImport } from './routes/_world._game.growth'
+import { Route as WorldGamePeopleRouteImport } from './routes/_world._game.people'
 import { Route as WorldGameProfileRouteImport } from './routes/_world._game.profile'
 import { Route as WorldGameRecordsRouteImport } from './routes/_world._game.records'
 import { Route as WorldGameTodayRouteImport } from './routes/_world._game.today'
@@ -44,6 +46,11 @@ const WorldSupportRoute = WorldSupportRouteImport.update({
   path: '/support',
   getParentRoute: () => WorldRoute,
 } as any)
+const LabPeopleRoute = LabPeopleRouteImport.update({
+  id: '/lab_/people',
+  path: '/lab/people',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LabUiRoute = LabUiRouteImport.update({
   id: '/lab_/ui',
   path: '/lab/ui',
@@ -57,6 +64,11 @@ const WorldGameIndexRoute = WorldGameIndexRouteImport.update({
 const WorldGameGrowthRoute = WorldGameGrowthRouteImport.update({
   id: '/growth',
   path: '/growth',
+  getParentRoute: () => WorldGameRoute,
+} as any)
+const WorldGamePeopleRoute = WorldGamePeopleRouteImport.update({
+  id: '/people',
+  path: '/people',
   getParentRoute: () => WorldGameRoute,
 } as any)
 const WorldGameProfileRoute = WorldGameProfileRouteImport.update({
@@ -80,8 +92,10 @@ export interface FileRoutesByFullPath {
   '/lab': typeof LabRoute
   '/start': typeof WorldStartRoute
   '/support': typeof WorldSupportRoute
+  '/lab/people': typeof LabPeopleRoute
   '/lab/ui': typeof LabUiRoute
   '/growth': typeof WorldGameGrowthRoute
+  '/people': typeof WorldGamePeopleRoute
   '/profile': typeof WorldGameProfileRoute
   '/records': typeof WorldGameRecordsRoute
   '/today': typeof WorldGameTodayRoute
@@ -91,8 +105,10 @@ export interface FileRoutesByTo {
   '/lab': typeof LabRoute
   '/start': typeof WorldStartRoute
   '/support': typeof WorldSupportRoute
+  '/lab/people': typeof LabPeopleRoute
   '/lab/ui': typeof LabUiRoute
   '/growth': typeof WorldGameGrowthRoute
+  '/people': typeof WorldGamePeopleRoute
   '/profile': typeof WorldGameProfileRoute
   '/records': typeof WorldGameRecordsRoute
   '/today': typeof WorldGameTodayRoute
@@ -104,8 +120,10 @@ export interface FileRoutesById {
   '/_world/_game': typeof WorldGameRouteWithChildren
   '/_world/start': typeof WorldStartRoute
   '/_world/support': typeof WorldSupportRoute
+  '/lab_/people': typeof LabPeopleRoute
   '/lab_/ui': typeof LabUiRoute
   '/_world/_game/growth': typeof WorldGameGrowthRoute
+  '/_world/_game/people': typeof WorldGamePeopleRoute
   '/_world/_game/profile': typeof WorldGameProfileRoute
   '/_world/_game/records': typeof WorldGameRecordsRoute
   '/_world/_game/today': typeof WorldGameTodayRoute
@@ -118,8 +136,10 @@ export interface FileRouteTypes {
     | '/lab'
     | '/start'
     | '/support'
+    | '/lab/people'
     | '/lab/ui'
     | '/growth'
+    | '/people'
     | '/profile'
     | '/records'
     | '/today'
@@ -129,8 +149,10 @@ export interface FileRouteTypes {
     | '/lab'
     | '/start'
     | '/support'
+    | '/lab/people'
     | '/lab/ui'
     | '/growth'
+    | '/people'
     | '/profile'
     | '/records'
     | '/today'
@@ -141,8 +163,10 @@ export interface FileRouteTypes {
     | '/_world/_game'
     | '/_world/start'
     | '/_world/support'
+    | '/lab_/people'
     | '/lab_/ui'
     | '/_world/_game/growth'
+    | '/_world/_game/people'
     | '/_world/_game/profile'
     | '/_world/_game/records'
     | '/_world/_game/today'
@@ -152,6 +176,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   WorldRoute: typeof WorldRouteWithChildren
   LabRoute: typeof LabRoute
+  LabPeopleRoute: typeof LabPeopleRoute
   LabUiRoute: typeof LabUiRoute
 }
 
@@ -192,6 +217,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WorldSupportRouteImport
       parentRoute: typeof WorldRoute
     }
+    '/lab_/people': {
+      id: '/lab_/people'
+      path: '/lab/people'
+      fullPath: '/lab/people'
+      preLoaderRoute: typeof LabPeopleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/lab_/ui': {
       id: '/lab_/ui'
       path: '/lab/ui'
@@ -211,6 +243,13 @@ declare module '@tanstack/react-router' {
       path: '/growth'
       fullPath: '/growth'
       preLoaderRoute: typeof WorldGameGrowthRouteImport
+      parentRoute: typeof WorldGameRoute
+    }
+    '/_world/_game/people': {
+      id: '/_world/_game/people'
+      path: '/people'
+      fullPath: '/people'
+      preLoaderRoute: typeof WorldGamePeopleRouteImport
       parentRoute: typeof WorldGameRoute
     }
     '/_world/_game/profile': {
@@ -239,6 +278,7 @@ declare module '@tanstack/react-router' {
 
 interface WorldGameRouteChildren {
   WorldGameGrowthRoute: typeof WorldGameGrowthRoute
+  WorldGamePeopleRoute: typeof WorldGamePeopleRoute
   WorldGameProfileRoute: typeof WorldGameProfileRoute
   WorldGameRecordsRoute: typeof WorldGameRecordsRoute
   WorldGameTodayRoute: typeof WorldGameTodayRoute
@@ -247,6 +287,7 @@ interface WorldGameRouteChildren {
 
 const WorldGameRouteChildren: WorldGameRouteChildren = {
   WorldGameGrowthRoute: WorldGameGrowthRoute,
+  WorldGamePeopleRoute: WorldGamePeopleRoute,
   WorldGameProfileRoute: WorldGameProfileRoute,
   WorldGameRecordsRoute: WorldGameRecordsRoute,
   WorldGameTodayRoute: WorldGameTodayRoute,
@@ -274,6 +315,7 @@ const WorldRouteWithChildren = WorldRoute._addFileChildren(WorldRouteChildren)
 const rootRouteChildren: RootRouteChildren = {
   WorldRoute: WorldRouteWithChildren,
   LabRoute: LabRoute,
+  LabPeopleRoute: LabPeopleRoute,
   LabUiRoute: LabUiRoute,
 }
 export const routeTree = rootRouteImport

@@ -39,7 +39,6 @@ export const defaults: Settings = {
 export function experienceOf(state: SessionView | null): Experience {
   return {
     checkins: [],
-    assessments: [],
     conversations: [],
     notifications: [],
     weekly: null,
@@ -47,7 +46,6 @@ export function experienceOf(state: SessionView | null): Experience {
     resting: false,
     days_away: 0,
     skip_count: 0,
-    phq9_due: true,
     ...state?.experience,
     settings: { ...defaults, ...state?.experience?.settings },
   };
@@ -178,7 +176,6 @@ export function createPreview(scenario: Scenario = 'draft'): SessionView {
     state.history = [];
     state.growth = 0;
     exp.checkins = [];
-    exp.assessments = [];
   }
   return state;
 }
@@ -389,19 +386,6 @@ export function previewRequest(current: SessionView, path: string, body: Request
     };
     if ((body as Schema['WeeklyRequest']).action !== 'summary')
       state.plan = makePlan(state.profile);
-  } else if (path === '/api/assessments') {
-    const answers = (body as Schema['AssessmentRequest']).answers;
-    exp.assessments.unshift({
-      id: id(),
-      total: answers.reduce((a, b) => a + b, 0),
-      item9: answers[8],
-      created_at: now(),
-    });
-    exp.phq9_due = false;
-    if (answers[8] > 0) {
-      support();
-      state.support_reason = 'assessment_followup';
-    }
   }
   return state;
 }

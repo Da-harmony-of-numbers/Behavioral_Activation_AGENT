@@ -47,8 +47,6 @@ export const stageSchema = z.discriminatedUnion('kind', [
   }),
   z.object({ kind: z.literal('running') }),
   z.object({ kind: z.literal('active'), quest: questSchema }),
-  z.object({ kind: z.literal('screening'), ...waiting }),
-  z.object({ kind: z.literal('safety'), ...waiting }),
   z.object({ kind: z.literal('conditions'), ...waiting, reason: z.string().nullable() }),
   z.object({
     kind: z.literal('topics'),
@@ -76,6 +74,13 @@ export const stageSchema = z.discriminatedUnion('kind', [
     day: z.string().nullable(),
     /** 방금 돌아보는 행동. 같은 크기로 다시 하거나 더 작게 바꿀 때 쓴다. */
     last: z.object({ title: z.string(), minutes: z.number() }).nullable(),
+    /** 하지 못한 날의 대화. 완료한 뒤의 회고에서는 null이다. */
+    missed: z
+      .object({
+        talk: z.array(z.object({ role: z.enum(['user', 'agent']), text: z.string() })),
+        suggestion: z.enum(['shrink', 'reschedule', 'swap', 'rest']),
+      })
+      .nullable(),
   }),
 ])
 export type Stage = z.infer<typeof stageSchema>
@@ -152,7 +157,6 @@ export const profileInputSchema = z.object({
   /** 최근 경험. 위험 신호만 확인하고 저장하지 않는다. */
   note: text(500),
 })
-export const checkInputSchema = z.object({ requestId, day })
 
 export const askQuestInputSchema = z
   .object({
@@ -174,6 +178,8 @@ export const askQuestInputSchema = z
 
 export const continueHabitInputSchema = z.object({ requestId, day, energy: energySchema })
 export const reviewInputSchema = z.object({ requestId, day })
+/** 정한 행동을 하지 못했을 때. 무엇이 걸렸는지 한마디로 시작한다. */
+export const missedInputSchema = z.object({ requestId, day, message: text(500).min(1) })
 
 export const decisionInputSchema = z.object({
   requestId,
@@ -190,16 +196,13 @@ export const decisionInputSchema = z.object({
       minutes: z.number().int().min(1).max(60),
       nextDay: day,
       smaller: z.boolean(),
+      autoShrink: z.boolean(),
+      confirm: z.boolean(),
+      /** 회고 대화에 이어서 하는 말 */
+      message: text(500).min(1),
     })
     .partial()
     .optional(),
-})
-
-export const screeningInputSchema = z.object({
-  requestId,
-  threadId: z.string(),
-  interruptId: z.string(),
-  answers: z.array(z.number().int().min(0).max(3)).length(9),
 })
 
 export const completeInputSchema = z.object({

@@ -3,9 +3,9 @@ from pathlib import Path
 
 from langchain_core.messages import AIMessage, SystemMessage, ToolMessage
 from langgraph.checkpoint.memory import InMemorySaver
-from test_goal_api import decision, finish_onboarding, plan_request, post, uid
+from test_goal_api import decision, plan_request, post, uid
 
-from app.domains.workflow.engine.agents import Mission, SlotChoice
+from app.domains.workflow.engine.agents import Mission
 from app.domains.workflow.engine.main_graph import build_main_graph
 from app.domains.workflow.engine.providers import LangChainRoles
 from app.domains.workflow.engine.schemas import Insight, Topics
@@ -43,13 +43,21 @@ async def first(client, **options):
 def test_main_graph_boundaries():
     compiled = build_main_graph(InMemorySaver())
     assert compiled.name == "Main Workflow"
-    graph = compiled.get_graph()
+    graph = compiled.get_graph(xray=False)
+    assert set(graph.nodes.keys()) == {
+        "__start__",
+        "ActionShapingNode",
+        "ProposalConfirmNode",
+        "ReflectionNode",
+        "__end__",
+    }
+    xray = compiled.get_graph(xray=True)
     assert {
-        "ReadinessCheckNode",
-        "DetailedPlanSubgraph",
-        "UserConfirmationNode",
-        "PlanCommitNode",
-    } <= graph.nodes.keys()
+        "ActionShapingNode:ActionShapingLLM",
+        "ActionShapingNode:AllocateAndValidateMVA",
+        "ReflectionNode:BarrierReflectionLLM",
+        "ReflectionNode:ReviewInterrupt",
+    } <= set(xray.nodes.keys())
 
 
 async def test_habit_day_scores_and_next_day(api):
@@ -165,8 +173,6 @@ class ScriptedModel:
                     return Topics(items=[{"id": "a", "title": "산책", "minutes": 5}])
                 if schema is Mission:
                     return Mission(title="5분 산책", minutes=5, rationale="선택한 습관이에요.")
-                if schema is SlotChoice:
-                    return SlotChoice(index=0, guidance="이 시간에 가능해요.")
                 return Insight(summary="다음에 다시 걸어볼까요?")
 
         return Final()
@@ -177,14 +183,15 @@ async def test_tools_and_time_only_revision(api):
     model = ScriptedModel()
     app.state.container.engine.roles = LangChainRoles(model)
     waiting = await first(client)
+    before_calls = len(model.calls)
     window = req()["windows"][0]
     window["start"] = (datetime.fromisoformat(window["start"]) + timedelta(minutes=20)).isoformat()
     revised = await post(
         client, "resume", decision(waiting, "reschedule", changes={"windows": [window]})
     )
     assert pending(revised)["draft"]["version"] == 2
+    assert len(model.calls) == before_calls
     assert [s for s, _ in model.calls].count(Mission) == 1
-    assert all(messages for s, messages in model.calls if s is SlotChoice)
     await post(client, "resume", decision(revised))
     result = await post(client, "start", req(intent="HABIT_REVIEW"))
     await post(client, "resume", decision(result, "record"))
@@ -202,12 +209,10 @@ async def test_graph_sends_documented_personas_to_tools_and_structured_outputs(a
     await post(client, "resume", decision(review, "record"))
 
     role_by_call = {
-        "Topics": "habit",
-        "Mission": "habit",
-        "Insight": "habit",
-        "get_habit_history": "habit",
-        "SlotChoice": "schedule",
-        "find_available_slots": "schedule",
+        "Topics": "action-shaping",
+        "Mission": "action-shaping",
+        "Insight": "reflection",
+        "get_habit_history": "reflection",
     }
     assert {name for name, _ in model.system_messages} == set(role_by_call)
     for name, message in model.system_messages:
@@ -278,7 +283,6 @@ async def test_habit_checkpoint_restarts_at_same_approval(tmp_path):
     ):
         token = (await client.post("/api/sessions")).json()["access_token"]
         client.headers["Authorization"] = "Bearer " + token
-        await finish_onboarding(client)
         review = await first(client)
         choice = decision(review)
     app = create_app(settings)
@@ -494,3 +498,181 @@ async def test_short_day_respects_availability_without_changing_repeat_duration(
         ),
     )
     assert pending(revisit)["draft"]["steps"][0]["minutes"] == 20
+
+
+async def missed_practice(client):
+    """Approve one habit practice for today and report that it didn't happen."""
+    day = req()["windows"][0]["start"][:10]
+    entry = {
+        "mode": "direct",
+        "area": "MIND_BODY_SPIRIT",
+        "value": "몸을 돌보고 싶어요",
+        "action": "점심 먹고 10분 걷기",
+    }
+    setup = await post(
+        client,
+        "start",
+        req(
+            intent="HABIT_SETUP", calendar_known=False, windows=[], local_day=day, habit_entry=entry
+        ),
+    )
+    draft = await post(client, "resume", decision(setup, "select", changes={"minutes": 10}))
+    saved = await post(client, "resume", decision(draft))
+    plan = saved["goal_workspace"]["run"]["result"]["plan"]
+    review = await post(
+        client,
+        "start",
+        req(
+            intent="HABIT_REVIEW",
+            outcome="missed",
+            local_day=day,
+            message="너무 피곤해서 못 했어요",
+        ),
+    )
+    return day, plan, review
+
+
+async def test_missed_practice_review_is_a_bounded_conversation(api):
+    app, client, creds = api
+    day, plan, review = await missed_practice(client)
+    heard = pending(review)
+    assert heard["kind"] == "review"
+    assert heard["actions"] == ["reply", "replan", "record", "rest"]
+    assert heard["review"]["barrier"] == "energy" and heard["review"]["suggestion"] == "shrink"
+    assert heard["review"]["talk"] == [{"role": "user", "text": "너무 피곤해서 못 했어요"}]
+
+    blank = await post(client, "resume", decision(review, "reply", changes={"message": "  "}))
+    assert pending(blank)["review"]["talk"] == heard["review"]["talk"]
+    second = await post(
+        client,
+        "resume",
+        decision(blank, "reply", changes={"message": "점심시간에 일정이 많았어요"}),
+    )
+    assert pending(second)["review"]["suggestion"] == "reschedule"
+    talk = pending(second)["review"]["talk"]
+    assert [t["role"] for t in talk] == ["user", "agent", "user"]
+    assert talk[1]["text"] == heard["review"]["summary"]
+    third = await post(
+        client, "resume", decision(second, "reply", changes={"message": "그래도 해보고 싶어요"})
+    )
+    assert "reply" not in pending(third)["actions"]
+
+    next_day = (datetime.fromisoformat(day) + timedelta(days=1)).date().isoformat()
+    smaller = await post(
+        client,
+        "resume",
+        decision(
+            third,
+            "replan",
+            changes={
+                "next_day": next_day,
+                "action": "신발 신고 현관 나가기",
+                "minutes": 2,
+                "smaller": True,
+            },
+        ),
+    )
+    draft = pending(smaller)["draft"]
+    assert draft["replaces_plan_id"] == plan["id"] and draft["repeat_of"] == plan["id"]
+    assert (
+        draft["mission_day"] == next_day and draft["steps"][0]["title"] == "신발 신고 현관 나가기"
+    )
+    approved = await post(client, "resume", decision(smaller))
+    plans = {p["id"]: p for p in approved["goal_workspace"]["plans"]}
+    assert plans[plan["id"]]["retired_at"] and not plans[draft["id"]]["retired_at"]
+    history = app.state.container.practice.habit_history(creds["session_id"], plan["habit_id"])
+    reflection = next(d for d in history if d["day"] == day)["reflections"][0]
+    assert reflection.startswith("[하지 못한 날] 너무 피곤해서 못 했어요")
+    assert "그래도 해보고 싶어요" in reflection
+
+
+async def test_missed_practice_review_can_end_without_replanning(api):
+    _, client, _ = api
+    _, plan, review = await missed_practice(client)
+    rested = await post(client, "resume", decision(review, "rest"))
+    assert rested["goal_workspace"]["run"]["status"] == "RESTING"
+    kept = next(p for p in rested["goal_workspace"]["plans"] if p["id"] == plan["id"])
+    assert not kept["retired_at"]
+
+
+async def test_missed_practice_reply_still_goes_through_safety(tmp_path):
+    import httpx
+
+    from app.core.config import Settings
+    from app.main import create_app
+
+    app = create_app(Settings(data_dir=tmp_path, care_checks=True))
+    async with (
+        app.router.lifespan_context(app),
+        httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client,
+    ):
+        creds = (await client.post("/api/sessions")).json()
+        client.headers["Authorization"] = "Bearer " + creds["access_token"]
+        _, _, review = await missed_practice(client)
+        held = await post(
+            client, "resume", decision(review, "reply", changes={"message": "요즘은 죽고 싶어요"})
+        )
+        assert held["support_hold"]
+
+
+async def test_single_click_approve_and_cross_agent_shrink_handoff(api):
+    _, client, _ = api
+    day = req()["windows"][0]["start"][:10]
+    entry = {
+        "mode": "direct",
+        "area": "MIND_BODY_SPIRIT",
+        "value": "몸을 돌보고 싶어요",
+        "action": "점심 먹고 10분 걷기",
+    }
+    setup = await post(
+        client,
+        "start",
+        req(
+            intent="HABIT_SETUP", calendar_known=False, windows=[], local_day=day, habit_entry=entry
+        ),
+    )
+    assert "approve" in pending(setup)["actions"]
+    confirmed = await post(
+        client,
+        "resume",
+        decision(setup, "approve", changes={"cue": "점심 먹고", "minutes": 10}),
+    )
+    assert confirmed["goal_workspace"]["run"]["status"] == "CONFIRMED"
+    plan = confirmed["goal_workspace"]["run"]["result"]["plan"]
+    assert plan["cue"] == "점심 먹고"
+
+    review = await post(
+        client,
+        "start",
+        req(
+            intent="HABIT_REVIEW",
+            outcome="missed",
+            local_day=day,
+            message="너무 크게 느껴졌어요",
+        ),
+    )
+    next_day = (datetime.fromisoformat(day) + timedelta(days=1)).date().isoformat()
+    shrunk = await post(
+        client,
+        "resume",
+        decision(
+            review,
+            "replan",
+            changes={"next_day": next_day, "smaller": True, "auto_shrink": True},
+        ),
+    )
+    draft = pending(shrunk)["draft"]
+    assert draft["steps"][0]["title"] != "점심 먹고 10분 걷기"
+    assert draft["steps"][0]["minutes"] <= 5
+    done = await post(client, "resume", decision(shrunk))
+    assert done["goal_workspace"]["run"]["status"] == "CONFIRMED"
+
+    after_day = (datetime.fromisoformat(next_day) + timedelta(days=1)).date().isoformat()
+    review2 = await post(client, "start", req(intent="HABIT_REVIEW", local_day=next_day))
+    direct = await post(
+        client,
+        "resume",
+        decision(review2, "replan", changes={"next_day": after_day, "confirm": True}),
+    )
+    assert direct["goal_workspace"]["run"]["status"] == "CONFIRMED"
+    assert direct["goal_workspace"]["run"]["result"]["plan"]["mission_day"] == after_day

@@ -12,12 +12,13 @@ import { completeQuest } from '@/features/game/game.functions'
 import type { Game, StageOf } from '@/features/game/schemas'
 import { useCommand } from '@/features/game/use-command'
 import { addDays, dayLabel, localDay } from '@/lib/time'
+import { CUES } from './cues'
+import { MissedReport } from './missed-stages'
 import { QuestCard } from './quest-card'
 import { useDecision } from './use-decision'
 
 type Clock = Pick<Game, 'today' | 'timezone'>
 
-const CUES = ['아침에 일어나서', '점심을 먹고 나서', '집에 돌아와서', '잠들기 전', '편한 때']
 /** 생활 리듬과 같은 순간을 뜻하는 계기는 한 번만 보여준다. */
 const SAME_MOMENT: Record<string, string> = { '일어난 뒤': '아침에 일어나서' }
 
@@ -28,6 +29,7 @@ export function ProposalStage({ stage }: { stage: StageOf<'proposal'> }) {
   const cues = !stage.cue || CUES.includes(stage.cue) ? CUES : [stage.cue, ...others]
   const [cue, setCue] = useState(stage.cue || '편한 때')
   const { answer, pending } = useDecision(stage)
+  const directApprove = stage.actions.includes('approve')
   return (
     <>
       <p className="text-sm text-ink-soft">{stage.goal}</p>
@@ -56,10 +58,12 @@ export function ProposalStage({ stage }: { stage: StageOf<'proposal'> }) {
       <Button
         block
         disabled={pending || !action.trim()}
-        onClick={() => void answer('select', { changes: { action, cue } })}
+        onClick={() =>
+          void answer(directApprove ? 'approve' : 'select', { changes: { action, cue } })
+        }
       >
-        계획 확인하기
-        <Icon name="next" tone="paper" />
+        <Icon name={directApprove ? 'done' : 'next'} tone="paper" />
+        {directApprove ? '이 계획으로 정하기' : '계획 확인하기'}
       </Button>
       <Button variant="ghost" block disabled={pending} onClick={() => void answer('defer')}>
         나중에 정하기
@@ -163,6 +167,8 @@ export function ActiveStage({ stage, ...clock }: { stage: StageOf<'active'> } & 
         {complete.pending ? '기록하고 있어요' : early ? '미리 해봤어요' : '해봤어요'}
       </Button>
       <p className="text-center text-sm text-ink-soft">아직이라면 그대로 두어도 괜찮아요.</p>
+      {/* 아직 오지 않은 날의 행동은 돌아볼 것이 없다. */}
+      {!early && <MissedReport day={day ?? clock.today} />}
     </>
   )
 }
@@ -193,7 +199,7 @@ export function ReviewStage({ stage, ...clock }: { stage: StageOf<'review'> } & 
       <Button
         block
         disabled={pending}
-        onClick={() => void answer('replan', { changes: { nextDay } })}
+        onClick={() => void answer('replan', { changes: { nextDay, confirm: true } })}
       >
         <Icon name="today" tone="paper" />
         그대로 다시 하기
@@ -236,12 +242,24 @@ export function ReviewStage({ stage, ...clock }: { stage: StageOf<'review'> } & 
           <Button
             block
             disabled={pending || !action.trim()}
-            onClick={() =>
-              void answer('replan', { changes: { nextDay, action, minutes, smaller } })
-            }
+            onClick={() => {
+              const autoShrink = smaller && action.trim() === (last?.title ?? '').trim()
+              void answer('replan', {
+                changes: {
+                  nextDay,
+                  action,
+                  minutes,
+                  smaller,
+                  autoShrink,
+                  confirm: !autoShrink,
+                },
+              })
+            }}
           >
-            계획 확인하기
-            <Icon name="next" tone="paper" />
+            <Icon name="done" tone="paper" />
+            {smaller && action.trim() === (last?.title ?? '').trim()
+              ? '더 작은 첫 동작 추천받기'
+              : '이 계획으로 정하기'}
           </Button>
         </div>
       </Reveal>

@@ -1,4 +1,6 @@
-"""Two role-scoped model calls. Tools close over the authenticated user's context."""
+"""Two clinical role-scoped model calls: Action Shaping and Barrier & Reflection.
+Tools close over the authenticated user's context; slot allocation is deterministic Python.
+"""
 
 import asyncio
 import hashlib
@@ -16,7 +18,9 @@ from app.core.helpers import encode
 from app.core.schemas import Model
 from app.domains.workflow.schemas import PracticeAction, SceneFacts
 
-from .schemas import Topics
+from .schemas import BarrierReview, Topics
+
+AgentRole = Literal["action-shaping", "reflection"]
 
 
 class Mission(Model):
@@ -25,13 +29,8 @@ class Mission(Model):
     rationale: str = Field(min_length=1, max_length=300)
 
 
-class SlotChoice(Model):
-    index: int = Field(ge=0)
-    guidance: str = Field(min_length=1, max_length=250)
-
-
 @cache
-def persona_prompt(role: Literal["habit", "schedule"]) -> str:
+def persona_prompt(role: AgentRole) -> str:
     filename = f"{role}-agent-persona.md"
     package = Path(__file__).resolve().parent
     path = package / "personas" / filename
@@ -52,13 +51,13 @@ def persona_prompt(role: Literal["habit", "schedule"]) -> str:
     return prompt.strip()
 
 
-async def advise(ctx, role: Literal["habit", "schedule"], data, schema, default, reader=None):
+async def advise(ctx, role: AgentRole, data, schema, default, reader=None):
     model = getattr(ctx.roles, "model", None)
     if model is None:
         return default
     # Interrupted nodes replay from the top. Preserve the options already shown in this thread.
     key = hashlib.sha256(
-        encode(["habit-v2", ctx.user, ctx.thread, role, schema.__name__, data]).encode()
+        encode(["ba-minimal-v1", ctx.user, ctx.thread, role, schema.__name__, data]).encode()
     ).hexdigest()
     cached = ctx.records.cache(key)
     if cached is not None:
@@ -94,15 +93,6 @@ def history_tool(ctx, habit_id):
         return ctx.records.habit_history(ctx.user, habit_id)
 
     return get_habit_history
-
-
-def slots_tool(slots):
-    @tool
-    def find_available_slots() -> list[dict]:
-        """Read verified time slots for the current mission in the current calendar snapshot."""
-        return slots
-
-    return find_available_slots
 
 
 # Demo actions for each way of starting: words that identify the preference, then the action.
@@ -171,7 +161,7 @@ async def first_action(ctx, entry, profile, tasks):
 
         facts = await advise(
             ctx,
-            "habit",
+            "action-shaping",
             {
                 "task": "사용자 문장에서 기존 일과, 의미 있었던 경험, 장벽을 각각 그대로 발췌. 언급되지 않으면 빈 문자열.",
                 "scene": scene,
@@ -227,7 +217,7 @@ async def first_action(ctx, entry, profile, tasks):
         return default, facts
     proposed = await advise(
         ctx,
-        "habit",
+        "action-shaping",
         {
             "task": "사용자가 정한 가치와 최근 장면에 맞는 지속 목표와 한 번에 끝낼 수 있는 작은 행동을 제안. 구체적인 시각은 만들지 않는다.",
             "value": value,
@@ -263,8 +253,70 @@ async def suggest_habits(ctx, profile, goals):
     default = Topics(items=[{"id": "first", "title": title[:160], "minutes": 5}])
     return await advise(
         ctx,
-        "habit",
+        "action-shaping",
         {"task": "반복할 작은 습관 후보", "profile": profile, "goals": goals},
         Topics,
         default,
+    )
+
+
+# Demo classification of a missed practice. Each barrier keeps one gentle reply and one adjustment.
+BARRIER_WORDS = [
+    ("unwell", ("몸이 좋지", "아프", "아팠", "몸살", "감기", "병원", "열이")),
+    ("forgot", ("잊", "깜빡", "까먹", "생각이 안", "몰랐")),
+    ("time", ("시간", "바빠", "바빴", "바쁘", "늦게", "야근", "일정", "약속")),
+    ("energy", ("기운", "지쳐", "지쳤", "피곤", "힘들", "힘이 없", "졸려", "무기력", "누워")),
+    ("too_big", ("부담", "크게", "너무 길", "엄두", "많아", "어려")),
+    ("interest", ("마음이 가지", "하기 싫", "재미없", "의미", "내키지", "흥미", "별로")),
+]
+BARRIER_REPLIES = {
+    "time": ("시간이 빠듯했군요. 그런 날도 있어요. 하기 쉬운 때로 옮겨 볼까요?", "reschedule"),
+    "forgot": (
+        "깜빡하는 건 자연스러운 일이에요. 이미 하는 일 바로 뒤로 때를 옮겨 볼까요?",
+        "reschedule",
+    ),
+    "energy": (
+        "기운이 없는 날이었군요. 말해 줘서 고마워요. 아주 작은 첫 동작만 남겨 볼까요?",
+        "shrink",
+    ),
+    "too_big": ("시작하기에 조금 컸던 것 같아요. 첫 동작만 남겨 볼까요?", "shrink"),
+    "interest": (
+        "마음이 가지 않았군요. 같은 가치를 위한 다른 행동을 골라 볼까요?",
+        "swap",
+    ),
+    "unwell": ("몸이 좋지 않았군요. 오늘은 회복이 먼저예요. 쉬어도 괜찮아요.", "rest"),
+    "other": (
+        "이야기해 줘서 고마워요. 무엇이 가장 걸렸는지 한 가지만 더 들려줄래요? 첫 동작만 남겨도 좋아요.",
+        "shrink",
+    ),
+}
+
+
+def classify_barrier(text):
+    for barrier, words in BARRIER_WORDS:
+        if any(word in text for word in words):
+            return barrier
+    return "other"
+
+
+async def barrier_review(ctx, habit, talk, reader=None):
+    """Hear why a practice didn't happen and suggest one adjustment. The graph decides the rest."""
+    said = [t["text"] for t in reversed(talk) if t["role"] == "user"]
+    barrier = next((b for b in map(classify_barrier, said) if b != "other"), "other")
+    summary, suggestion = BARRIER_REPLIES[barrier]
+    return await advise(
+        ctx,
+        "reflection",
+        {
+            "task": (
+                "정한 행동을 하지 못한 날의 대화. 사용자의 말을 먼저 그대로 반영하고 탓하지 않는다. "
+                "장벽(barrier)을 하나 고르고, 더 작게(shrink), 때 바꾸기(reschedule), "
+                "다른 행동(swap), 쉬기(rest) 중 조정 하나를 제안한다. 질문은 한 번에 하나만 한다."
+            ),
+            "habit": habit.get("title"),
+            "conversation": talk,
+        },
+        BarrierReview,
+        BarrierReview(summary=summary, barrier=barrier, suggestion=suggestion),
+        reader,
     )

@@ -63,13 +63,9 @@ class WorkspaceService:
         plans = self.planning.confirmed_plans(sid)
         completions = self.practice.completions(sid)
         habit = self.planning.habit(sid)
-        ready = self.wellbeing.is_ready(sid)
         result["goal_workspace"] = {
             "run": run,
-            "readiness_complete": ready,
-            "onboarding_step": onboarding_step(
-                self.sessions.settings(sid), ready=ready, approved=bool(plans)
-            ),
+            "onboarding_step": onboarding_step(self.sessions.settings(sid), approved=bool(plans)),
             "next_step": None
             if session["support_hold"]
             else self.practice.next_step(plans, completions),
@@ -87,12 +83,10 @@ class WorkspaceService:
 
     def _experience(self, sid, session):
         preferences = self.sessions.preferences(sid)
-        assessments = self.wellbeing.assessments(sid)
         last_seen = datetime.fromisoformat(preferences["last_seen"])
         return ExperienceView(
             settings=Preferences.model_validate_json(preferences["settings_json"]),
             checkins=self.wellbeing.checkins(sid),
-            assessments=assessments,
             conversations=self.workflow.messages(sid),
             notifications=[] if session["support_hold"] else self.notifications.pending(sid),
             weekly=json.loads(session["weekly_json"]) if session["weekly_json"] else None,
@@ -100,5 +94,4 @@ class WorkspaceService:
             barrier_plan_id=preferences["barrier_plan_id"],
             days_away=max(0, (datetime.now(UTC) - last_seen).days),
             skip_count=self.activity.skip_count(sid),
-            phq9_due=self.wellbeing.screening_due(assessments),
         )

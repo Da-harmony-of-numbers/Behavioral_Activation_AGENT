@@ -47,19 +47,22 @@ describe('toGame', () => {
     expect(stage).toMatchObject({ kind: 'approval', quest: { planId: 'draft', version: 2 } })
   })
 
-  it('상태 확인과 안전 확인을 일반 조건 입력과 구분한다', () => {
-    const kind = (reason: string) =>
-      game({
-        run: {
-          thread_id: 't',
-          status: 'WAITING',
-          interrupts: [{ interrupt_id: 'i', kind: 'conditions', actions: ['update'], reason }],
-        },
-      }).stage.kind
-    expect(kind('SCREENING_REQUIRED')).toBe('screening')
-    expect(kind('CURRENT_SAFETY')).toBe('safety')
-    expect(kind('CARE_OFFER')).toBe('safety')
-    expect(kind('INSUFFICIENT_TIME')).toBe('conditions')
+  it('조건 입력 대기를 conditions 단계로 옮긴다', () => {
+    const stage = game({
+      run: {
+        thread_id: 't',
+        status: 'WAITING',
+        interrupts: [
+          {
+            interrupt_id: 'i',
+            kind: 'conditions',
+            actions: ['update'],
+            reason: 'INSUFFICIENT_TIME',
+          },
+        ],
+      },
+    }).stage
+    expect(stage).toMatchObject({ kind: 'conditions', reason: 'INSUFFICIENT_TIME' })
   })
 
   it('지난 약속보다 오늘 이후의 약속을 먼저 보여준다', () => {
@@ -81,6 +84,36 @@ describe('toGame', () => {
     expect(result.stage).toEqual({ kind: 'idle', hasHabit: true, reviewDay: '2026-11-29' })
     // UTC로는 28일이지만 사용자의 시간대에서는 29일이다.
     expect(result.records).toMatchObject([{ title: 'a 행동', day: '2026-11-29' }])
+  })
+
+  it('하지 못한 날의 회고는 대화와 추천 조정을 함께 옮긴다', () => {
+    const review = (extra: object) =>
+      game({
+        habit: { id: 'habit', title: '걷기', minutes: 5 },
+        plans: [plan('a', '2026-11-28')],
+        request: { local_day: '2026-11-28' },
+        run: {
+          thread_id: 't',
+          status: 'WAITING',
+          interrupts: [
+            {
+              interrupt_id: 'i',
+              kind: 'review',
+              actions: ['reply', 'replan', 'record', 'rest'],
+              review: { summary: '기운이 없었군요.', ...extra },
+            },
+          ],
+        },
+      }).stage
+    const talk = [{ role: 'user', text: '기운이 없었어요' }]
+    expect(review({ barrier: 'energy', suggestion: 'shrink', talk })).toMatchObject({
+      kind: 'review',
+      day: '2026-11-28',
+      last: { title: 'a 행동', minutes: 3 },
+      missed: { suggestion: 'shrink', talk },
+    })
+    // 완료한 뒤의 회고에는 대화가 없다.
+    expect(review({})).toMatchObject({ kind: 'review', missed: null })
   })
 
   it('세계 진행도를 계산하지 않고 백엔드 값 그대로 옮긴다', () => {

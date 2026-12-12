@@ -55,12 +55,13 @@ class GoalRequest(Model):
         "CHAT",
         "SUPPORT",
         "HABIT",
-        "HABIT_CHECK",
         "HABIT_SETUP",
         "HABIT_CHAT",
         "HABIT_REVIEW",
     ] = "HABIT"
     message: str = Field(default="", max_length=2000)
+    # A HABIT_REVIEW of a practice that didn't happen asks what got in the way.
+    outcome: Literal["done", "missed"] | None = Field(default=None, exclude_if=lambda v: v is None)
     profile: GoalProfile = Field(default_factory=GoalProfile)
     goals: list[Goal] = Field(default_factory=list, max_length=30)
     tasks: list[Task] = Field(default_factory=list, max_length=10)
@@ -119,6 +120,7 @@ class Decision(Model):
         "defer",
         "update",
         "replan",
+        "reply",
         "record",
         "rest",
         "reschedule",
@@ -127,7 +129,6 @@ class Decision(Model):
         "first_step",
         "minimum",
         "shrink_step",
-        "continue_safe",
         "support",
         "urgent_help",
     ]

@@ -90,11 +90,19 @@ async def test_help_and_pet_remain_app_code_paths(harness):
     assert effects.status_code == 200
 
 
-async def test_risk_input_keeps_shared_support_path(harness):
-    _, client, _ = harness
-    response = await client.post("/api/chat", json={"request_id": rid(), "message": "죽고 싶어요"})
-    assert response.status_code == 200
-    assert response.json()["support_hold"]
+async def test_risk_input_keeps_shared_support_path(tmp_path):
+    app = create_app(Settings(data_dir=tmp_path, care_checks=True))
+    async with (
+        app.router.lifespan_context(app),
+        httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client,
+    ):
+        credentials = (await client.post("/api/sessions")).json()
+        client.headers["Authorization"] = "Bearer " + credentials["access_token"]
+        response = await client.post(
+            "/api/chat", json={"request_id": rid(), "message": "죽고 싶어요"}
+        )
+        assert response.status_code == 200
+        assert response.json()["support_hold"]
 
 
 async def test_existing_approved_plan_completion_is_preserved(harness):

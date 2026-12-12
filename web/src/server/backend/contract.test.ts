@@ -48,7 +48,6 @@ const requests = {
   OnboardingArea: s.onboardingAreaSchema,
   OnboardingProfile: s.onboardingProfileSchema,
   GoalProfile: s.goalProfileSchema,
-  AssessmentRequest: s.assessmentRequestSchema,
   EventRequest: s.eventRequestSchema,
   GoalRequest: s.goalRequestSchema,
   HabitEntry: s.habitEntrySchema,

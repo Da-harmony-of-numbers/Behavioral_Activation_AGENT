@@ -13,6 +13,18 @@ class Insight(Model):
     summary: str = Field(min_length=1, max_length=1200)
 
 
+Barrier = Literal["time", "forgot", "energy", "too_big", "interest", "unwell", "other"]
+Adjustment = Literal["shrink", "reschedule", "swap", "rest"]
+
+
+class BarrierReview(Model):
+    """What the agent heard about a missed practice and the one adjustment it suggests."""
+
+    summary: str = Field(min_length=1, max_length=400)
+    barrier: Barrier
+    suggestion: Adjustment
+
+
 class Topics(Model):
     items: list[Topic] = Field(min_length=1, max_length=3)
 

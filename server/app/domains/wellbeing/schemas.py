@@ -23,15 +23,3 @@ class CheckinView(StrictModel):
     local_date: str = Field(...)
     mood: int | None = Field(...)
     note: str = Field(...)
-
-
-class AssessmentRequest(StrictModel):
-    answers: list[Annotated[int, Field(ge=0, le=3)]] = Field(..., min_length=9, max_length=9)
-    request_id: UUID = Field(...)
-
-
-class AssessmentView(StrictModel):
-    created_at: str = Field(...)
-    id: str = Field(...)
-    item9: int = Field(...)
-    total: int = Field(...)

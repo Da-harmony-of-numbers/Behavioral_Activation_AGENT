@@ -58,21 +58,6 @@ const goalProfile = ({
   routines: routine && routine !== VARIED_ROUTINE ? [routine] : [],
 })
 
-function startCheck(token: string, view: SessionView, requestId: string, day: string) {
-  const {
-    value = '',
-    preference = '',
-    routine = '',
-  } = view.experience.settings.value_profile ?? {}
-  return backend.startGoal(token, {
-    request_id: requestId,
-    intent: 'HABIT_CHECK',
-    local_day: day,
-    calendar_known: false,
-    profile: goalProfile({ value, preference, routine }),
-  })
-}
-
 export const saveBasics = createServerFn({ method: 'POST' })
   .validator(s.basicsInputSchema)
   .handler(({ data }) =>
@@ -99,13 +84,12 @@ export const saveArea = createServerFn({ method: 'POST' })
     ),
   )
 
-/** 가치와 선호를 저장한다. 상태 확인이 남아 있으면 바로 이어서 연다. */
+/** 가치와 선호를 저장한다. */
 export const saveProfile = createServerFn({ method: 'POST' })
   .validator(s.profileInputSchema)
   .handler(({ data }) =>
-    attempt(async () => {
-      const token = requireToken()
-      const view = await backend.saveOnboarding(token, {
+    attempt(() =>
+      backend.saveOnboarding(requireToken(), {
         request_id: data.requestId,
         step: 'profile',
         area: data.area,
@@ -113,19 +97,8 @@ export const saveProfile = createServerFn({ method: 'POST' })
         preference: data.preference,
         action_candidate: data.actionCandidate,
         note: data.note,
-      })
-      if (view.support_hold || view.goal_workspace?.onboarding_step !== 'readiness') return view
-      return startCheck(token, view, `${data.requestId}:check`, data.day)
-    }),
-  )
-
-export const checkReadiness = createServerFn({ method: 'POST' })
-  .validator(s.checkInputSchema)
-  .handler(({ data }) =>
-    attempt(async () => {
-      const token = requireToken()
-      return startCheck(token, await backend.state(token), data.requestId, data.day)
-    }),
+      }),
+    ),
   )
 
 export const askForQuest = createServerFn({ method: 'POST' })
@@ -179,11 +152,26 @@ export const reviewQuest = createServerFn({ method: 'POST' })
     ),
   )
 
+export const reportMissed = createServerFn({ method: 'POST' })
+  .validator(s.missedInputSchema)
+  .handler(({ data }) =>
+    attempt(() =>
+      backend.startGoal(requireToken(), {
+        request_id: data.requestId,
+        intent: 'HABIT_REVIEW',
+        outcome: 'missed',
+        local_day: data.day,
+        calendar_known: false,
+        message: data.message,
+      }),
+    ),
+  )
+
 export const decide = createServerFn({ method: 'POST' })
   .validator(s.decisionInputSchema)
   .handler(({ data }) =>
     attempt(() => {
-      const { nextDay, ...changes } = data.changes ?? {}
+      const { nextDay, autoShrink, ...changes } = data.changes ?? {}
       return backend.resumeGoal(requireToken(), {
         request_id: data.requestId,
         thread_id: data.threadId,
@@ -192,28 +180,12 @@ export const decide = createServerFn({ method: 'POST' })
           action: data.action,
           ...(data.draft ? { draft_id: data.draft.id, version: data.draft.version } : {}),
           ...(data.topicId ? { topic_id: data.topicId } : {}),
-          changes: { ...changes, ...(nextDay ? { next_day: nextDay } : {}) },
+          changes: {
+            ...changes,
+            ...(nextDay ? { next_day: nextDay } : {}),
+            ...(autoShrink !== undefined ? { auto_shrink: autoShrink } : {}),
+          },
         },
-      })
-    }),
-  )
-
-export const submitScreening = createServerFn({ method: 'POST' })
-  .validator(s.screeningInputSchema)
-  .handler(({ data }) =>
-    attempt(async () => {
-      const token = requireToken()
-      const view = await backend.saveAssessment(token, {
-        request_id: data.requestId,
-        answers: data.answers,
-      })
-      // 백엔드가 지원 화면으로 전환했다면 계획을 이어가지 않는다.
-      if (view.support_hold) return view
-      return backend.resumeGoal(token, {
-        request_id: `${data.requestId}:resume`,
-        thread_id: data.threadId,
-        interrupt_id: data.interruptId,
-        decision: { action: 'update' },
       })
     }),
   )

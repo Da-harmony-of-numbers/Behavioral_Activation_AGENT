@@ -15,18 +15,14 @@ def record(directory: Path, user: str, epoch: int, reference: str):
         row = common.execute(
             "SELECT support_hold,epoch,context_revision FROM sessions WHERE session_id=?", (user,)
         ).fetchone()
-        screen = common.execute(
-            "SELECT id FROM assessments WHERE session_id=? ORDER BY created_at DESC,rowid DESC LIMIT 1",
-            (user,),
-        ).fetchone()
     if not row or row[:2] != (1, epoch):
         raise ValueError("No current support episode matches that session and epoch")
     with sqlite3.connect(
         (directory / "goals.db").resolve().as_uri() + "?mode=rw", uri=True
     ) as goals:
         goals.execute(
-            "INSERT OR REPLACE INTO support_reviews(user,epoch,context_revision,assessment,reference) VALUES(?,?,?,?,?)",
-            (user, epoch, row[2], screen[0] if screen else None, reference.strip()),
+            "INSERT OR REPLACE INTO support_reviews(user,epoch,context_revision,reference) VALUES(?,?,?,?)",
+            (user, epoch, row[2], reference.strip()),
         )
 
 

@@ -27,15 +27,6 @@ def plan_request(**patch):
     }
 
 
-async def finish_onboarding(client):
-    recorded = await client.post("/api/assessments", json={"request_id": uid(), "answers": [0] * 9})
-    assert recorded.status_code == 200
-    check = await post(client, "start", plan_request())
-    assert check["goal_workspace"]["run"]["interrupts"][0]["reason"] == "CURRENT_SAFETY"
-    consent = await post(client, "resume", decision(check, "continue_safe"))
-    await post(client, "resume", decision(consent, "cancel"))
-
-
 @pytest.fixture
 async def api(tmp_path):
     app = create_app(Settings(data_dir=tmp_path))
@@ -45,7 +36,6 @@ async def api(tmp_path):
     ):
         creds = (await client.post("/api/sessions")).json()
         client.headers["Authorization"] = "Bearer " + creds["access_token"]
-        await finish_onboarding(client)
         yield app, client, creds
 
 
@@ -203,11 +193,17 @@ async def test_support_cancels_effects_and_invalidates_pending_run(api):
     assert next_run["goal_workspace"]["run"]["status"] == "WAITING"
 
 
-async def test_nested_profile_risk_uses_common_support(api):
-    _, client, _ = api
-    state = await post(client, "start", plan_request(profile={"values": ["죽고 싶어요"]}))
-    assert state["support_hold"]
-    assert not state["goal_workspace"]["plans"]
+async def test_nested_profile_risk_uses_common_support(tmp_path):
+    app = create_app(Settings(data_dir=tmp_path, care_checks=True))
+    async with (
+        app.router.lifespan_context(app),
+        httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client,
+    ):
+        creds = (await client.post("/api/sessions")).json()
+        client.headers["Authorization"] = "Bearer " + creds["access_token"]
+        state = await post(client, "start", plan_request(profile={"values": ["죽고 싶어요"]}))
+        assert state["support_hold"]
+        assert not state["goal_workspace"]["plans"]
 
 
 async def test_restart_restores_approval_and_request_receipts(tmp_path):
@@ -218,7 +214,6 @@ async def test_restart_restores_approval_and_request_receipts(tmp_path):
     ):
         credentials = (await client.post("/api/sessions")).json()
         client.headers["Authorization"] = "Bearer " + credentials["access_token"]
-        await finish_onboarding(client)
         waiting = await post(client, "start", plan_request())
     app2 = create_app(Settings(data_dir=tmp_path))
     async with (

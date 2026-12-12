@@ -21,23 +21,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/assessments": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Assessments */
-        post: operations["assessments_api_assessments_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/chat": {
         parameters: {
             query?: never;
@@ -617,27 +600,6 @@ export interface components {
              */
             scope: "plan" | "day";
         };
-        /** AssessmentRequest */
-        AssessmentRequest: {
-            /** Answers */
-            answers: number[];
-            /**
-             * Request Id
-             * Format: uuid
-             */
-            request_id: string;
-        };
-        /** AssessmentView */
-        AssessmentView: {
-            /** Created At */
-            created_at: string;
-            /** Id */
-            id: string;
-            /** Item9 */
-            item9: number;
-            /** Total */
-            total: number;
-        };
         /** CarryAction */
         CarryAction: {
             /** Plan Id */
@@ -745,7 +707,7 @@ export interface components {
              * Action
              * @enum {string}
              */
-            action: "approve" | "revise" | "cancel" | "select" | "defer" | "update" | "replan" | "record" | "rest" | "reschedule" | "shrink" | "detail" | "first_step" | "minimum" | "shrink_step" | "continue_safe" | "support" | "urgent_help";
+            action: "approve" | "revise" | "cancel" | "select" | "defer" | "update" | "replan" | "reply" | "record" | "rest" | "reschedule" | "shrink" | "detail" | "first_step" | "minimum" | "shrink_step" | "support" | "urgent_help";
             /** Changes */
             changes?: {
                 [key: string]: unknown;
@@ -952,8 +914,6 @@ export interface components {
         };
         /** ExperienceView */
         ExperienceView: {
-            /** Assessments */
-            assessments?: components["schemas"]["AssessmentView"][];
             /** Barrier Plan Id */
             barrier_plan_id?: string | null;
             /** Checkins */
@@ -967,11 +927,6 @@ export interface components {
             days_away: number;
             /** Notifications */
             notifications?: components["schemas"]["NotificationView"][];
-            /**
-             * Phq9 Due
-             * @default true
-             */
-            phq9_due: boolean;
             /**
              * Resting
              * @default false
@@ -1160,7 +1115,7 @@ export interface components {
              * @default HABIT
              * @enum {string}
              */
-            intent: "PLAN" | "REVIEW" | "CHAT" | "SUPPORT" | "HABIT" | "HABIT_CHECK" | "HABIT_SETUP" | "HABIT_CHAT" | "HABIT_REVIEW";
+            intent: "PLAN" | "REVIEW" | "CHAT" | "SUPPORT" | "HABIT" | "HABIT_SETUP" | "HABIT_CHAT" | "HABIT_REVIEW";
             /** Local Day */
             local_day?: string | null;
             /**
@@ -1174,6 +1129,8 @@ export interface components {
              * @enum {string}
              */
             mode: "general" | "rush";
+            /** Outcome */
+            outcome?: ("done" | "missed") | null;
             profile?: components["schemas"]["GoalProfile"];
             /** Replaces Plan Id */
             replaces_plan_id?: string | null;
@@ -1230,7 +1187,7 @@ export interface components {
             habit?: components["schemas"]["Topic"] | null;
             next_step?: components["schemas"]["NextStep"] | null;
             /** Onboarding Step */
-            onboarding_step?: ("basics" | "area" | "value" | "readiness" | "first_plan" | "done") | null;
+            onboarding_step?: ("basics" | "area" | "value" | "first_plan" | "done") | null;
             /** Plans */
             plans?: components["schemas"]["GoalPlan"][];
             /**
@@ -1238,8 +1195,6 @@ export interface components {
              * @default demo
              */
             provider: string;
-            /** Readiness Complete */
-            readiness_complete?: boolean | null;
             request?: components["schemas"]["GoalRequest"] | null;
             /** Rewards */
             rewards?: components["schemas"]["GoalReward"][];
@@ -2018,41 +1973,6 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["AdjustmentRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SessionView"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    assessments_api_assessments_post: {
-        parameters: {
-            query?: never;
-            header?: {
-                authorization?: string | null;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AssessmentRequest"];
             };
         };
         responses: {

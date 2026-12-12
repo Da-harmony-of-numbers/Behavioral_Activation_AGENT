@@ -14,7 +14,7 @@ app/
     session/         create, authenticate, preferences; onboarding.py saves each step and decides the next
                      lifecycle.py creates and deletes sessions
     support/         safety.py (input policy), support hold; recovery.py returns from support
-    wellbeing/       check-ins, PHQ-9, readiness
+    wellbeing/       optional mood and energy check-ins
     activity/        retained plans and records; retired endpoints (WORKFLOW_UNAVAILABLE)
     notification/    effects + ACK, schedules; outbox.py saves output commands
     planning/        drafts, approval, habits, mission days, calendar
@@ -45,7 +45,7 @@ Draft approval, step completion and world link/depart each use one transaction t
 
 Preserve request idempotency, ownership, approval intervals, support priority and effects ACK behavior.
 Support handling is server code.
-PHQ-9 screening, safety checks and support holds run only when `BA_CARE_CHECKS=true` (default off). Tests turn it on in `tests/conftest.py`.
+Text-based crisis phrase checks run only when `BA_CARE_CHECKS=true` (default off).
 Onboarding ends with the first approved plan. Derive it from approved plans; never store a separate flag.
 Onboarding notes are only checked for safety. Never save them in the profile.
 Keep migrations 001–004 and existing user data. Never commit .env, databases, caches or virtual environments.
