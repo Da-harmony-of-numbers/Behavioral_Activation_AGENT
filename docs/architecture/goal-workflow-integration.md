@@ -1,6 +1,6 @@
 # 행동활성화 통합 워크플로우(`Main Workflow`) 설계 및 연동
 
-웹(`web/`)과 모바일(`mobile/`)의 모든 목표, 습관, 회고 요청은 인증된 세션 위에서 단일 통합 **`Main Workflow`**(순수 3코어 노드 / 8엣지 / 2대 임상 에이전트 서브그래프)로 처리됩니다. 계획의 원자적 확정, 비충돌 시간 배치, 보상 지급, 위기 지원 보류는 결정론적 서버 코드가 담당합니다.
+웹(`web/`)과 모바일(`mobile/`)의 모든 목표, 습관, 회고 요청은 인증된 세션 위에서 단일 통합 **`Main Workflow`**(순수 3코어 노드 / 8엣지 / 2대 임상 에이전트 서브그래프)로 처리됩니다. 승인된 계획의 버전 및 일정 충돌 확인 후 DB 저장, 비충돌 시간 배치, 보상 지급, 위기 지원 보류는 서버 코드가 담당합니다.
 
 ## 호출 흐름
 
@@ -8,7 +8,7 @@
 2. `GoalRequests` 파이프라인은 세션 소유권, 지원 보류 상태, 요청 ID 지문(멱등성)을 선검증합니다.
 3. `Main Workflow`는 `START`의 결정론적 조건 분기(`route_intent`)로 요청 의도에 따라 즉시 **`ActionShapingNode`**(`shape`) 또는 **`ReflectionNode`**(`reflect`)로 진입합니다(PHQ-9 설문 게이트 없음).
 4. **`ActionShapingNode`**(`ActionShapingLLM → AllocateAndValidateMVA`)는 **Action Shaping Agent**를 통해 가치 기반 단일 행동 또는 다단계 최소 시작 행동(`is_mva`: 5분 이하, 마찰도 2 이하)을 생성하고 Python `allocate()`로 일정 충돌과 MVA 제약을 검증한 뒤 초안 버전을 저장합니다.
-5. **`ProposalConfirmNode`**는 사용자 승인 대기(`interrupt`)와 원자적 DB 커밋을 단일 노드에서 처리합니다. 첫 제안 카드나 회고에서 이미 확인된 선택(`approve` / `confirm=true`)은 중복 승인 카드 없이 즉시 확정합니다.
+5. **`ProposalConfirmNode`**는 사용자 승인 대기(`interrupt`)와 초안 버전 및 일정 충돌 검사 후 DB 저장을 단일 노드에서 처리합니다. 첫 제안 카드나 회고에서 이미 확인된 선택(`approve` / `confirm=true`)은 중복 승인 카드 없이 바로 저장합니다.
 6. **`ReflectionNode`**(`ReadHabitContext → BarrierReflectionLLM → ReviewInterrupt`)는 **Barrier & Reflection Agent**와 전용 무인자 클로저 도구 `@tool get_habit_history`로 질문 즉답, 완료 회고, 미실천 날의 최대 3턴 장벽 대화(`reply` 루프)를 수행하고 필요 시 `ActionShapingNode`로 축소 재설계 핸드오프(`replan`)를 전달합니다.
 7. 클라이언트는 `thread_id`, `interrupt_id`, 초안 `draft_id` 및 `version`을 유지해 `/api/goals/resume`으로 응답하며, 단계 완료 입력(`/api/goals/complete`)은 완료 기록 및 시대 성장 보상으로 확정됩니다.
 

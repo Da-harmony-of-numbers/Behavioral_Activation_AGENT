@@ -10,7 +10,7 @@
 | **진입 및 설문 제거** | `SafetyGuard → ReadinessCheck(PHQ-9) → StageRouter` 직렬 3단 게이트 | PHQ-9 및 `EntryGateNode` 완전 제거, `START` 조건부 엣지(`route_intent`)로 즉시 분기 (위기 감지는 HTTP 파이프라인이 그래프 외부에서 처리) |
 | **에이전트 역할** | `Habit Agent`, `Schedule Agent`, `Step Builder Agent` | **[Action Shaping Agent](action-shaping-agent-persona.md)** + **[Barrier & Reflection Agent](reflection-agent-persona.md)** |
 | **시간 배정 방식** | 파이썬 슬롯 계산 후 `Schedule Agent` LLM이 인덱스 재선택 | `ActionShapingNode` 내 `AllocateAndValidateMVA`가 결정론적 Python `allocate()`로 즉시 배정 (시간 변경 시 추가 LLM 호출 0회) |
-| **사용자 승인 마찰** | 첫 목표(`first_action → plan_approval`) 및 회고 후 재계획 시 2단계 연속 승인 | 단일 확인 시 즉시 원자적 커밋(`ProposalConfirmNode` `preconfirmed`), 축소 및 재설계 위임 시에만 재승인 |
+| **사용자 승인 마찰** | 첫 목표(`first_action → plan_approval`) 및 회고 후 재계획 시 2단계 연속 승인 | 한 카드에서 확인 시 중복 질문 없이 즉시 계획 저장(`ProposalConfirmNode` `preconfirmed`), 축소 및 재설계 위임 시에만 재승인 |
 
 ---
 
@@ -30,7 +30,7 @@
 1. **`ActionShapingNode` (`ActionShapingLLM → AllocateAndValidateMVA`)**
    - **Action Shaping Agent**가 가치, 실행 선호, 일상 계기(`cue`), 저에너지 상한(5분 이하), 회고에서 전달된 장벽 진단 맥락을 반영해 단일 행동 또는 다단계 최소 시작 행동(`is_mva`: 5분 이하, 마찰도 2 이하)을 생성한다.
    - 직후 `AllocateAndValidateMVA`가 비충돌 시간 배정 및 MVA 제약을 결정론적으로 검증하고 버전 초안을 저장한다.
-2. **`ProposalConfirmNode` (단일 HITL 승인 및 원자적 커밋)**
+2. **`ProposalConfirmNode` (사용자 승인 확인 및 계획 최종 저장)**
    - 제안 승인(`approve`) 시 별도 커밋 노드 없이 동일 노드에서 `calendar_revision`과 날짜 중복을 검증해 확정 저장한다.
    - 부담스러울 때 `shrink` / `shrink_step` / `minimum`, 시간 조정 시 `reschedule`로 `ActionShapingNode`에 재진입한다.
 3. **`ReflectionNode` (`ReadHabitContext → BarrierReflectionLLM → ReviewInterrupt`)**

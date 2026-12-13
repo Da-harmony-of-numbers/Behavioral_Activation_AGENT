@@ -32,7 +32,7 @@
 
 | 사용자 상황 | 제안과 승인 흐름 | 처리 노드 및 에이전트 |
 | --- | --- | --- |
-| 첫 행동 또는 새 습관 설정 | 기운(`regular` / `low`, 저에너지 시 5분 이하 상한)에 맞춰 첫 행동과 계기(`cue`)를 한 카드에서 편집하고 `[이 계획으로 정하기]` 한 번으로 즉시 확정한다. | `ActionShapingNode` (`Action Shaping Agent`) → `ProposalConfirmNode` (`preconfirmed` 원자적 커밋) |
+| 첫 행동 또는 새 습관 설정 | 기운(`regular` / `low`, 저에너지 시 5분 이하 상한)에 맞춰 첫 행동과 계기(`cue`)를 한 카드에서 편집하고 `[이 계획으로 정하기]` 한 번으로 즉시 확정한다. | `ActionShapingNode` (`Action Shaping Agent`) → `ProposalConfirmNode` (`preconfirmed` 중복 확인 생략 및 계획 일괄 저장) |
 | 다단계 과업 계획 및 세분화 | 예정된 과업(`PLAN`)이나 세분화 요청(`detail`, `shrink_step`, `minimum`)을 최소 시작 행동(`is_mva`)이 포함된 단계로 나누고 비충돌 시간대에 배치한다. | `ActionShapingNode` (`ActionShapingLLM → AllocateAndValidateMVA`) → `ProposalConfirmNode` |
 | 실천 완료 또는 미실천 날의 회고 | 완료 후에는 그대로 반복, 축소, 다른 행동, 휴식을 고른다. 못 한 날(`outcome="missed"`)에는 최대 3턴 대화로 무엇이 걸렸는지 듣고 맞춤 조정을 추천하며, 축소 위임(`auto_shrink`) 시에만 `ActionShapingNode`로 핸드오프한다. | `ReflectionNode` (`Barrier & Reflection Agent` + `@tool get_habit_history`) |
 
