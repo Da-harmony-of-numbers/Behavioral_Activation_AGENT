@@ -21,15 +21,20 @@ type TutorialStore = {
   stage: TutorialStage
   /** 이번 방문에서 이미 들은 조력자의 이야기. 다시 돌아오면 마지막 말만 보여준다. */
   heard: string[]
+  /** 초기 시작 시 흰 배경 로고 인트로를 마쳤는지 여부 */
+  introDone: boolean
   setStage: (stage: TutorialStage) => void
   hear: (key: string) => void
+  finishIntro: () => void
 }
 
 /** 화면 연출 상태만 둔다. 어느 단계까지 했는지는 서버의 onboarding_step을 따른다. */
 export const useTutorial = create<TutorialStore>()((set) => ({
   stage: 'protist',
   heard: [],
+  introDone: false,
   setStage: (stage) => set({ stage }),
   hear: (key) =>
     set((state) => (state.heard.includes(key) ? state : { heard: [...state.heard, key] })),
+  finishIntro: () => set({ introDone: true }),
 }))

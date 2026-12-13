@@ -10,6 +10,7 @@ import type { Game, Profile, Stage } from '@/features/game/schemas'
 import { useTutorial } from '@/features/game/tutorial-store'
 import { AREAS } from '@/features/onboarding/areas'
 import { HelperVoice } from '@/features/onboarding/helper-voice'
+import { IntroSplash } from '@/features/onboarding/intro-splash'
 import { ProfileFlow } from '@/features/onboarding/profile-flow'
 import { StartFrame } from '@/features/onboarding/start-frame'
 import { TUTORIAL_SCRIPT } from '@/features/onboarding/tutorial-script'
@@ -42,6 +43,8 @@ function StartPage() {
   const { data: game } = useQuery(gameQuery)
   const navigate = Route.useNavigate()
   const done = game?.onboarding === 'done'
+  const introDone = useTutorial((state) => state.introDone)
+  const finishIntro = useTutorial((state) => state.finishIntro)
   useSupportFirst(game?.support)
   // 첫 계획을 승인하면 세계 홈을 연다.
   useEffect(() => {
@@ -52,19 +55,37 @@ function StartPage() {
   const first =
     game?.onboarding === 'area' ? 'area' : game?.onboarding === 'value' ? 'resume' : 'basics'
   if (game?.support.hold) return <StartFrame notice={<SupportCard />} />
+
+  const needsIntro = first === 'basics' && game?.onboarding !== 'first_plan'
+  const showIntro = needsIntro && !introDone
+
   return (
-    <StartFrame>
-      {game?.onboarding === 'first_plan' ? (
-        <FirstGoal game={game} />
-      ) : (
-        <ProfileFlow
-          profile={game?.profile ?? newcomer}
-          timezone={game?.timezone ?? 'Asia/Seoul'}
-          first={first}
-          mode="start"
-        />
+    <>
+      <AnimatePresence>
+        {showIntro && <IntroSplash key="intro-splash" onDone={finishIntro} />}
+      </AnimatePresence>
+      {!showIntro && (
+        <motion.div
+          key="tutorial-entry"
+          initial={needsIntro ? { opacity: 0 } : false}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.95, ease: [0.22, 1, 0.36, 1] }}
+        >
+          <StartFrame>
+            {game?.onboarding === 'first_plan' ? (
+              <FirstGoal game={game} />
+            ) : (
+              <ProfileFlow
+                profile={game?.profile ?? newcomer}
+                timezone={game?.timezone ?? 'Asia/Seoul'}
+                first={first}
+                mode="start"
+              />
+            )}
+          </StartFrame>
+        </motion.div>
       )}
-    </StartFrame>
+    </>
   )
 }
 
