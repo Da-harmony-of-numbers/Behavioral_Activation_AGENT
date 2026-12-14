@@ -6,6 +6,11 @@
   "engines": {
     "node": ">=24"
   },
+  "browserslist": [
+    "ios_saf >= 16.4",
+    "safari >= 16.4",
+    "chrome >= 120"
+  ],
   "scripts": {
     "dev": "vite dev --port 3000",
     "build": "vite build",
