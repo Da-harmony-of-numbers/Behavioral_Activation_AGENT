@@ -68,6 +68,28 @@
       opacity: 0;
     }
   }
+  --animate-logo-fade: logo-fade 1.5s ease-in-out both;
+  @keyframes logo-fade {
+    0% {
+      opacity: 0;
+    }
+    32%,
+    68% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+    }
+  }
+  --animate-screen-fade-in: screen-fade-in 0.95s cubic-bezier(0.22, 1, 0.36, 1) both;
+  @keyframes screen-fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
 }
 
 @theme inline {
