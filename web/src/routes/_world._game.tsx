@@ -10,7 +10,6 @@ import { ScreenFrame } from '@/components/game/screen-frame'
 import { TabBar } from '@/components/game/tab-bar'
 import { Button } from '@/components/ui/button'
 import { Icon } from '@/components/ui/icon'
-import { DevReset } from '@/features/game/dev-reset'
 import { gameQuery } from '@/features/game/game-query'
 import type { Game } from '@/features/game/schemas'
 import { GrowthPanel } from '@/features/growth/growth-panel'
@@ -131,7 +130,6 @@ function GameScreen({ game }: { game: Game }) {
                 <Icon name="write" />내 정보 고치기
               </Link>
             </Button>
-            <DevReset />
             <DevEraControls
               current={world.number}
               onLaunch={

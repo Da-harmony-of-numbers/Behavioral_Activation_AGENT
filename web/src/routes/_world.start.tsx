@@ -5,7 +5,6 @@ import { useEffect } from 'react'
 import { StepTitle } from '@/components/game/step-title'
 import { Button } from '@/components/ui/button'
 import { Icon } from '@/components/ui/icon'
-import { DevReset } from '@/features/game/dev-reset'
 import { gameQuery } from '@/features/game/game-query'
 import type { Game, Profile, Stage } from '@/features/game/schemas'
 import { useTutorial } from '@/features/game/tutorial-store'
@@ -54,10 +53,8 @@ function StartPage() {
     game?.onboarding === 'area' ? 'area' : game?.onboarding === 'value' ? 'resume' : 'basics'
   if (game?.support.hold) return <StartFrame notice={<SupportCard />} />
 
-  const showReset = game != null && (first !== 'basics' || game.onboarding === 'first_plan')
-
   return (
-    <StartFrame help={showReset ? <DevReset variant="hud" block={false} /> : undefined}>
+    <StartFrame>
       {game?.onboarding === 'first_plan' ? (
         <FirstGoal game={game} />
       ) : (

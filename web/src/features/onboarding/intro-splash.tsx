@@ -62,7 +62,7 @@ export function IntroSplash({ alreadyDone = false, onReveal }: IntroSplashProps)
             alt="Activator"
             loading="eager"
             decoding="sync"
-            className="h-14 w-auto max-w-[78vw] object-contain sm:h-16"
+            className="h-auto w-[60vw] max-w-60 object-contain sm:max-w-72"
           />
         </div>
       )}

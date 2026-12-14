@@ -24,7 +24,7 @@ export function DevReset({
         await navigate({ to: '/start', reloadDocument: true })
       }}
     >
-      개발용 · 새 사용자로 시작
+      새 사용자로 시작
     </Button>
   )
 }

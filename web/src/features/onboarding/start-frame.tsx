@@ -18,14 +18,14 @@ export function StartFrame({ help, notice, children }: StartFrameProps) {
   return (
     <ScreenFrame
       top={
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-3">
           <Panel
             tone="glass"
             padding="none"
-            className="flex min-h-11 items-center gap-2 rounded-full px-4 text-lg"
+            className="flex min-h-10 shrink-0 items-center gap-2 rounded-full px-3.5 py-1.5 text-base whitespace-nowrap"
           >
-            <Icon name="world" />
-            <h1>Activator</h1>
+            <Icon name="world" className="size-5 shrink-0" />
+            <h1 className="leading-none whitespace-nowrap">Activator</h1>
           </Panel>
           {help}
         </div>
